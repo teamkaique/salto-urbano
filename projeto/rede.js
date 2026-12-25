@@ -2,7 +2,7 @@
    Aqui ficam a conexão, o limite de envio e o relógio comum. As regras da corrida ficam em amigo.js. */
 window.Rede = function () {
   /* só a chave publicável (sb_publishable_...) pode ficar aqui: o repositório é público */
-  const CONF = { url: '', chave: '' };
+  const CONF = { url: 'https://tansaslfxbigmdesbscc.supabase.co', chave: 'sb_publishable_2080Us9l0Ffgeb7YfyMD0A_e-xKm1E2' };
   const conf = () => location.hostname === 'localhost' && window.__rede || CONF; // os testes apontam para um servidor local
   const MAX = 5, TAM = 6000, ESPERA = 9000, ID = /^[a-z0-9]{12}$/;
   const sorteia = (n, abc) => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => abc[x % abc.length]).join('');
