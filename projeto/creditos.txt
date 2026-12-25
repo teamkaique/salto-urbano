@@ -1,0 +1,51 @@
+Personagens e ciclos de caminhada e corrida: Microsoft Rocketbox Avatar Library
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----
+Saltos, rolamento e freada: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), criada com apoio da NSF EIA-0196217, uso livre. Conversao BVH de Bruce Hahne (cgspeed).
+
+Sons: Kenney.nl, CC0.
+
+Instrumentos da musica: FluidR3 GM, Copyright (c) 2000-2002, 2008 Frank Wen, licenca MIT.
+
+Three.js r128, licenca MIT (lib/three-LICENSE.txt).
+Fontes Bungee e Barlow Condensed, SIL Open Font License (lib/fontes-LICENSE.txt).
+
+Capturas da versao 5.1: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) e Microsoft Rocketbox.
+
+Capturas da versao 5.2 (movimento2.json, 117 gravacoes): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu) e Microsoft Rocketbox (MIT).
+
+Golpes, guarda e esquiva da versao 8.0 (movimento3.json): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversao BVH de Bruce Hahne (cgspeed).
+
+Versao 9.0: as passadas de atletismo, a passagem de barreira, os saltos em distancia e triplo e o deslize foram calculados para este jogo a partir de medidas publicadas de atletas (Journal of Human Kinetics 77/2021, velocistas de elite; Frontiers in Sports and Active Living, finalistas mundiais dos 110 m com barreiras). Nenhuma gravacao desses estudos foi usada. O balanco da tirolesa vem do CMU Graphics Lab Motion Capture Database.
+
+Versao 9.1: as pessoas (Microsoft Rocketbox, licenca MIT) tiveram as pernas reconstruidas do meio da coxa
+para baixo: calca de corrida, joelho, panturrilha, punho, meia, tornozelo e cano do tenis foram feitos para
+este jogo sobre o modelo original. Joelhos e tornozelos das gravacoes foram corrigidos onde passavam do que
+um corpo alcanca, e o deslize foi redesenhado.
+
+Versao 10: o publico, os reporteres, os cinegrafistas, os operarios e os bombeiros (gente.json, gente.webp) sao pessoas
+da Microsoft Rocketbox Avatar Library (licenca MIT), reduzidas e recoloridas para este jogo. Os gestos delas vem da
+Rocketbox e do CMU Graphics Lab Motion Capture Database. O helicoptero, a torre, os destrocos, a poeira e o fogo foram
+feitos para este jogo.
