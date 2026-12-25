@@ -518,3 +518,22 @@ As medidas foram feitas sem placa de vídeo. Elas comparam uma versão com a out
 2. No Alto, em aparelho mais fraco, a imagem fica um pouco menos nítida quando a cena pesa. É assim que os 60 quadros são mantidos.
 3. A Ascensão não tem ranking online, como as fases 11 e 12.
 4. Logo depois de cada queda, a poeira cobre o caminho por um a dois segundos, como nos desastres das outras fases.
+
+## Fases 14 e 15 e o salvamento (25 de dezembro de 2026)
+
+Medido em computador sem placa de vídeo. Nada aqui foi testado em celular.
+
+**Fase 14, Colapso Total** (`colapso.js`): 980 m de percurso e 260 m de descida, em um caminho só e sem carregamento. São 7 ladeiras de deslize (336 m), 28 peças que caem no caminho ou ao lado, 26 blocos de prédio que desabam atrás de quem corre e 3 rotas alternativas. A frente do desabamento anda a 4,6, 5,9 ou 6 m/s no plano, conforme a dificuldade, e mais rápido nas ladeiras.
+
+**Fase 15, Último Metrô** (`metro.js`): 1.172 m, três linhas, 20 trens de frente. A posição de cada trem depende só de onde a pessoa está, então o encontro é sempre no mesmo ponto. O guarda repete a corrida gravada da pessoa com atraso.
+
+| Teste | Resultado |
+|---|---|
+| Robô na fase 14, caminho principal, três dificuldades | completa em 78 a 82 s |
+| Robô nas 3 rotas alternativas da fase 14, normal | 3 de 3 |
+| Busca de caminho na fase 15 sem nenhum tropeço | existe nas três dificuldades, com 31, 35 e 38 comandos |
+| As duas fases jogadas inteiras no navegador (`missoes.test.js`) | 11 de 11 |
+| Chão visível nas fases 14 e 15 | 927 de 927 pontos |
+| Fechar e reabrir, retomar de cada checkpoint (`fechar.test.js`) | 12 de 12 |
+
+**Limites conhecidos:** as rotas alternativas da fase 14 não foram testadas pelo robô no fácil e no difícil. Os quadros por segundo não foram medidos em aparelho real; o peso desenhado fica perto do da fase 13.
