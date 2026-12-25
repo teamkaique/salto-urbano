@@ -1,0 +1,12 @@
+{
+ "name": "salto-urbano-testes",
+ "private": true,
+ "scripts": {
+  "fisica": "node fisica.test.js && node acessorios.test.js && node perseguidores.test.js",
+  "navegador": "node navegador.test.js && node offline.test.js && node modos.test.js && node queda.test.js && node desastres.test.js && node habilidades.test.js && node lados.test.js && node chao.test.js && node joelho.test.js 0,9,10 x && node equipar.test.js && node mega.test.js",
+  "rotas": "node todas.js",
+  "cidade": "node mega_robo.js 0 && node mega_robo.js 1 && node mega_robo.js 2 && node mega_continua.js 1 && node mega_solido.js",
+  "test": "npm run fisica && npm run navegador"
+ },
+ "dependencies": { "three": "0.128.0", "playwright": "^1.48.0" }
+}
