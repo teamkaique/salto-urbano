@@ -1,5 +1,6 @@
 /* Jogo: laço principal, comandos, câmera, pontuação, treino e telas. */
-{
+/* espera as texturas: a cidade é montada uma vez só, já com elas */
+Fotos.pronto.then(function jogo() {
 const $ = id => document.getElementById(id);
 if (!window.THREE) { $('loading').textContent = 'Não foi possível carregar o 3D.'; throw new Error('three'); }
 const T = THREE, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -11,20 +12,20 @@ let deVerdade = null; /* na corrida com amigo o jogo usa uma cópia do progresso
 const cfg = () => save.cfg;
 
 /* ---------------- cena ---------------- */
-const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window, fraco = matchMedia('(pointer:coarse)').matches, low = save.cfg.qual === 'baixo' || save.cfg.qual !== 'alto' && fraco, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window, fraco = matchMedia('(pointer:coarse)').matches, ultra = save.cfg.qual === 'ultra', low = save.cfg.qual === 'baixo' || save.cfg.qual !== 'alto' && !ultra && fraco, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const renderer = new T.WebGLRenderer({ antialias: save.cfg.qual === 'baixo', powerPreference: 'high-performance' });
 /* perfis gráficos: resolução, sombra, efeitos de imagem, alcance da cidade e quarteirões de cada lado */
-const PERFIL = { baixo: { r: .85, s: 0, fx: false, longe: 210, ruas: 2 }, medio: { r: 1.2, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 }, alto: { r: fraco ? 1.75 : 2, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 } }, AUTO = fraco ? { r: 1.4, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 } : { r: 1.75, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 };
+const PERFIL = { baixo: { r: .85, s: 0, fx: false, longe: 210, ruas: 2 }, medio: { r: 1.2, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 }, alto: { r: fraco ? 1.75 : 2, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 }, ultra: { r: 2, s: 4096, fx: true, longe: 760, ruas: 4, n: 3 } }, AUTO = fraco ? { r: 1.4, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 } : { r: 1.75, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 };
 const perfil = () => PERFIL[save.cfg.qual] || AUTO; let ratio = Math.min(devicePixelRatio, perfil().r);
 renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); renderer.outputEncoding = T.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
 $('game').appendChild(renderer.domElement);
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(58, innerWidth / innerHeight, .09, 2600);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fx.resize(); degrau(RT.d); });
-const city = Cidade(T, renderer, scene, low), fx = Efeitos(T, renderer, scene, camera, low), som = Sons(), fis = Fisica(), fases = Fases(T, city), hero = Corredor(T, scene, city), vida = Vida(T, scene, low), esp = Espetaculo(T, scene, city, low), heli = esp.Helicoptero(); let demo = null; vida.pronto.then(() => vida.mats.forEach(m => city.compart.add(m))); city.sonda.oculta.push(vida.mesh, heli.g);
-if (renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')) fx.liga(city.vis.Imagem(scene, camera, city)); city.sonda.oculta.push(hero.root);
+const city = Cidade(T, renderer, scene, low, ultra), fx = Efeitos(T, renderer, scene, camera, low), som = Sons(), fis = Fisica(), fases = Fases(T, city), hero = Corredor(T, scene, city), vida = Vida(T, scene, low), esp = Espetaculo(T, scene, city, low), heli = esp.Helicoptero(); let demo = null; vida.pronto.then(() => vida.mats.forEach(m => city.compart.add(m))); city.sonda.oculta.push(vida.mesh, heli.g);
+if (renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')) fx.liga(city.vis.Imagem(scene, camera, city)); city.sonda.oculta.push(hero.root); if (fx.imagem && calmo) fx.imagem.movimento(0);
 /* perfil com efeitos: a luz fica em alta faixa e o tom de filme entra só no fim */
 let modoImg = ''; function modoImagem(p) { const h = !!(p.fx && fx.imagem), k = `${h}${p.n}`; fx.simples = !p.fx; if (fx.imagem) fx.imagem.nivel = p.n || 1; if (k === modoImg) return; modoImg = k; renderer.toneMapping = h ? T.NoToneMapping : T.ACESFilmicToneMapping; city.setHDR(h, p.n > 1); scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
-const { P, W, RUN } = fis, { LEVELS, TREINO } = fases, { rnd, dotTex } = city;
+const { P, W, RUN } = fis; fx.quem = P; const { LEVELS, TREINO } = fases, { rnd, dotTex } = city;
 const AV = { name: 'Hotel Maré Alta', lema: 'suba, atravesse e derrube a turma do Saulo', hab: 'Luta corpo a corpo, escalada e paredes que quebram', hour: 16.4, ceu: 'limpo', time: 600, aventura: true, livre: true }; LEVELS.push(AV, Ascensao.FASE, Colapso.FASE, Metro.FASE); // a fase 12 é a de luta, com regras próprias, em aventura.js; a 13 é a subida do chão ao arranha-céu, em ascensao.js; a 14, a descida do prédio que desaba, em colapso.js; a 15, a fuga pelas linhas do metrô, em metro.js
 let fr = null, tri = null, vis = null; /* frente do desabamento (fase 14); regras e trens do metrô (fase 15) */
 let colada = false; const cam = CameraJogo(T, camera, { P, hero, RUN, rnd, calmo, perto: fis.perto, after: d => after(d), get cfg() { return save.cfg; }, get mode() { return mode; }, get clock() { return clock; }, get fp() { return fp; }, get lado() { return ladoI(); }, get frente() { return -frenteI(); }, get alvo() { return pousoAlvo; }, get av() { return emAv(); }, get luta() { return W.guarda ? aventura.comb : null; }, get zona() { return emAv() ? aventura.zona() : null; }, get descida() { return !!(L && L.colapso); }, get trilho() { return !!tri && (mode === 'play' || mode === 'pause' || mode === 'dying'); }, topo: fis.topo, get alto() { return gigante() ? clamp((P.p.y + 60) / 215, 0, 1) : 0; } });
@@ -559,7 +560,7 @@ function quality(ms) {
   if (mode === 'teste' || !perfil().fx) return; qSum += ms; if (++qN < 45) return; const avg = qSum / qN; qSum = qN = 0; ritmo(avg);
 }
 /* 60 quadros em qualquer perfil: quando o aparelho não acompanha, a cena é desenhada um pouco menor e ampliada no último passo; se ainda faltar, saem os efeitos mais caros e o fundo distante. Com folga, tudo volta */
-const DEGRAUS = [[1], [.9], [.8], [.72], [.72, 1], [.72, 1, 330], [.62, 1, 330], [.54, 1, 280]], TETO = () => fraco ? perfil().n > 1 ? 1.2e6 : .95e6 : perfil().n > 1 ? 2.6e6 : 1.9e6, RT = { d: 0, bom: 0, pula: 1, antes: 0, trava: 0, alto: -1, ini: 0, limite: 0 };
+const DEGRAUS = [[1], [.9], [.8], [.72], [.72, 1], [.72, 1, 330], [.62, 1, 330], [.54, 1, 280]], TETO = () => fraco ? perfil().n > 1 ? 1.2e6 : .95e6 : perfil().n > 2 ? 5e6 : perfil().n > 1 ? 2.6e6 : 1.9e6, RT = { d: 0, bom: 0, pula: 1, antes: 0, trava: 0, alto: -1, ini: 0, limite: 0 };
 function degrau(d) {
   RT.d = clamp(d, 0, DEGRAUS.length - 1); const p = perfil(), [e, n = 9, l = 9999] = DEGRAUS[RT.d]; if (!fx.imagem || !p.fx) return; const px = innerWidth * innerHeight * ratio * ratio; fx.imagem.escala = Math.min(1, Math.sqrt(TETO() / px)) * e;
   const nv = Math.min(p.n || 1, n); fx.imagem.nivel = nv; city.sonda.ligada = nv > 1 && !low; city.alcance(Math.min(p.longe, l)); RT.pula = 1; try { localStorage.setItem('saltoUrbano_ritmo', save.cfg.qual + ':' + RT.d); } catch (e) {}
@@ -594,7 +595,7 @@ function frame(now) {
 }
 /* o navegador pode tomar a placa de vídeo de volta (aba em segundo plano, celular com pouca memória) */
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); semTela = true; if (mode === 'play') setPause(true); avisar('A imagem foi interrompida', 'O navegador liberou a memória de vídeo. Recuperando…', true); });
-cv.addEventListener('webglcontextrestored', () => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true; aplicarHora(true); fx.resize(); semTela = false; $('aviso').classList.remove('on'); });
+cv.addEventListener('webglcontextrestored', () => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.needsUpdate = true; city.vis.tx.refaz(); aplicarHora(true); fx.resize(); semTela = false; $('aviso').classList.remove('on'); });
 function avisar(t, d, espera) { $('avT').textContent = t; $('avD').textContent = d; $('bAv').hidden = !!espera; $('aviso').classList.add('on'); } $('bAv').onclick = () => location.reload();
 addEventListener('beforeunload', e => { if (mode === 'play' && K.f) { e.preventDefault(); e.returnValue = ''; } }); // Ctrl+W no teclado fecharia a aba no meio da corrida
 addEventListener('visibilitychange', () => { if (document.hidden) { sair(); } }); addEventListener('pagehide', sair); function sair() { if (mode === 'play') setPause(true); guardarCorrida(); persist(); } // no celular, sair do aplicativo nem sempre avisa duas vezes: grava nos dois avisos
@@ -607,7 +608,7 @@ function aplicarAjustes(q) {
 const AJ = [
   ['Jogo', [['assist', 'Parkour assistido', 'b', 'Escala e passa obstáculos ao encostar. Desligado, só com o botão de pular.'], ['vibra', 'Vibração', 'b'], ['fantasma', 'Fantasma', 'b', 'Mostra a sua melhor corrida ao seu lado.'], ['replay', 'Replay no fim da fase', 'b', 'As melhores manobras em câmera lenta. Um toque pula.']]],
   ['Câmera', [['sens', 'Sensibilidade', [.3, 2.5, .1], v => v.toFixed(1).replace('.', ',') + '×'], ['dist', 'Distância', [.7, 1.6, .1], v => v.toFixed(1).replace('.', ',') + '×'], ['fov', 'Campo de visão', [-6, 14, 2], v => (v > 0 ? '+' : '') + v + '°'], ['segue', 'Acompanhar a corrida', [0, 1.6, .2], v => v ? v.toFixed(1).replace('.', ',') + '×' : 'desligado'], ['invY', 'Inverter vertical', 'b'], ['tremor', 'Tremor e inclinação', 'b']]],
-  ['Gráficos', [['qual', 'Qualidade', [['auto', 'Automático'], ['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']]], ['fps', 'Mostrar FPS', 'b']]],
+  ['Gráficos', [['qual', 'Qualidade', [['auto', 'Automático'], ['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto'], ['ultra', 'Ultra']]], ['fps', 'Mostrar FPS', 'b']]],
 ];
 function renderAjustes() {
   const c = save.cfg, linha = ([k, n, t, d]) => t === 'b' ? `<label class="aj"><span>${n}${typeof d === 'string' ? `<small>${d}</small>` : ''}</span><button data-b="${k}" role="switch" aria-checked="${c[k]}">${c[k] ? 'Ligado' : 'Desligado'}</button></label>` : typeof t[0] === 'number' ? `<label class="aj"><span>${n}</span><i id="v_${k}">${d(c[k])}</i><input type="range" data-r="${k}" min="${t[0]}" max="${t[1]}" step="${t[2]}" value="${c[k]}" aria-label="${n}"></label>` : `<div class="aj"><span>${n}</span><div class="seg">${t.map(([v, m]) => `<button data-s="${k}" data-v="${v}" aria-pressed="${c[k] === v}">${m}</button>`).join('')}</div></div>`;
@@ -666,4 +667,4 @@ function boot(data) {
   const entra = () => { $('loading').remove(); AMIGO.convite(); if (!window.__parado) requestAnimationFrame(frame); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-}
+}).catch(e => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'O jogo não abriu. Recarregue a página.'; });

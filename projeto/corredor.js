@@ -15,11 +15,11 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
 
   /* ---------- a pessoa ---------- */
   const PESSOAS = { '10': 'Rafa', '04': 'Téo', '18': 'Nico', F2: 'Lia' }, corpo = new T.Group(); root.add(corpo); let pessoa = null, fpv = false; const cache = {};
-  const carTex = (u, srgb) => new Promise(ok => new T.TextureLoader().load(u, t => { if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; ok(t); }, undefined, () => ok(null)));
+  const LEVE = !!(city && city.leve) || matchMedia('(pointer:coarse)').matches, carTex = (u, srgb) => new Promise(ok => new T.TextureLoader().load(u, t => { if (LEVE && t.image.width > 1024) { const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(t.image, 0, 0, 1024, 1024); t.image = c; t.needsUpdate = true; } if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = LEVE ? 4 : 8; ok(t); }, undefined, () => ok(null)));
   const fantasma = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); fantasma.skinning = true; // em primeira pessoa a cabeça some, mas a sombra fica
   const lerPessoa = id => BANCO.p[id] ||= (async () => {
     const h = await fetch(`pessoa${id}.json`).then(r => r.json()), buf = Uint8Array.from(atob(h.dados), c => c.charCodeAt(0)).buffer; h.dados = null;
-    const partes = [...new Set(h.grupos.map(g => g[2]))], tx = {}; await Promise.all(partes.map(async p => { tx[p] = p === 'opacity' ? [await carTex(`p${id}_opacity.png`, true)] : await Promise.all([carTex(`p${id}_${p}.jpg`, true), carTex(`p${id}_${p}_n.jpg`)]); }));
+    const partes = [...new Set(h.grupos.map(g => g[2]))], tx = {}; await Promise.all(partes.map(async p => { tx[p] = p === 'opacity' ? [await carTex(`p${id}_opacity.webp`, true)] : await Promise.all([carTex(`p${id}_${p}.webp`, true), carTex(`p${id}_${p}_n.jpg`), carTex(`p${id}_${p}_s.webp`), p === 'body' ? carTex(`p${id}_masc.png`) : null]); }));
     let o = 0; const n = h.nv, g = new T.BufferGeometry(), pega = (C, k, m) => { const a = new C(buf, o, n * k); o += a.byteLength; if (m) o += (4 - o % 4) % 4; return a; };
     g.setAttribute('position', new T.BufferAttribute(pega(Float32Array, 3), 3)); g.setAttribute('normal', new T.BufferAttribute(pega(Int8Array, 3, true), 3, true)); g.setAttribute('uv', new T.BufferAttribute(pega(Float32Array, 2), 2)); g.setAttribute('skinIndex', new T.BufferAttribute(pega(Uint8Array, 4), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(pega(Uint8Array, 4), 4, true)); const ind = new Uint16Array(buf, o, h.ni);
     const geos = h.grupos.map(([a, c]) => { const k = new T.BufferGeometry(); for (const x in g.attributes) k.setAttribute(x, g.attributes[x]); k.setIndex(new T.BufferAttribute(ind.subarray(a, a + c), 1)); return k; }); return { h, tx, partes, geos };
@@ -28,23 +28,38 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
     if (cache[id]) return cache[id]; const { h, tx, partes, geos } = await lerPessoa(id);
     const grupo = new T.Group(), ossos = h.ossos.map(b => { const k = new T.Bone(); k.name = b.n; k.position.set(...b.x); k.quaternion.set(...b.q); k.updateMatrix(); return k; }), mundo = h.ossos.map(b => new T.Matrix4().compose(new V3(...b.x), new Q4(...b.q), new V3(1, 1, 1)));
     const inv = mundo.map(m => m.clone().invert()); h.ossos.forEach((b, i) => { if (b.p >= 0) { const m = new T.Matrix4().multiplyMatrices(inv[b.p], mundo[i]); m.decompose(ossos[i].position, ossos[i].quaternion, new V3()); ossos[b.p].add(ossos[i]); } else grupo.add(ossos[i]); }); const esq = new T.Skeleton(ossos, inv);
-    const mats = {}; for (const p of partes) { const m = p === 'opacity' ? new T.MeshStandardMaterial({ map: tx[p][0], alphaTest: .42, side: T.DoubleSide, roughness: .8, envMapIntensity: 1 }) : new T.MeshStandardMaterial({ map: tx[p][0], normalMap: tx[p][1], roughness: p === 'head' ? .62 : .86, envMapIntensity: 1.35 }); m.skinning = true; mats[p] = m; if (p === 'head') pele(m); }
+    const mats = {}; for (const p of partes) { const m = p === 'opacity' ? new T.MeshStandardMaterial({ map: tx[p][0], alphaTest: .42, side: T.DoubleSide, roughness: .8, envMapIntensity: 1 }) : new T.MeshStandardMaterial({ map: tx[p][0], normalMap: tx[p][1], roughness: p === 'head' ? .62 : .86, envMapIntensity: 1.2 }); m.skinning = true; mats[p] = m; if (p === 'opacity') cabelo(m); else pele(m, tx[p][2], tx[p][3]); }
     const perto = []; for (const [gi, [, , p, q]] of h.grupos.entries()) { const m = new T.SkinnedMesh(geos[gi], mats[p]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.bind(esq, new T.Matrix4()); if (p === 'opacity') m.customDepthMaterial = (() => { const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: tx[p][0], alphaTest: .42 }); d.skinning = true; return d; })(); grupo.add(m); if (q) { m.userData.mat = mats[p]; perto.push(m); } }
     // ligação: rotação do osso guia x constante = rotação do osso da pessoa
     const acha = n => h.ossos.findIndex(b => b.n === n), lig = []; for (const c in h.can) lig.push({ i: h.can[c][0], g: IX[c], k: new Q4(...h.can[c][1]) });
     const meio = acha('Spine'), dedos = []; h.ossos.forEach((b, i) => { const m = /^([LR]) Finger(\d)(\d?)$/.exec(b.n); if (m) dedos.push({ i, s: m[1], pol: m[2] === '0', n: +m[2], j: +(m[3] || 0), r: ossos[i].quaternion.clone() }); });
     const rest = h.ossos.map((b, i) => ossos[i].quaternion.clone()); grupo.scale.setScalar(h.esc); return cache[id] = { id, matC: mats.body, orig: tx.body[0], trajes: BANCO.t[id] ||= {}, h, grupo, ossos, lig, meio, meioK: new Q4(...h.ossos[meio].q), joe: h.joe ? ['L', 'R'].map(k => ({ i: h.joe[k], a: IX['thigh' + k], b: IX['shin' + k], k: new Q4(...h.ossos[h.joe[k]].q) })) : [], dedos, perto, rest };
   }
-  /* pele: tira o amarelado da foto e deixa a luz atravessar um pouco na passagem para a sombra */
-  function pele(m) { m.color.setRGB(1, .925, .96); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    #if NUM_DIR_LIGHTS > 0
-      float nl = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.085, .020, .012) * directionalLights[0].color * smoothstep(-.40, .10, nl) * (1. - smoothstep(.05, .55, nl));
-    #endif`); }; m.customProgramCacheKey = () => 'pele'; }
+  /* pele e roupa: o mapa de brilho diz onde é oleoso, úmido ou metálico. A máscara separa tecido de pele.
+     Tecido: trama fina de perto e penugem que clareia na borda. Pele: poros, dois brilhos e a luz que atravessa um pouco na passagem para a sombra */
+  function pele(m, brilho, masc) {
+    const cabeca = !masc, un = { tBr: { value: brilho }, tMa: { value: masc }, tTr: { value: city && city.vis ? city.vis.tx.trama : null }, uCab: { value: cabeca ? 1 : 0 } }, fino = !LEVE && !!un.tTr.value;
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, un); s.fragmentShader = `uniform sampler2D tBr,tMa,tTr;uniform float uCab;\n` + s.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float pano=${cabeca ? '0.' : 'max(texture2D(tMa,vUv).r,texture2D(tMa,vUv).g)'},br=texture2D(tBr,vUv).r;vec3 dc=diffuseColor.rgb;float ePele=(1.-pano)*smoothstep(.015,.07,dc.r-dc.b)*smoothstep(.02,.10,dc.r);{float lp=dot(dc,vec3(.3,.59,.11));diffuseColor.rgb=mix(dc,mix(vec3(lp),dc,.80)*vec3(1.0,.93,.99),ePele);}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.30,smoothstep(.02,.55,br));roughnessFactor=mix(roughnessFactor,clamp(.60-br*.55,.22,.62),ePele);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${fino ? `{float lj=smoothstep(3.2,.9,length(vViewPosition));if(lj>.01){vec2 q=vUv*mix(26.,20.,uCab),e=vec2(1./256.,0.);vec2 g0=texture2D(tTr,q).rg,gx=texture2D(tTr,q+e.xy).rg-g0,gy=texture2D(tTr,q+e.yx).rg-g0;vec2 g=vec2(gx.r,gy.r)*pano*.42+vec2(gx.g,gy.g)*ePele*.55;normal=perturbNormal2Arb(-vViewPosition,normal,normalize(vec3(-g*lj,1.)),faceDirection);diffuseColor.rgb*=1.-.16*pano*lj*(1.-g0.r);}}` : ''}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        float nvP=clamp(dot(normal,normalize(vViewPosition)),0.,1.);reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.55+vec3(.012))*pow(1.-nvP,3.2)*irradiance*RECIPROCAL_PI*pano*1.5;
+        #if NUM_DIR_LIGHTS > 0
+          float nl=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.085,.020,.012)*directionalLights[0].color*smoothstep(-.40,.10,nl)*(1.-smoothstep(.05,.55,nl))*ePele;
+          {vec3 hP=normalize(directionalLights[0].direction+normalize(vViewPosition));float s2=pow(clamp(dot(normal,hP),0.,1.),18.)*.035*ePele*clamp(nl,0.,1.);reflectedLight.directSpecular+=s2*directionalLights[0].color;}
+        #endif`); };
+    m.customProgramCacheKey = () => 'pele' + (cabeca ? 1 : 0) + (fino ? 1 : 0);
+  }
+  /* cabelo: a borda dos fios some aos poucos em vez de serrilhar */
+  function cabelo(m) { if (LEVE) return; m.alphaToCoverage = true; m.alphaTest = 0; m.roughness = .58; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a=clamp((diffuseColor.a-.40)/max(fwidth(diffuseColor.a)*1.6,.06)+.5,0.,1.);if(diffuseColor.a<.03)discard;'); }; m.customProgramCacheKey = () => 'cabelo'; }
   async function vestir(id) { if (!PESSOAS[id]) id = '10'; const p = await carregar(id); if (pessoa) corpo.remove(pessoa.grupo); pessoa = p; corpo.add(p.grupo); aplicarFP(); return id; }
   /* pinta a roupa: a máscara separa parte de cima (vermelho) e calça (verde); dobras e costuras continuam */
   async function trajar(nome, cores) {
     const p = pessoa; if (!p) return; if (!cores || nome === 'original') { p.matC.map = p.orig; return; }
-    if (!p.trajes[nome]) { const masc = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `p${p.id}_masc.png`; }), n = 1024, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; g.drawImage(masc, 0, 0, n, n); const M = g.getImageData(0, 0, n, n).data; g.drawImage(p.orig.image, 0, 0, n, n); const im = g.getImageData(0, 0, n, n), A = im.data, C = cores.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
+    if (!p.trajes[nome]) { const masc = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `p${p.id}_masc.png`; }), n = LEVE ? 1024 : 2048, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; g.drawImage(masc, 0, 0, n, n); const M = g.getImageData(0, 0, n, n).data; g.drawImage(p.orig.image, 0, 0, n, n); const im = g.getImageData(0, 0, n, n), A = im.data, C = cores.map(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
       for (let i = 0; i < A.length; i += 4) { const k = M[i] > M[i + 1] ? 0 : 1, a = Math.max(M[i], M[i + 1]) / 255; if (a < .05) continue; const L = (A[i] * .3 + A[i + 1] * .59 + A[i + 2] * .11) / 255 / p.h['m' + k], w = a * Math.max(0, Math.min(1, 1 - (L - 2) / .8)), f = Math.min(1.7, .25 + .75 * L); for (let j = 0; j < 3; j++) A[i + j] += (Math.min(255, C[k][j] * f) - A[i + j]) * w; }
       g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.flipY = p.orig.flipY; p.trajes[nome] = t; }
     p.matC.map = p.trajes[nome];

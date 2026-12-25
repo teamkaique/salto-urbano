@@ -49,12 +49,12 @@ window.Efeitos = function (T, renderer, scene, camera, low) {
   }
   let simples = false; function render(night) {
     if (simples) { renderer.setRenderTarget(null); renderer.render(scene, camera); return renderer.info.render.calls; } // perfil Baixo: sem brilho nem borrão
-    if (imagem) return imagem.render(night, blur);
+    if (imagem) { if (api.quem) { const q = api.quem.p; imagem.heroi.set(q.x, q.y + .95, q.z); } return imagem.render(night, blur); }
     renderer.setRenderTarget(main); renderer.render(scene, camera); const info = renderer.info.render.calls;
     bright.uniforms.th.value = .93 - .33 * night; draw(bright, a);
     for (const r of [1, 2.2]) { gauss.uniforms.t.value = a.texture; gauss.uniforms.d.value.set(r / a.width, 0); draw(gauss, b); gauss.uniforms.t.value = b.texture; gauss.uniforms.d.value.set(0, r / a.height); draw(gauss, a); }
     final.uniforms.bl.value = blur; final.uniforms.gl.value = .16 + .62 * night; draw(final, null); return info;
   }
   resize();
-  return { liga(i) { imagem = i; [main, a, b].forEach(r => r.dispose()); resize(); }, get imagem() { return imagem; }, update, render, resize, impact, setClima, setRastro, set simples(v) { simples = v; }, get simples() { return simples; } };
+  const api = { quem: null, liga(i) { imagem = i; [main, a, b].forEach(r => r.dispose()); resize(); }, get imagem() { return imagem; }, update, render, resize, impact, setClima, setRastro, set simples(v) { simples = v; }, get simples() { return simples; } }; return api;
 };
