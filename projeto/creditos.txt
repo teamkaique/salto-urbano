@@ -49,3 +49,5 @@ Versao 10: o publico, os reporteres, os cinegrafistas, os operarios e os bombeir
 da Microsoft Rocketbox Avatar Library (licenca MIT), reduzidas e recoloridas para este jogo. Os gestos delas vem da
 Rocketbox e do CMU Graphics Lab Motion Capture Database. O helicoptero, a torre, os destrocos, a poeira e o fogo foram
 feitos para este jogo.
+
+Corrida com amigo: biblioteca supabase-js 2.121.0, licenca MIT (lib/supabase-LICENSE.txt).

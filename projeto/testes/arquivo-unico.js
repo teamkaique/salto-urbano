@@ -19,6 +19,6 @@ const ponte=`<script>
 </script>
 `;
 h=h.replace(/<script src="([^"]+)"><\/script>/g,(m,f)=>{usados.add(f);let t=js(f);if(f==='corredor.js'){const a='.src = `p${p.id}_masc.png`';if(t.split(a).length!==2)throw new Error('imagem de máscara');t=t.replace(a,()=>'.src = arquivo(`p${p.id}_masc.png`)');}return(f.includes('three.min')?bloco+ponte:'')+`<script>\n${t}\n</script>`+(f.includes('three.min')?'\n<script>THREE.DefaultLoadingManager.setURLModifier(function (u) { return arquivo(u); });</script>':'');});
-const lic=['creditos.txt','lib/three-LICENSE.txt','lib/fontes-LICENSE.txt'];h=h.replace('</body>',()=>`<script type="text/plain" id="licencas">\n${lic.map(f=>{usados.add(f);return le(f).toString();}).join('\n\n----------\n\n').replace(/<\//g,'<\\/')}\n</script>\n</body>`);
+const lic=['creditos.txt','lib/three-LICENSE.txt','lib/fontes-LICENSE.txt','lib/supabase-LICENSE.txt'];h=h.replace('</body>',()=>`<script type="text/plain" id="licencas">\n${lic.map(f=>{usados.add(f);return le(f).toString();}).join('\n\n----------\n\n').replace(/<\//g,'<\\/')}\n</script>\n</body>`);
 const todos=[];(function anda(d){for(const f of fs.readdirSync(path.join(J,d)))fs.statSync(path.join(J,d,f)).isDirectory()?['testes','backup-versao-4'].includes(f)||anda(path.join(d,f)):todos.push(path.join(d,f));})('');
 fs.writeFileSync(S,h);console.log(S,(fs.statSync(S).size/1e6).toFixed(1)+' MB; de fora:',todos.filter(f=>!usados.has(f)&&!/RELATORIO|LEIA-ME/.test(f)).join(', ')||'nada');

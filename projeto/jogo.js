@@ -7,7 +7,7 @@ const lerpA = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.P
 
 /* ---------------- progresso salvo ---------------- */
 const prog = Progresso(); let save = prog.carregar();
-const persist = () => { if (!prog.gravar(save) && !persist.avisou) { persist.avisou = true; toast('Progresso não salvo', 'o navegador bloqueou o armazenamento'); } };
+let deVerdade = null; /* na corrida com amigo o jogo usa uma cópia do progresso, e só o verdadeiro é gravado */ const persist = () => { if (!prog.gravar(deVerdade || save) && !persist.avisou) { persist.avisou = true; toast('Progresso não salvo', 'o navegador bloqueou o armazenamento'); } };
 const cfg = () => save.cfg;
 
 /* ---------------- cena ---------------- */
@@ -70,7 +70,7 @@ function updParts(dt) { for (const p of parts) if (p.life > 0) { p.life -= dt; p
 const K = {}; let pressed = {};
 const ex = Extras(T), MOD = Modos(T), { HISTORIA, LOJA } = ex, drone = ex.Drone(scene), escapa = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ctl = Controles({
-  cfg, usa: a => mode === 'play' || a === 'pause' && mode === 'pause', aperta(a) { som.audio(); if (!K[a]) pressed[a] = true; K[a] = true; }, solta(a) { K[a] = false; },
+  cfg, usa: a => mode === 'play' || mode === 'largada' && a !== 'pause' || a === 'pause' && mode === 'pause', aperta(a) { som.audio(); if (!K[a]) pressed[a] = true; K[a] = true; }, solta(a) { K[a] = false; },
   chegou: n => { document.body.classList.add('gp'); toast('Controle conectado', n.replace(/\(.*/, '')); }, sumiu: () => { document.body.classList.remove('gp'); if (mode === 'play') setPause(true); },
 });
 const soltar = () => { for (const k in K) K[k] = false; stick.sp = false; stick.id = null; stick.x = stick.y = 0; }; addEventListener('blur', soltar);
@@ -217,7 +217,7 @@ function start(i) { if (abrindo) return; if (save.modo === 'historia' && !save.h
 /* corrida em andamento: guardada a cada checkpoint e ao sair do jogo, para continuar dali na próxima vez. Treino, luta, desafio do dia e a perseguição ao rival ficam de fora */
 let retomada = false; const marca = () => `${L.cps.length}.${L.coins.length}.${Math.round(L.fimZ * 10)}`, parada = () => { const c = save.corrida; return c && LEVELS[c.l] && !LEVELS[c.l].rival && !LEVELS[c.l].aventura ? c : null; };
 function guardarCorrida() {
-  if (mode !== 'play' && mode !== 'pause' && mode !== 'dying' || !L || treino || emAv() || des || def.rival || !(respawn && respawn.i >= 0) || timeLeft <= 0 || DIF[save.dif].vidas && vidas <= 0) return;
+  if (deVerdade || mode !== 'play' && mode !== 'pause' && mode !== 'dying' || !L || treino || emAv() || des || def.rival || !(respawn && respawn.i >= 0) || timeLeft <= 0 || DIF[save.dif].vidas && vidas <= 0) return;
   const { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } = S; save.corrida = { l: lvl, d: save.dif, m: save.modo, cp: respawn.i, t: +timeLeft.toFixed(2), v: vidas || 0, p: Math.round(100 * clamp((-1.5 - respawn.p.z) / (-1.5 - L.fimZ), 0, 1)), q: marca(), o: L.coins.flatMap((c, i) => c.got ? [i] : []), f: L.fichas.filter(f => f.got).map(f => f.nome), s: { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } };
 }
 const largarCorrida = () => { if (!des && save.corrida && save.corrida.l === lvl) save.corrida = null; };
@@ -272,6 +272,7 @@ const fmt = s => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Ma
 const progress = () => clamp((-1.5 - P.p.z) / (-1.5 - L.fimZ), 0, 1);
 const tabela = (r, eu) => r && r.length ? `<table class="rk"><tr><th>Posição</th><th>Pontos</th><th>Tempo</th><th>Combo</th><th>Rotas</th></tr>${r.map((q, i) => `<tr class="${q === eu ? 'eu' : ''}"><td>${i + 1}º</td><td>${q.s}</td><td>${fmtD(q.t)}</td><td>${q.c}</td><td>${q.f}</td></tr>`).join('')}</table>` : '<p class="sub">Nenhuma corrida completa ainda.</p>';
 function win() {
+  if (deVerdade) { fimAmigo(true); return; }
   mode = 'end'; som.venceu(); if (document.exitPointerLock) document.exitPointerLock(); cenaFinal('vitoria', 3.2);
   const bonus = Math.round(timeLeft * 20), limpa = S.quedas ? 0 : 300; S.score = Math.round((S.score + bonus + limpa) * DIF[save.dif].p);
   const primeira = !(save.feito[lvl] || {})[save.dif], ganho = Math.round((got + S.extra + S.fichas * 12 + (primeira ? 40 : 0)) * [.8, 1, 1.5][DIF[save.dif].k] * (save.modo === 'fuga' ? 2 : 1) * (1 + hbV.bolso)); save.grana += ganho;
@@ -285,15 +286,15 @@ function win() {
 }
 let regT = -1; /* altura e trecho da subida */ function hudAlto() { const h = Math.max(0, P.p.y - L.y0); setText('lvName', `Altura ${Math.round(h)} m`); let i = -1; for (const g of L.regioes) if (P.p.z < g.z - 1) i++; if (i > regT) { regT = i; toast(L.regioes[i].n, h > 3 ? `${Math.round(h)} m de altura` : 'no chão'); } }
 const semVidas = () => derrota('Acabaram as vidas!'), timeUp = () => derrota('O tempo acabou!');
-function derrota(t) { mode = 'end'; largarCorrida(); persist(); som.ruim(); cenaFinal('derrota', 2.2); if (document.exitPointerLock) document.exitPointerLock(); $('endDif').textContent = `${def.name} · ${DIF[save.dif].n}`; $('endTitle').textContent = t; $('endStars').innerHTML = starHtml(0); $('endRes').innerHTML = `<div>${Math.round(progress() * 100)}%<small>do percurso</small></div><div>${got}/${L.coins.length}<small>moedas</small></div>`; $('endRk').innerHTML = ''; $('bNext').style.display = 'none'; }
+function derrota(t) { if (deVerdade) { fimAmigo(false); toast(t); return; } mode = 'end'; largarCorrida(); persist(); som.ruim(); cenaFinal('derrota', 2.2); if (document.exitPointerLock) document.exitPointerLock(); $('endDif').textContent = `${def.name} · ${DIF[save.dif].n}`; $('endTitle').textContent = t; $('endStars').innerHTML = starHtml(0); $('endRes').innerHTML = `<div>${Math.round(progress() * 100)}%<small>do percurso</small></div><div>${got}/${L.coins.length}<small>moedas</small></div>`; $('endRk').innerHTML = ''; $('bNext').style.display = 'none'; }
 /* fim de fase: a câmera dá a volta, a pessoa comemora ou lamenta e só então abre o placar; um toque pula */
 let fimT = -1, fimI = 0, fimG = ''; function cenaFinal(g, t) { fimG = g; soltar(); document.body.classList.add('fim'); P.v.x = P.v.z = 0; P.hs = 0; P.guarda = 0; P.mira = null; if (P.st === 'luta' || P.st === 'defesa' || P.st === 'apanha') { P.st = 'chao'; P.stT = 0; P.sd = null; } if (fp) hero.setFP(false); hero.root.visible = true; P.inv = 0; const ok = P.g && hero.sortear(g); fimT = ok ? t : .5; fimI = clock; }
-function placar() { if (fimT < 0) return; $('bRep').style.display = emAv() ? 'none' : ''; /* sem gravação de corrida, sem botão de replay */ fimT = -1; document.body.classList.remove('fim'); abrir('end'); }
+function placar() { if (fimT < 0) return; if (deVerdade) { fimT = -1; document.body.classList.remove('fim'); AMIGO.placar(); return; } $('bRep').style.display = emAv() ? 'none' : ''; /* sem gravação de corrida, sem botão de replay */ fimT = -1; document.body.classList.remove('fim'); abrir('end'); }
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { if (mode === 'replay' && rep.w > .4) { fimReplay(); return; } if (mode === 'end' && fimT > 0 && clock - fimI > .5) placar(); });
 const virarPara = (alvo, dt, r) => { const d = Math.atan2(Math.sin(alvo - cam.yaw), Math.cos(alvo - cam.yaw)); cam.yaw += d * (1 - Math.exp(-dt * r)); };
 
 /* ---------------- telas ---------------- */
-function abrir(id) { for (const o of ['menu', 'pause', 'end', 'rank', 'loja', 'habil', 'aces', 'hist', 'ajustes', 'movs', 'conq']) $(o).classList.toggle('on', o === id); if (id) { soltar(); if (ctl.estado.on) { const b = $(id).querySelector('.btn:not(:disabled)'); if (b) b.focus(); } } }
+function abrir(id) { for (const o of ['menu', 'pause', 'end', 'rank', 'loja', 'habil', 'aces', 'hist', 'ajustes', 'movs', 'conq', 'amigo']) $(o).classList.toggle('on', o === id); if (id) { soltar(); if (ctl.estado.on) { const b = $(id).querySelector('.btn:not(:disabled)'); if (b) b.focus(); } } }
 function setPause(on) { if (mode !== 'play' && mode !== 'pause') return; mode = on ? 'pause' : 'play'; abrir(on ? 'pause' : null); if (on && document.exitPointerLock) document.exitPointerLock(); }
 /* a próxima fase: a primeira aberta que ainda não foi vencida nesta dificuldade; com tudo vencido, a última jogada */
 function proxima() { for (let i = 0; i < LEVELS.length; i++) if ((i < save.unlocked || LEVELS[i].livre) && !(save.feito[i] || {})[save.dif]) return i; return Math.min(save.last || 0, LEVELS.length - 1); }
@@ -448,7 +449,7 @@ const rotSom = () => som.vol ? `Som ${som.vol * 100}%` : 'Som desligado';
 const rotMus = () => som.volMus ? `Música ${Math.round(som.volMus * 100)}%` : 'Música desligada';
 $('bMus').onclick = () => { som.volMus = som.volMus >= 1 ? 0 : som.volMus >= .6 ? 1 : som.volMus >= .3 ? .6 : .3; save.volMus = som.volMus; persist(); $('bMus').textContent = rotMus(); };
 $('bSom').onclick = () => { som.vol = som.vol === 1 ? .5 : som.vol ? 0 : 1; save.vol = som.vol; delete save.mudo; persist(); $('bSom').textContent = rotSom(); };
-const toMenu = () => { guardarCorrida(); voltaAc = 'menu'; som.altura(0, 0); document.body.classList.remove('gig');  inteiro(); des = null; sumirDubles(); heli.parar(); som.heli(0); $('po').style.opacity = 0; $('ferido').classList.remove('on'); mode = 'menu'; persist(); document.body.classList.remove('tn'); renderMenu(); abrir('menu'); som.ar(0, false, false); }; $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
+const toMenu = () => { guardarCorrida(); AMIGO.sair(); voltaAc = 'menu'; som.altura(0, 0); document.body.classList.remove('gig');  inteiro(); des = null; sumirDubles(); heli.parar(); som.heli(0); $('po').style.opacity = 0; $('ferido').classList.remove('on'); mode = 'menu'; persist(); document.body.classList.remove('tn'); renderMenu(); abrir('menu'); som.ar(0, false, false); }; $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
 $('trA').onclick = () => irEst(est - 1); $('trP').onclick = () => irEst(est + 1); $('trR').onclick = () => { fimCombo(); voltar(respawn); };
 $('trV').onclick = () => { escala = escala === 1 ? .6 : escala === .6 ? .3 : 1; $('trV').textContent = `Velocidade ${escala * 100}%`; };
 
@@ -464,7 +465,7 @@ function gameLogic(dt) {
   hintT -= dt; if (hintT <= 0) $('hint').classList.remove('on'); if (treino) return; if (L.av) { regrasAv(dt); return; } ensinar(dt);
   if (demo && demo.passar) demo.passar(p.z); if (demo && !demo.ativo && p.z < demo.D.gat) { demo.comecar(); vida.assustar((demo.D.zP ?? demo.D.gat - 34) + 30); toast(...(demo.D.aviso || ['A torre está caindo!', 'não pare: o caminho vai ser por cima dela'])); som.alarme(); }
   if (demo && demo.frente && demo.ativo && p.z > demo.frente(demo.t) - .4 && p.z < demo.D.inicio && p.z > demo.D.fim) { die({ tipo: demo.D.morte || 'desabou', imp: { x: P.v.x * .4, y: 2.4, z: P.v.z * .3 + 1.5 } }); return; } // o desabamento alcançou a pessoa
-  save.est.km += P.hs * dt / 1000; timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; timeUp(); return; } perseguir(dt); if (mode === 'play') rivalPasso(dt); if (mode !== 'play') return;
+  save.est.km += P.hs * dt / 1000; timeLeft -= deVerdade ? AMIGO.passou() : dt; if (timeLeft <= 0) { timeLeft = 0; timeUp(); return; } perseguir(dt); if (mode === 'play') rivalPasso(dt); if (mode !== 'play') return;
   if (save.modo === 'historia' && falou < 2 && hintT <= 0 && progress() > [.22, .66][falou]) { const [q, ...t] = HISTORIA[lvl].r[falou++].split(': '); $('hint').innerHTML = `<b style="color:${q === 'Saulo' ? '#ff8a78' : '#7ff0e2'}">${q}</b> ${t.join(': ')}`; $('hint').classList.add('on'); hintT = 4.6; }
   puxarMoedas(dt, p);
   for (const c of L.coins) if (!c.got) { c.m.rotation.z += dt * 3; c.m.position.y = c.y + Math.sin(clock * 3 + c.x + c.z) * .1; if (Math.abs(c.x - p.x) < .8 && Math.abs(c.z - p.z) < .8 && c.y > p.y - .3 && c.y < p.y + P.h + .4) { c.got = true; c.m.visible = false; got++; S.score += 50; som.moeda(); burst(c.x, c.y, c.z, 12, 0xffd98a, 2.6, .075); } }
@@ -618,21 +619,36 @@ $('linhas').innerHTML = LINHAS.map(([n, , b, d]) => `<p><b>${n}</b> +${b}<br>${d
 function quadro(dt) {
   clock += dt; const pd = ctl.ler(dt, mode !== 'play' && mode !== 'dying'); if (pd.on && mode === 'play' && (pd.cx || pd.cy)) girarCam(pd.cx * dt * 2.9, pd.cy * dt * 1.9); if (pressed.cam && mode === 'play') setFP(!fp); if (pressed.pause) setPause(mode === 'play'); pressed.cam = pressed.pause = false; lentoT -= dt; const ds = dt * (treino ? escala : lentoT > 0 ? lentoK : hbT > 0 ? .45 : 1); lento(dt);
   if (mode === 'play') { simular(ds); gameLogic(ds); if (mode === 'play' || mode === 'end') mostrar(ds, d => { animate(d); cam.atualizar(d); }); hud(); }
-  else if (mode === 'end') { if (fimT > 0 && (fimT -= dt) <= 0) { fimT = 0; if (fimG === 'vitoria' && save.cfg.replay && !calmo && comecarReplay()) return; placar(); } if (P.g) { virarPara(P.face + .35, dt, 2.2); cam.pitch += (.1 - cam.pitch) * Math.min(1, dt * 3); animate(dt); cam.atualizar(dt); } }
+  else if (mode === 'end') { if (fimT > 0 && (fimT -= dt) <= 0) { fimT = 0; if (!deVerdade && fimG === 'vitoria' && save.cfg.replay && !calmo && comecarReplay()) return; placar(); } if (P.g) { virarPara(P.face + .35, dt, 2.2); cam.pitch += (.1 - cam.pitch) * Math.min(1, dt * 3); animate(dt); cam.atualizar(dt); } }
   else if (mode === 'replay') passoReplay(dt);
   else if (mode === 'teste') passoTeste(dt);
   else if (mode === 'movs') { movGiro += dt * .35; virarPara(P.face + .5 + Math.sin(movGiro) * .7, dt, 5); cam.pitch = .1; animate(dt); cam.atualizar(dt); }
   else if (mode === 'menu') { idleYaw += dt * .12; cam.yaw = idleYaw; cam.pitch = .12; animate(dt); cam.atualizar(dt); }
   else if (mode === 'dying') morrendo(dt);
+  else if (mode === 'largada') { animate(dt); cam.atualizar(dt); hud(); }
+  if (deVerdade) AMIGO.quadro(dt);
   if (mode === 'play' || mode === 'dying') { drone.ver(ds, P.p); som.drone(drone.g.visible ? clamp(1 - drone.dist(P.p) / 26, 0, 1) : 0); } else som.drone(0); trilha();
   updParts(ds); botoes(dt); pressed.reset = pressed.hb = false; if (mode !== 'play') pressed = {};
 }
-if (location.hostname === 'localhost') window.__dbg = { MOD, vida, heli, get demo() { return demo; }, fitaR, fitaF, get rep() { return rep; }, get riv() { return riv; }, get fant() { return fant; }, get dubleR() { return dubleR; }, comecarReplay, desHoje, medirAparelho, conferir, get momentos() { return momentos; }, fis, P, W, K, stick, city, fx, hero, get save() { return save; }, aventura, comecarAv, frameI: () => I, start: comecar, iniciar: start, startTreino, irEst, setFP, quadro, camera, renderer, scene, LEVELS, press: k => pressed[k] = true, passo(i, n) { pa.x = P.p.x; pa.y = P.p.y; pa.z = P.p.z; acc = H; clock += H; fis.step(H, i); { const f = P.flow; gameLogic(H); P.flow = f; } hud(); }, aplicarHab, HB, get hbV() { return hbV; }, lentoI: () => [hbT, hbC], proxima, gameLogic, get L() { return L; }, get S() { return S; }, drone, som, ex, contar, cam, ctl, prog, medir, RT, quality, ritmo, degrau, AC, equip, aplicarAc, abrirAces, renderAces, irAba, get acV() { return acV; }, rodarEspaco, renderAjustes, abrirAjustes, aplicarAjustes, set save(v) { save = v; }, manobra,  get folga() { return folga; },  get mode() { return mode; }, get yaw() { return cam.yaw; }, setYaw(a, b, d) { cam.yaw = a; if (b !== undefined) cam.pitch = b; if (d) cam.dist = d; cam.last = 1e9; }, solta() { cam.last = -10; }, desenha() { fx.render(city.time.night); return renderer.info.render; }, mostrar: dt => (updParts(dt), mostrar)(dt, d => { animate(d); cam.atualizar(d); }) };
+/* ---------------- corrida com amigo: a ponte entre o jogo e amigo.js ---------------- */
+const AMIGO = Amigo(T, {
+  MOD, LEVELS, DIF, LOJA, escapa, camera, P, som, toast, abrir, menu: () => toMenu(), audio: () => som.audio(), get save() { return save; }, get modo() { return mode; }, fimZ: () => L.fimZ, resta: () => timeLeft, solto: () => !!hero.solto, foto: o => hero.foto(o, 0),
+  corpo() { const c = Corredor(T, scene, city, { boneco: true }); city.sonda.oculta.push(c.root); return c; },
+  /* sem habilidades nem acessórios, iguais para os dois. Devolve uma assinatura do mapa, para conferir que os dois montaram o mesmo */
+  montar(l, d) {
+    if (!deVerdade) { deVerdade = save; save = { ...JSON.parse(JSON.stringify(deVerdade)), hab: {}, habOff: {}, ac: {}, eqp: {}, corrida: null, modo: 'livre', cfg: deVerdade.cfg }; aplicarHab(); document.body.classList.add('amigo'); $('bMenu').textContent = 'Sair da corrida'; }
+    save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); carregar(LEVELS[l]); $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
+  },
+  largada() { soltar(); mode = 'largada'; heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
+  repor() { if (!deVerdade) return; const { fp: f, vol, volMus } = save; save = deVerdade; deVerdade = null; save.fp = f; if (vol !== undefined) save.vol = vol; if (volMus !== undefined) save.volMus = volMus; aplicarHab(); document.body.classList.remove('amigo'); $('bMenu').textContent = 'Fases'; persist(); },
+});
+function fimAmigo(ok) { const q = progress(); mode = 'end'; if (ok) som.venceu(); else som.ruim(); if (document.exitPointerLock) document.exitPointerLock(); cenaFinal(ok ? 'vitoria' : 'derrota', 2.2); AMIGO.terminou(ok, q); }
+if (location.hostname === 'localhost') window.__dbg = { AMIGO, get deVerdade() { return deVerdade; }, get timeLeft() { return timeLeft; }, win, guardarCorrida, MOD, vida, heli, get demo() { return demo; }, fitaR, fitaF, get rep() { return rep; }, get riv() { return riv; }, get fant() { return fant; }, get dubleR() { return dubleR; }, comecarReplay, desHoje, medirAparelho, conferir, get momentos() { return momentos; }, fis, P, W, K, stick, city, fx, hero, get save() { return save; }, aventura, comecarAv, frameI: () => I, start: comecar, iniciar: start, startTreino, irEst, setFP, quadro, camera, renderer, scene, LEVELS, press: k => pressed[k] = true, passo(i, n) { pa.x = P.p.x; pa.y = P.p.y; pa.z = P.p.z; acc = H; clock += H; fis.step(H, i); { const f = P.flow; gameLogic(H); P.flow = f; } hud(); }, aplicarHab, HB, get hbV() { return hbV; }, lentoI: () => [hbT, hbC], proxima, gameLogic, get L() { return L; }, get S() { return S; }, drone, som, ex, contar, cam, ctl, prog, medir, RT, quality, ritmo, degrau, AC, equip, aplicarAc, abrirAces, renderAces, irAba, get acV() { return acV; }, rodarEspaco, renderAjustes, abrirAjustes, aplicarAjustes, set save(v) { save = v; }, manobra,  get folga() { return folga; },  get mode() { return mode; }, get yaw() { return cam.yaw; }, setYaw(a, b, d) { cam.yaw = a; if (b !== undefined) cam.pitch = b; if (d) cam.dist = d; cam.last = 1e9; }, solta() { cam.last = -10; }, desenha() { fx.render(city.time.night); return renderer.info.render; }, mostrar: dt => (updParts(dt), mostrar)(dt, d => { animate(d); cam.atualizar(d); }) };
 
 function boot(data) {
   if (data && data.save && data.save.best) save = prog.validar(data.save); ctl.reler(); aplicarHab(); aplicarAjustes(); som.volMus = save.volMus ?? .6; $('bMus').textContent = rotMus(); som.vol = save.vol ?? (save.mudo ? 0 : 1); $('bSom').textContent = rotSom();
   window.claude?.hot?.snapshot?.(() => ({ save })); renderMenu(); carregar(AV); cam.atualizar(0, true); if (save.fp) { fp = true; hero.setFP(true); }
-  const entra = () => { $('loading').remove(); if (!window.__parado) requestAnimationFrame(frame); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
+  const entra = () => { $('loading').remove(); AMIGO.convite(); if (!window.__parado) requestAnimationFrame(frame); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

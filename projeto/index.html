@@ -200,7 +200,7 @@ body.av #hint{bottom:24px}body.av.tc #hint{bottom:auto;top:48px;max-width:92vw}
   <nav id="abas" role="tablist" aria-label="Menu"><button role="tab" data-a="jogar"><svg class="ic" aria-hidden="true"><use href="#i-jogar"/></svg>Jogar</button><button role="tab" data-a="loja"><svg class="ic" aria-hidden="true"><use href="#i-loja"/></svg>Loja</button><button role="tab" data-a="desafios"><svg class="ic" aria-hidden="true"><use href="#i-desafio"/></svg>Desafios</button><button role="tab" data-a="mais"><svg class="ic" aria-hidden="true"><use href="#i-mais"/></svg>Mais</button></nav>
   <div id="abaC">
   <section data-p="jogar">
-    <div class="dst"><button id="bPlay" aria-describedby="jogarI"><b id="bJogar">Jogar fase 1</b><span id="jogarI"></span></button><button class="cid" id="bAsc"><b>Ascensão</b><span>Do chão ao topo do arranha-céu</span><small id="ascS"></small></button></div>
+    <div class="dst"><button id="bPlay" aria-describedby="jogarI"><b id="bJogar">Jogar fase 1</b><span id="jogarI"></span></button><button class="cid" id="bAsc"><b>Ascensão</b><span>Do chão ao topo do arranha-céu</span><small id="ascS"></small></button><button id="bAmigo"><b>Correr com amigo</b><span>Ao vivo, cada um no seu celular</span></button></div>
     <h3>Equipamento</h3><div class="eqF" data-eqf></div>
     <div id="corridas"><h3>Corridas</h3>
       <div class="seg" id="optDif" role="group" aria-label="Dificuldade"></div>
@@ -332,6 +332,9 @@ body.av #hint{bottom:24px}body.av.tc #hint{bottom:auto;top:48px;max-width:92vw}
 <script src="aventura.js"></script>
 <script src="equipamentos.js"></script>
 <script src="ascensao.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="rede.js"></script>
+<script src="amigo.js"></script>
 <script src="jogo.js"></script>
 <script>if ('serviceWorker' in navigator && isSecureContext && !window.claude) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
 </body>
