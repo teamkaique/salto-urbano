@@ -36,7 +36,7 @@ window.Sons = function () {
   }
   const fecha = c => { const t = ac.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, .4); c.s.stop(t + 2.5); };
   function nivelar(ja) { if (!mus.cam.length) return; const t = ac.currentTime, n = mus.nivel; [1, n >= 1 ? 1 : 0, n >= 2 ? .85 : 0, n >= 3 ? .9 : 0].forEach((v, i) => mus.cam[i].g.gain.setTargetAtTime(v, t, ja ? .8 : v ? .7 : 1.6)); }
-  const PISO = { conc: () => {}, metal: (v, p) => { toca('metal', v * .22, .72, 0, 2600, p); toca('chapa', v * .16, .7, 0, 1800, p); }, madeira: (v, p) => toca('madeira', v * .6, .95, 0, 0, p), vidro: (v, p) => toca('vidro', v * .16, .8, 0, 3000, p), telha: (v, p) => toca('telha', v * .42, .85, 0, 2800, p), oleo: (v, p) => toca('raspa', v * .3, 1.3, 0, 1800, p) };
+  const PISO = { conc: () => {}, agua: (v, p) => { toca('raspa', v * .22, 1.9, 0, 3400, p); toca('macio', v * .4, .6, .01, 900, p); }, metal: (v, p) => { toca('metal', v * .22, .72, 0, 2600, p); toca('chapa', v * .16, .7, 0, 1800, p); }, madeira: (v, p) => toca('madeira', v * .6, .95, 0, 0, p), vidro: (v, p) => toca('vidro', v * .16, .8, 0, 3000, p), telha: (v, p) => toca('telha', v * .42, .85, 0, 2800, p), oleo: (v, p) => toca('raspa', v * .3, 1.3, 0, 1800, p) };
   const piso = (s, v, tom, p) => (PISO[s] || PISO.conc)(v, p);
   return {
     audio, toca, pancada,

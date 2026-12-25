@@ -2,9 +2,9 @@
 const T=require('three'); global.window={}; const J=process.env.JOGO||require('path').join(__dirname,'../');
 eval(require('fs').readFileSync(J+'fisica.js','utf8')); eval(require('fs').readFileSync(J+'desastres.js','utf8')); eval(require('fs').readFileSync(J+'fases.js','utf8')); if(require('fs').existsSync(J+'ascensao.js'))eval(require('fs').readFileSync(J+'ascensao.js','utf8'));
 const mat={}; const M=new Proxy({}, {get:(o,k)=>o[k]||(o[k]=new T.MeshBasicMaterial())});
-if(require('fs').existsSync(J+'colapso.js'))eval(require('fs').readFileSync(J+'colapso.js','utf8')); if(require('fs').existsSync(J+'metro.js'))eval(require('fs').readFileSync(J+'metro.js','utf8')); const nada=()=>{}; const g1=new T.BufferGeometry();
+if(require('fs').existsSync(J+'colapso.js'))eval(require('fs').readFileSync(J+'colapso.js','utf8')); if(require('fs').existsSync(J+'metro.js'))eval(require('fs').readFileSync(J+'metro.js','utf8')); if(require('fs').existsSync(J+'submundo.js'))eval(require('fs').readFileSync(J+'submundo.js','utf8')); const nada=()=>{}; const g1=new T.BufferGeometry();
 const city={M,box:(w,h,d)=>new T.BoxGeometry(w,h,d),cyl:()=>g1,put:nada,building:nada,lamp:nada,wallLamp:nada,sign:nada,billboard:nada,acUnit:nada,waterTank:nada,sombraCanto:nada,C:c=>new T.Color(c)};
-const F=window.Fases(T,city); if(window.Ascensao)F.LEVELS[12]=window.Ascensao.FASE; if(window.Colapso)F.LEVELS[13]=window.Colapso.FASE; if(window.Metro)F.LEVELS[14]=window.Metro.FASE; const H=1/120, DI=+(process.env.D??1);
+const F=window.Fases(T,city); if(window.Ascensao)F.LEVELS[12]=window.Ascensao.FASE; if(window.Colapso)F.LEVELS[13]=window.Colapso.FASE; if(window.Metro)F.LEVELS[14]=window.Metro.FASE; if(window.Submundo)F.LEVELS[15]=window.Submundo.FASE; const H=1/120, DI=+(process.env.D??1);
 let gravar=null; let sr=1; const R=()=>{sr=(sr*1103515245+12345)&0x7fffffff;return sr/0x7fffffff;};
 function robo(fi,ri,seed,maxT=fi>=12?900:200){
   sr=seed*7919+1; if(process.env.G)gravar=[]; const L=F.montar(fi<0?F.TREINO:F.LEVELS[fi],new T.Group(),DI), Y=window.Fisica(),{W,P}=Y; W.log={}; for(const m of L.movers)m.w*=[.75,1,1.25][DI]; Y.build(L.boxes,L.movers,L); W.letal=true; if(process.env.HAB)W.hab={folego:.06,duplo:1,maos:.5,pouso:2,colete:0};

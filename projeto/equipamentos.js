@@ -42,7 +42,7 @@ window.Equipamentos = function (T, g) { // g: { scene, city, hero, fis, som, bur
 
   /* ---------- argolas do gancho nas fases: um mastro na entrada de cada prédio, só para quem equipou ---------- */
   function argola(grupo, x, y, z, base) { const { put, box, cyl, M: K } = city, o = { cast: false }; if (base !== undefined) put(K.steel, cyl(.05, y - base, 8), x, (y + base) / 2, z, o); put(K.hazard, new T.TorusGeometry(.26, .045, 8, 20), x, y, z, o); put(K.hazard, new T.TorusGeometry(.26, .045, 8, 20), x, y, z, { ry: Math.PI / 2, cast: false }); return { x, y, z }; }
-  function argolas(L) { if (!W.eq.gancho || !L.roofs) return; L.ancoras = []; L.roofs.forEach((r, i) => { if (!i) return; const s = i % 2 ? 1 : -1, x = r.x + s * (r.w / 2 - .32), z = r.z0 - .9; L.ancoras.push(argola(null, x, r.y + 4.6, z, r.y + .3)); }); }
+  function argolas(L) { if (!W.eq.gancho || !L.roofs) return; L.ancoras = []; L.roofs.forEach((r, i) => { if (!i) return; const s = i % 2 ? 1 : -1, x = r.x + s * (r.w / 2 - .32), z = r.z0 - .9; L.ancoras.push(argola(null, x, r.y + Math.min(4.6, (r.teto || 9) - .7), z, r.y + .3)); }); }
 
   /* ---------- a cada quadro ---------- */
   const mao = new V3(), v1 = new V3(), v2 = new V3(), eixoY = new V3(0, 1, 0), qa = new T.Quaternion(), eu = new T.Euler(); let val = {}, fp = false, bipT = 0, tempo = 0, perto = null, lances = 0, ultimo = null, ligado = 0;

@@ -101,7 +101,7 @@ window.Fisica = function () {
   function reset(p, yaw) {
     Object.assign(P, { p: { ...p }, v: { x: 0, y: 0, z: 0 }, st: 'ar', ant: 'chao', sd: null, stT: 0, h: HS, g: false, gbox: null, coyote: 0, buf: 0, slideBuf: 0, rollBuf: 0, cut: true, airT: 0, tk: { ...p }, tkb: null, tkv: 0,
       boostT: 0, stumbleT: 0, balT: 0, balS: 1, skid: 0, prep: 0, prepT: -1, mom: 0, flow: 0, flip: -1, landed: 0, atqBuf: 0, forBuf: 0, seq: 0, seqT: 0, wallT: 0, wallN: { x: 0, z: 0 }, wallO: 0, kickCD: 0, grabCD: 0, wrCD: 0, wrB: null, ticT: 0, usou: false, kong: 0, fino: 0, lean: 0,
-      comb: 1, combT: 0, jato: false, ajuda: false, fisgaCD: 0, corteT: 0, corteS: 1, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, inv: 0, morto: false, cordaCD: 0, vento: 0, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
+      comb: 1, combT: 0, jato: false, ajuda: false, fisgaCD: 0, corteT: 0, corteS: 1, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, inv: 0, morto: false, cordaCD: 0, vento: 0, tox: 0, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
   }
   const tempo = t => { W.t = t; setMovers(t); }; // leva as plataformas a um instante (replay)
   const snap = () => ({ ...P, pl: { ...P.pl }, p: { ...P.p }, v: { ...P.v }, wallN: { ...P.wallN }, sd: P.sd && { ...P.sd }, _t: W.t });
@@ -308,7 +308,7 @@ window.Fisica = function () {
     P.landed = clamp((-fv - 4) / 14, 0, 1); go('chao');
     if (b && b.fino) { P.fino = .3; if (novo && d > 1.8 && !ajuda) emit('precisao', { d }); }
     else if (!ajuda && novo && d > 3.6 && dB > .55 && alinhado > .94 && hs > 5.5 && fv > -17.5) { P.flow = Math.min(1, P.flow + .06); emit('perfeito', { d }); }
-    if (dB < .24 && !(b && b.sl) && fv < -7 && (il < .1 || (b && b.fino))) { P.balT = .55; P.balS = Math.random() < .5 ? -1 : 1; emit('equilibrio'); }
+    if (dB < .24 && !(b && b.sl) && fv < -7 && (il < .1 || (b && b.fino))) { P.balT = .55; P.balS = Math.abs(P.v.x) > .4 ? Math.sign(P.v.x) : Math.floor(Math.abs(p.z) * 37) % 2 ? -1 : 1; /* cai para o lado em que já ia: a mesma corrida dá sempre no mesmo */ emit('equilibrio'); }
     if (fv < -13 - W.hab.pouso * 5) { P.v.x *= .82; P.v.z *= .82; }
   }
   const contatoChao = () => { const b = P.gbox; if (b && b.type === 'boost') { if (P.boostT <= 0) emit('impulso'); P.boostT = 1.5; } if (b && b.type === 'spring') { P.v.y = b.forca || 17.5; P.g = false; P.gbox = null; P.airT = 0; P.cut = true; P.tk = { ...P.p }; P.tkb = b; P.coyote = 0; if (P.st !== 'ar') go('ar'); emit('mola'); return true; } };
@@ -600,14 +600,15 @@ window.Fisica = function () {
   /* escudo: gasta uma carga, protege por um instante e recarrega com o tempo. Vale antes do colete, que não recarrega */
   function escudar(tipo) { if (!(W.esc > 0)) return false; W.esc--; if (W.escT <= 0) W.escT = W.eq.escV; P.inv = Math.max(P.inv, 1.7); emit('escudo', { tipo, resta: W.esc }); return true; }
   function armadilhas(dt) {
-    const p = P.p; P.vento = 0; for (const a of W.traps) {
+    const p = P.p; P.vento = 0; P.noGas = false; for (const a of W.traps) {
+      if (a.tipo === 'gas') { /* gás: não mata no toque; conta quanto a pessoa respira. Vale a altura da cabeça */ if (p.z > a.z - a.raio && p.z < a.z + a.raio && a.on(W.t, p)) { const c = a.caixa(W.t, p), h = p.y + P.h * .9; if (p.x > c[0] && p.x < c[3] && h > c[1] && h < c[4] && p.z > c[2] && p.z < c[5]) { P.noGas = true; P.tox += dt / a.forca; if (P.tox >= 1) { P.tox = .35; atingir(a); } } } continue; }
       if (p.z < a.z - a.raio || p.z > a.z + a.raio || !a.on(W.t, p)) continue; const c = a.caixa(W.t, p); if (p.x + .24 < c[0] || p.x - .24 > c[3] || p.y + P.h * .94 < c[1] || p.y > c[4] || p.z + .24 < c[2] || p.z - .24 > c[5]) continue;
       if (a.tipo === 'vento') { P.vento = a.forca; if (P.st === 'ar' || P.st === 'queda' || P.st === 'chao') P.v.x += a.forca * (P.g ? .45 : 1) * dt; } else atingir(a);
     }
   }
   /* ---------- um passo de 1/120 s ---------- */
   function step(dt, I) {
-    W.t += dt; setMovers(W.t); if (W.placas.length) { if (P.g && P.gbox && P.gbox.type === 'placa' && P.pl[P.gbox.id] === undefined) { P.pl[P.gbox.id] = W.t; emit('placa'); } setPlacas(); } const p = P.p; near = perto(p.z);
+    W.t += dt; if (P.tox > 0 && !P.noGas) P.tox = Math.max(0, P.tox - dt * .42); setMovers(W.t); if (W.placas.length) { if (P.g && P.gbox && P.gbox.type === 'placa' && P.pl[P.gbox.id] === undefined) { P.pl[P.gbox.id] = W.t; emit('placa'); } setPlacas(); } const p = P.p; near = perto(p.z);
     if (P.g && P.gbox && P.gbox.type === 'move') { const m = W.movers.find(m => m.b === P.gbox); if (m) p[m.ax] += m.d; }
     if (P.g && P.gbox && P.gbox.vel) { hit = null; moveAxis('z', P.gbox.vel * dt); }
     if (P.gbox) P.ultB = P.gbox;

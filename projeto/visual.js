@@ -41,6 +41,15 @@ window.Visual = function (T, renderer, low, ultra) {
 
   /* ---------- materiais que conhecem a posição no mundo ---------- */
   const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
+  /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
+  const NL = low ? 5 : ultra ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
+  const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
+    {vec3 nW=normalize((vec4(geometry.normal,0.)*viewMatrix).xyz),vW=normalize(cameraPosition-vWP),so=vec3(0.),sp=vec3(0.);float gl=max(roughnessFactor*roughnessFactor,.012),br=2./(gl*gl)-2.;
+      for(int i=0;i<${NL};i++){vec3 d=uLamP[i].xyz-vWP;float r=length(d),a=1.-r/uLamP[i].w;if(a>0.){d/=r;a=pow(a,1.6)*max(dot(nW,d),0.);so+=uLamC[i]*a;vec3 h=normalize(d+vW);sp+=uLamC[i]*a*pow(max(dot(nW,h),1e-3),br)*(br+8.)*.039;}}
+      CAUSTICA
+      reflectedLight.directDiffuse+=so*material.diffuseColor;reflectedLight.directSpecular+=min(sp*material.specularColor,vec3(9.));}`;
+  /* luz que a água devolve para a parede, tremendo */
+  const CAUS = low ? '' : `float cy=vWP.y-uAgY;if(cy>.02&&cy<3.4){vec2 cu=abs(nW.y)>.6?vWP.xz:vec2(vWP.x+vWP.z,vWP.y*.7);float q1=texture2D(tRu,cu*.055+uT*vec2(.011,.007)).r,q2=texture2D(tRu,cu*.071-uT*vec2(.009,.012)).r;float ca=pow(clamp(1.-abs(q1+q2-1.)*3.6,0.,1.),5.);so*=1.+ca*1.5*(1.-cy/3.4);}`;
   const RUIDO = `varying vec3 vWP,vWN;uniform float uN,uT,uMol;uniform vec3 uAmb;uniform sampler2D tRu;
     float vh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float vn(vec2 p){return texture2D(tRu,p*.03125).g;}
@@ -59,15 +68,33 @@ window.Visual = function (T, renderer, low, ultra) {
      livre: a textura não tem desenho alinhado, então uma segunda leitura deslocada entra e sai por manchas, e a repetição some */
   function foto(nome, o = {}) {
     const f = tx.foto(nome), m = new T.MeshStandardMaterial({ map: f.cor, normalMap: f.nra, roughness: o.rug ?? 1, metalness: o.metal ?? 0, envMapIntensity: o.env ?? 1, color: o.cor ? new T.Color(o.cor).convertSRGBToLinear() : 0xffffff }), n = o.forca ?? 1; m.normalScale.set(n, n);
-    return mundo(m, `foto${o.livre && !low ? 1 : 0}${o.ferro ? 1 : 0}${o.nerv ? 1 : 0}`, [
+    return mundo(m, `foto${o.livre && !low ? 1 : 0}${o.ferro ? 1 : 0}${o.nerv ? 1 : 0}${o.lam ? 'L' + (o.dess || '') : ''}`, [
       ['map_fragment', `vec2 uF=vUv*uEsc;vec4 nra=texture2D(normalMap,uF),cf=texture2D(map,uF);
         ${o.livre && !low ? 'float tk=smoothstep(.40,.60,texture2D(tRu,uF*.19+.13).r);if(tk>.004){vec2 uB=uF*.93+vec2(.37,.61);vec4 nB=texture2D(normalMap,uB),cB=texture2D(map,uB);cf=mix(cf,cB,tk);nra=mix(nra,nB,tk);}' : ''}
-        cf=mapTexelToLinear(cf);diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061+vWP.y*.004).r*.62+texture2D(tRu,vec2(vWP.x+vWP.z*.6,vWP.z-vWP.x*.4+vWP.y*1.7)*.021).r*.38;diffuseColor.rgb*=.74+.52*mz;}${MOLHA}`, 1],
-      ['roughnessmap_fragment', `float roughnessFactor=clamp(roughness*nra.b,.03,1.);${SECA}`, 1],
+        cf=mapTexelToLinear(cf);diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061+vWP.y*.004).r*.62+texture2D(tRu,vec2(vWP.x+vWP.z*.6,vWP.z-vWP.x*.4+vWP.y*1.7)*.021).r*.38;diffuseColor.rgb*=.74+.52*mz;}${MOLHA}
+        ${o.lam ? `/* esgoto: escorridos na parede, faixa encharcada perto da água e limo */ float esc=(1.-chao)*smoothstep(.50,.74,texture2D(tRu,vec2((vWP.x+vWP.z)*.21,vWP.y*.012)).r*.72+texture2D(tRu,vec2((vWP.x-vWP.z)*.63,vWP.y*.03)).r*.28),um=smoothstep(1.05,.05,vWP.y-uAgY+(cf.r-.3)*.6)*step(-900.,uAgY),limo=um*smoothstep(.42,.66,texture2D(tRu,vWP.zy*.09+vWP.x*.07).r);float enc=clamp(max(esc*.75,um)+chao*.45*smoothstep(.40,.60,texture2D(tRu,vWP.xz*.045).r),0.,1.);${o.dess ? `diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,${(1 - o.dess).toFixed(2)});` : ''}diffuseColor.rgb*=1.-.52*enc;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.12,.50),limo*.8);` : ''}`, 1],
+      ['roughnessmap_fragment', `float roughnessFactor=clamp(roughness*nra.b,.03,1.);${SECA}${o.lam ? 'roughnessFactor*=1.-.62*enc;' : ''}`, 1],
       ['metalnessmap_fragment', o.ferro ? 'float metalnessFactor=metalness*smoothstep(.55,.35,nra.b*roughness+.0);' : 'float metalnessFactor=metalness;', 1],
       ['normal_fragment_maps', `{vec3 mapN=vec3(nra.xy*2.-1.,0.);mapN.xy*=normalScale;${o.nerv ? 'float nv=fract(vUv.x*2.)-.5;mapN.x+=clamp(nv*24.,-1.,1.)*exp(-nv*nv*420.)*1.6;' : ''}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);}${PLANA}`, 1],
-      ['aomap_fragment', 'float vao=mix(nra.a,1.,poca);reflectedLight.indirectDiffuse*=vao;reflectedLight.indirectSpecular*=mix(vao*vao,1.,metalnessFactor*.5);reflectedLight.directDiffuse*=.5+.5*vao;', 1],
-    ], { uEsc: { value: o.esc ?? 1 }, cab: 'uniform float uEsc;\n' });
+      ['aomap_fragment', 'float vao=mix(nra.a,1.,poca);reflectedLight.indirectDiffuse*=vao;reflectedLight.indirectSpecular*=mix(vao*vao,1.,metalnessFactor*.5);reflectedLight.directDiffuse*=.5+.5*vao;', 1], ...(o.lam ? [['lights_fragment_end', LAM.replace('CAUSTICA', CAUS), 1]] : []),
+    ], { uEsc: { value: o.esc ?? 1 }, cab: 'uniform float uEsc;\n' + (o.lam ? LAMC : '') });
+  }
+  /* água de canal: escura, com ondulação que corre no sentido da corrente, espuma e brilho de cada lâmpada. onda: a malha traz a quantidade de espuma em cada ponto */
+  function canal(o = {}) {
+    const m = new T.MeshStandardMaterial({ color: new T.Color(o.cor || '#20271c').convertSRGBToLinear(), roughness: .05, metalness: 0, envMapIntensity: 1.5 }), un = { uFlu: { value: new T.Vector2(...(o.flui || [0, .5])) }, uOnd: { value: o.forca ?? .5 }, uEsp: { value: o.espuma ?? .3 }, cab: 'uniform vec2 uFlu;uniform float uOnd,uEsp;' + (o.onda ? 'varying float vE;' : '') + '\n' + LAMC };
+    mundo(m, 'canal' + (o.onda ? 1 : 0), [
+      ['map_fragment', `vec2 fl=vWP.xz-uFlu*uT;float e1=texture2D(tRu,fl*.075).r,e2=texture2D(tRu,fl*.19+e1*.12+uT*.01).r,e3=texture2D(tRu,(vWP.xz-uFlu*uT*1.35)*.43).g;float es=smoothstep(.60-uEsp*.22,.82-uEsp*.12,e2*.72+e3*.28);
+        ${o.onda ? 'es=clamp(max(es*.5,smoothstep(.12,.70,vE*.95+(e3-.5)*.62+(e2-.5)*.5)),0.,1.);' : 'es*=min(1.,uEsp*2.2)*.75;'}
+        diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.7*e1),${o.onda ? 'vec3(.46,.47,.41)' : 'mix(vec3(.050,.055,.036),vec3(.46,.47,.41),smoothstep(.35,.85,uEsp))'},es);`, 1],
+      ['roughnessmap_fragment', 'float roughnessFactor=mix(roughness,.62,es);', 1], ...(o.onda ? [['emissivemap_fragment', 'totalEmissiveRadiance+=vec3(.050,.058,.052)*es*(.35+e3);']] : []),
+      ['normal_fragment_maps', `{float d=.09;vec2 a=vWP.xz*.34-uFlu*uT*.34,b=vWP.xz*vec2(1.05,.72)-uFlu*uT*.9+.37;
+        #define HO(q) (texture2D(tRu,q*.31).r*.75+texture2D(tRu,q*.93).g*.42)
+        float h0=HO(a)+HO(b)*.45;vec2 gd=vec2(HO(a+vec2(d,0.))+HO(b+vec2(d,0.))*.45-h0,HO(a+vec2(0.,d))+HO(b+vec2(0.,d))*.45-h0)/d;
+        vec3 nw=normalize(${o.onda ? 'vWN' : 'vec3(0.,1.,0.)'}+vec3(-gd.x,0.,-gd.y)*uOnd*(1.+es*.8));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}`, 1],
+      ['lights_fragment_end', LAM.replace('CAUSTICA', ''), 1],
+    ], un);
+    if (o.onda) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = 'attribute float aE;varying float vE;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE;'); }; }
+    m.un = un; return m;
   }
   /* rua vista de cima: calçada, sarjeta, asfalto remendado e pintura gasta, tudo no tamanho certo. uv.x atravessa os 12 m; uv.y anda em trechos de 12 m */
   function rua() {
@@ -236,19 +263,20 @@ window.Visual = function (T, renderer, low, ultra) {
     let nivel = 2, qd = 0, escala = 1; /* escala: a cena é desenhada menor que a tela e ampliada no último passo, para manter os 60 quadros */ const draw = (m, t) => { quad.material = m; renderer.setRenderTarget(t); renderer.render(qs, oc); }, vs = new T.Vector3();
     function resize() { renderer.getDrawingBufferSize(size); size.x = Math.max(4, Math.round(size.x * escala)); size.y = Math.max(4, Math.round(size.y * escala)); main.setSize(size.x, size.y); ldr.setSize(size.x, size.y); const mw = Math.max(2, size.x >> 1), mh = Math.max(2, size.y >> 1); aoA.setSize(mw, mh); aoB.setSize(mw, mh); raio.setSize(Math.max(2, size.x >> 2), Math.max(2, size.y >> 2)); refl.setSize(mw, mh); meio.setSize(mw, mh); reduz.uniforms.px.value.set(.5 / size.x, .5 / size.y); olho.forEach(o => { if (o.width !== 1) o.setSize(1, 1); }); B.forEach((b, i) => b.setSize(Math.max(2, size.x >> (i + 1)), Math.max(2, size.y >> (i + 1)))); px.value.set(1 / mw, 1 / mh); as.value = size.x / size.y; suave.uniforms.px.value.set(1 / size.x, 1 / size.y); suave.uniforms.nit.value = .07 + (1 - escala) * .14; }
     function render(night, blur) {
+      const br = city.breu || 0; night = Math.max(night, br * .9); // no subsolo o olho se comporta como à noite
       const ac = renderer.autoClear, sa = renderer.shadowMap.autoUpdate; renderer.setRenderTarget(main); renderer.render(scene, camera); const calls = renderer.info.render.calls; renderer.shadowMap.autoUpdate = false;
       iP.value.copy(camera.projectionMatrixInverse); PM.value.copy(camera.projectionMatrix); iV.value.copy(camera.matrixWorld); const F = fim.uniforms;
       if (nivel > 1) { ao.uniforms.gi.value = nivel > 2 && !low ? 2.4 : 0; draw(ao, aoA); draw(aoBl, aoB); } F.aoF.value = nivel > 1 ? .92 : 0;
-      const e = city.U.sd.value; vs.copy(e).multiplyScalar(500).add(camera.position).project(camera); const fr = camera.getWorldDirection(new T.Vector3()).dot(e), rf = nivel > 1 && fr > .1 && e.y > -.03 ? Math.min(1, (fr - .1) * 2) * city.raios : 0; F.ryF.value = rf; if (rf > .01) { rays.uniforms.sol.value.set(vs.x * .5 + .5, vs.y * .5 + .5); draw(rays, raio); }
+      const e = city.U.sd.value; vs.copy(e).multiplyScalar(500).add(camera.position).project(camera); const fr = camera.getWorldDirection(new T.Vector3()).dot(e), rf = nivel > 1 && fr > .1 && e.y > -.03 ? Math.min(1, (fr - .1) * 2) * city.raios * (1 - br * .7) : 0; F.ryF.value = rf; if (rf > .01) { rays.uniforms.sol.value.set(vs.x * .5 + .5, vs.y * .5 + .5); draw(rays, raio); }
       /* água e poças */ const temE = nivel > 1 && !low && (G.uMol.value > .05 || espelho.uniforms.nAg.value > .5); F.rfF.value = temE ? 1 : 0; if (temE) { espelho.uniforms.passos.value = nivel > 2 ? 48 : 28; draw(espelho, refl); }
       /* movimento da câmera desde o quadro anterior; se ela pulou de lugar, não há borrão */ if (camA.distanceTo(camera.position) > 2.2) temPA = false; camA.copy(camera.position); const agoraT = performance.now(), dtR = Math.min(.1, (agoraT - (render.t || agoraT)) / 1000); render.t = agoraT; F.mb.value = temPA && nivel > 1 && !render.parado ? (render.mov ?? 1) * .55 : 0; vA.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!temPA) PA.value.copy(vA);
       F.fF.value = nivel > 1 ? render.foco || 0 : 0; if (F.fF.value > .001) draw(reduz, meio);
       corta.uniforms.th.value = 1.5 - .75 * night; draw(corta, B[0]); for (let i = 1; i < B.length; i++) { desce.uniforms.t.value = B[i - 1].texture; desce.uniforms.px.value.set(1 / B[i - 1].width, 1 / B[i - 1].height); draw(desce, B[i]); }
       renderer.autoClear = false; for (let i = B.length - 1; i > 0; i--) { sobe.uniforms.t.value = B[i].texture; sobe.uniforms.px.value.set(.5 / B[i].width, .5 / B[i].height); draw(sobe, B[i - 1]); } renderer.autoClear = ac;
-      F.bl.value = blur; F.gl.value = .055 + .075 * night; F.ex.value = renderer.toneMappingExposure; F.den.value = city.neblina; { const p = city.poeira; F.poD.value = p ? p.d : 0; if (p) { F.poC.value.copy(p.c); F.poY.value = p.y; } } if (nivel > 1) { const a = olho[vezO], b = olho[vezO ^= 1]; pupila.uniforms.t.value = nivel > 1 && F.fF.value > .001 ? meio.texture : main.texture; pupila.uniforms.a.value = a.texture; pupila.uniforms.k.value = 1 - Math.exp(-dtR * 1.6); pupila.uniforms.alvo.value = (.185 - .10 * night) / Math.max(.3, renderer.toneMappingExposure / .62); draw(pupila, b); F.ol.value = b.texture; } F.olF.value = nivel > 1 ? .75 : 0;
+      F.bl.value = blur; F.gl.value = .055 + .075 * night; F.ex.value = renderer.toneMappingExposure; F.den.value = city.neblina * (1 - br); { const p = city.poeira; F.poD.value = p ? p.d : 0; if (p) { F.poC.value.copy(p.c); F.poY.value = p.y; } } if (nivel > 1) { const a = olho[vezO], b = olho[vezO ^= 1]; pupila.uniforms.t.value = nivel > 1 && F.fF.value > .001 ? meio.texture : main.texture; pupila.uniforms.a.value = a.texture; pupila.uniforms.k.value = 1 - Math.exp(-dtR * 1.6); pupila.uniforms.alvo.value = (.185 - .10 * night) / Math.max(.3, renderer.toneMappingExposure / .62); draw(pupila, b); F.ol.value = b.texture; } F.olF.value = nivel > 1 ? .75 : 0;
       draw(fim, ldr); PA.value.copy(vA); temPA = true; suave.uniforms.s.value = (qd = (qd + 1) % 64) * 5.6; draw(suave, null); renderer.shadowMap.autoUpdate = sa; return calls;
     }
     return { /* agua: altura de uma lâmina que espelha; foco: distância nítida nas cenas */ agua(y) { espelho.uniforms.agua.value = y ?? -999; espelho.uniforms.nAg.value = y === null || y === undefined ? 0 : 1; }, foco(d, f) { fim.uniforms.foco.value = d; render.foco = f; }, heroi: fim.uniforms.heroi.value, movimento(v) { render.mov = v; }, corte() { temPA = false; }, resize, render, set nivel(n) { nivel = n; }, get nivel() { return nivel; }, get escala() { return escala; }, set escala(v) { v = Math.max(.4, Math.min(1, v)); if (v === escala) return; escala = v; resize(); }, get pixels() { return main.width * main.height; } };
   }
-  return { G, tx, superficie, foto, rua, fachada, mar, CEU, pintaFachada, Imagem };
+  return { G, tx, superficie, foto, canal, NL, rua, fachada, mar, CEU, pintaFachada, Imagem };
 };
