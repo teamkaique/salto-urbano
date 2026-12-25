@@ -7,7 +7,7 @@ const q=(p,n)=>p.evaluate(n=>{for(let i=0;i<n;i++)__dbg.quadro(1/60);},n);
  const s=await p.evaluate(()=>{const s=__dbg.save;return{v:s.v,u:s.unlocked,g:s.grana,e:s.estrelas,b:Object.keys(s.best).length,t:s.traje,f:s.fichas[0],a:!!s.antigo3,c:s.cfg.sens};});
  ok('Migração do progresso antigo',s.v===5&&s.u===5&&s.g===77&&s.e[1]===3&&s.b===0&&s.t==='neon'&&s.f.Marquises===1&&s.a&&s.c===1,JSON.stringify(s));
  const r=await p.evaluate(()=>{const P=__dbg.prog,l=[null,7,{best:3},{best:{},unlocked:'x',grana:-5,cfg:{sens:'a',qual:'zzz',teclas:{KeyZ:'<b>'}},rank:{'0_normal':'oi'},amigos:[1,{n:'a'}],fichas:[1],v:99},{best:{'0_normal':{score:1e99,time:'x'}},unlocked:1e9}];return l.map(q=>{const v=P.validar(q);return[v.unlocked,v.grana>=0,v.cfg.sens,v.cfg.qual,Array.isArray(v.amigos)&&v.amigos.length].join();});});
- ok('Progresso inválido vira padrão',r.every(a=>/^([19]|13),true,1,auto,0$/.test(a)),r.join(' | '));
+ ok('Progresso inválido vira padrão',r.every(a=>/^([19]|15),true,1,auto,0$/.test(a)),r.join(' | '));
  const e=await p.evaluate(()=>{const P=__dbg.prog,t=P.exportar(__dbg.save),v=P.importar(t);return[t.length,v&&v.grana,P.importar(t.slice(0,-3)+'AAA')];});ok('Exportar e importar progresso',e[1]===77&&e[2]===null,`código de ${e[0]} letras; código alterado é recusado`);
  await p.evaluate(()=>{const s=__dbg.save;s.grana=123;__dbg.prog.gravar(s);localStorage.setItem('saltoUrbano_copia',localStorage.getItem('saltoUrbano'));localStorage.setItem('saltoUrbano','{quebrado');});ok('Cópia de segurança',await p.evaluate(()=>window.Progresso().carregar().grana)===123,'arquivo principal corrompido, cópia lida');await x.fim();}
 {// teclado, troca de tecla, gamepad

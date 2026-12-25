@@ -7,7 +7,7 @@ window.Fisica = function () {
   const HAB0 = { folego: 0, duplo: 0, maos: 0, pouso: 0, colete: 0 };
   /* acessórios equipados: tudo zero quando não há nenhum. ader = quanto a mais a parede de metal ou vidro segura; par e asa = descida por segundo; jato = segundos de empuxo; gancho = alcance */
   const EQ0 = { salto: 0, ader: 0, par: 0, asa: 0, jato: 0, jatoV: 3, gancho: 0, cargas: 0, escV: 60 };
-  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, ancoras: [], correntes: [], mira: null, dupla: false, coletes: 0, av: false, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
+  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, ancoras: [], correntes: [], mira: null, trilho: null, dupla: false, coletes: 0, av: false, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
   const P = {};
   const emit = (id, d) => { if (!W.mute) W.on(id, d || {}); };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -58,7 +58,7 @@ window.Fisica = function () {
       const step = tp - p.y;
       if (b.sl && step > 0 && step < (ax === b.sl.ax ? .7 : DEGRAU + .06) && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; }
       if ((P.g || P.coyote > .08) && P.v.y <= .1 && step > 0 && step <= DEGRAU && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; }
-      if ((P.st === 'ar' || P.st === 'queda') && P.v.y <= 3.5 && step > 0 && step <= .36 && b.type !== 'spring' && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; } // a ponta do pé passa por cima da quina em vez de o corpo travar nela
+      if ((P.st === 'ar' || P.st === 'queda') && P.v.y <= 3.5 && step > 0 && step <= (W.trilho ? .85 : .36) && b.type !== 'spring' && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; } // a ponta do pé passa por cima da quina em vez de o corpo travar nela
       const mn = b['min' + ax], mx = b['max' + ax];
       if ((d > 0 ? p0 - mn : mx - p0) > .12 - R) { // o corpo já estava ao longo da peça (cabeça sob o lance de cima, lateral de uma rampa): sai de lado aos poucos, nunca é jogado para a outra ponta
         const o = outro(ax), lo = p[o] - b['min' + o], hi = b['max' + o] - p[o], f = clamp(lo < hi ? -lo - R - .0005 : hi + R + .0005, -.04, .04), livre = (p[ax] = p0, !any(p.x, p.y, p.z, P.h)); if (!livre && expulsa(b)) continue; p[o] += f; if (livre && any(p.x, p.y, p.z, P.h)) p[o] -= f; if (lo > 0 && hi > 0) { P.v[ax] = 0; if (!hit) hit = { b, ax, s: Math.sign(d) }; } continue;
@@ -135,7 +135,7 @@ window.Fisica = function () {
     if (!k) { fim = o.d + R + Math.min(.55, Math.max(.1, fund * .5)); const [x, z] = at(fim); if (any(x, topY + .02, z, HS)) return false; k = 'apoio'; ye = topY; }
     const [x, z] = at(fim), T = clamp(fim / Math.max(sp, 3.6), k === 'apoio' ? .30 : k === 'barreira' ? .32 : .36, k === 'kong' ? .72 : .55);
     if (!go('vault', { k, a: { ...p }, b: { x, y: ye, z }, t: 0, T, top: topY, sp, dx, dz, inn: o.d / fim, out: (o.out - .5) / fim, noAr, rel: o.rel })) return false;
-    P.face = Math.atan2(dx, dz); P.g = false; P.v.x = P.v.y = P.v.z = 0; P.buf = 0; emit('vault', { k }); return true;
+    P.face = Math.atan2(dx, dz); P.g = false; P.v.x = P.v.y = P.v.z = 0; P.buf = 0; emit('vault', { k, pulou }); return true;
   }
   /* borda agarrável na parede tocada */
   function borda(h) {
@@ -230,6 +230,7 @@ window.Fisica = function () {
   /* ---------- locomoção ---------- */
   function girar(vx, vz, ang) { const c = Math.cos(ang), s = Math.sin(ang); return [vx * c + vz * s, vz * c - vx * s]; }
   function correr(dt, I, il) {
+    if (W.trilho) { P.skid = 0; return; }
     const v = P.v; let hs = Math.hypot(v.x, v.z);
     const inc = P.gbox && P.gbox.sl ? inclinacao(P.gbox, v) : 0; // >0 subindo
     const max = RUN * (1 + W.hab.folego) * (I.walk ? .38 : (1 + P.flow * .10 + P.mom * .05 + (I.sprint ? .09 : 0))) * (P.ferido ? .70 : 1) * (I.re ? .8 : 1) * (P.boostT > 0 ? 1.5 : 1) * (P.stumbleT > 0 ? .45 : 1) * (P.balT > 0 ? .55 : 1) * (1 - clamp(inc, -.25, .5) * .55) * Math.min(1, il * 1.05);
@@ -249,15 +250,18 @@ window.Fisica = function () {
   }
   function inclinacao(b, v) { const s = b.sl, L = b['max' + s.ax] - b['min' + s.ax], k = (s.b - s.a) / L, d = v[s.ax], h = Math.hypot(v.x, v.z); return h > .3 ? k * d / h : 0; }
   function voar(dt, I, il) {
-    if (il < .1) return; const v = P.v, hs = Math.hypot(v.x, v.z), dx = I.x / il, dz = I.z / il, base = RUN * (1 + W.hab.folego) * il * (P.ferido ? .72 : 1) * (P.boostT > 0 ? 1.5 : 1) * (I.walk ? .5 : 1);
+    if (il < .1 || W.trilho) return; const v = P.v, hs = Math.hypot(v.x, v.z), dx = I.x / il, dz = I.z / il, base = RUN * (1 + W.hab.folego) * il * (P.ferido ? .72 : 1) * (P.boostT > 0 ? 1.5 : 1) * (I.walk ? .5 : 1);
     const alvo = v.x * dx + v.z * dz > base ? hs : base, ax = dx * alvo - v.x, az = dz * alvo - v.z, l = Math.hypot(ax, az), a = (P.ticT > 0 ? 5 : 13) * dt; if (l <= a) { v.x += ax; v.z += az; } else { v.x += ax / l * a; v.z += az / l * a; }
   }
   function integrar(dt) {
+    if (W.trilho) { // três linhas: a corrida é automática e o corpo só troca de linha
+      const t = W.trilho, v = P.v, ax = clamp((t.x - P.p.x) * 15, -10.5, 10.5), az = -t.v * (P.stumbleT > 0 ? .74 : 1); v.x += clamp(ax - v.x, -150 * dt, 150 * dt); v.z += clamp(az - v.z, -36 * dt, 36 * dt); }
     const g0 = P.g, b0 = P.gbox, y0 = P.p.y; P.vy0 = P.v.y; P.pre = Math.hypot(P.v.x, P.v.z); P.g = false; P.gbox = null; hit = hits.x = hits.z = null;
     const c = P.coyote; { // passos curtos quando o corpo vai rápido, para nada fino ser atravessado
       const n = Math.max(1, Math.ceil(Math.max(Math.abs(P.v.x), Math.abs(P.v.y), Math.abs(P.v.z)) * dt / .15)), h = dt / n; let chao = false; for (let i = 0; i < n; i++) { P.g = g0; moveAxis('x', P.v.x * h); moveAxis('z', P.v.z * h); P.g = false; moveAxis('y', P.v.y * h); chao = P.g; if (chao) break; } P.g = chao; }
     if (!P.g && g0 && b0 && b0.sl && P.v.y <= 0) { const f = apoio(P.p.x, P.p.y + .1, P.p.z); if (f > P.p.y - .35) { P.p.y = f; P.v.y = 0; P.g = true; P.gbox = b0; for (const b of near) if (overlap(P.p.x, P.p.y - .02, P.p.z, .1, b)) P.gbox = b; } }
     P.coyote = P.g ? .13 : c - dt; if (!P.g) P.airT += dt; else P.wrB = null;
+    if (W.trilho) { const f = hits.z, l = hits.x; if (f && f.s < 0) emit('batida', f); else if (l && Math.abs(W.trilho.x - P.p.x) > .35) emit('raspao', l); }
   }
   const grav = dt => { P.v.y = Math.max(-42, P.v.y - (P.v.y < 0 ? G * 1.15 : G) * dt); };
   function encarar(dt, k = 10) { const h = Math.hypot(P.v.x, P.v.z); P.hs = h; if (h > .5) P.face = lerpA(P.face, Math.atan2(P.v.x, P.v.z), Math.min(1, dt * k)); }
@@ -289,7 +293,7 @@ window.Fisica = function () {
   }
   /* pouso: tipo depende da queda, do comando e de onde o pé caiu */
   function pousar(I, il) {
-    const fv = P.vy0, p = P.p, hs = P.pre, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), novo = P.gbox !== P.tkb, b = P.gbox, ar = P.airT; P.usou = P.usouD = false;
+    const fv = P.vy0 + (P.gbox && P.gbox.tobo && P.gbox.sl ? Math.max(0, -inclinacao(P.gbox, P.v)) * P.pre : 0), p = P.p, hs = P.pre, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), novo = P.gbox !== P.tkb, b = P.gbox, ar = P.airT; P.usou = P.usouD = false;
     const mf = P.flip >= 0; P.flip = -1; P.usouR = false; P.semPulo = false; const ajuda = P.ajuda; P.ajuda = false; P.jato = false;
     if (b && (b.type === 'spring')) { P.v.y = b.forca || 17.5; P.g = false; P.gbox = null; P.airT = 0; P.cut = true; P.tk = { ...p }; P.tkb = b; if (P.st !== 'ar') go('ar'); emit('mola'); return; }
     const alinhado = il > .1 ? (I.x * P.v.x + I.z * P.v.z) / (il * (hs || 1)) : 0, dB = b ? Math.min(p.x - b.minx, b.maxx - p.x, p.z - b.minz, b.maxz - p.z) : 9;
@@ -300,7 +304,7 @@ window.Fisica = function () {
     if (fv < -26 - W.hab.pouso * 5 && !(W.esc > 0 && escudar('queda'))) { P.stumbleT = 1; P.landed = 1; P.v.x *= .3; P.v.z *= .3; go('chao'); emit('tropeco', { fv }); return; }
     if (fv < -17.5 && hs > 3 && il > .1) { P.face = Math.atan2(P.v.x, P.v.z); go('rola', { T: .86 }); P.v.x *= .86; P.v.z *= .86; emit('rolamento', { perfeito: false, fv }); return; }
     /* queda média ou salto bem longo com espaço livre à frente: rola sozinho, sem perder embalo; sem espaço, pousa de pernas abertas */
-    if (!W.guarda && !P.ferido && hs > 4.2 && il > .1 && alinhado > .8 && !(b && (b.fino || b.sl || b.type !== 'solid')) && (fv < -13.2 || d > 6.4 && fv < -11) && livreRolar(hs)) { P.face = Math.atan2(P.v.x, P.v.z); if (go('rola', { T: .62 })) { emit('rolamento', { perfeito: false, auto: true, fv }); return; } }
+    if (!W.guarda && !W.trilho && !P.ferido && hs > 4.2 && il > .1 && alinhado > .8 && !(b && (b.fino || b.sl || b.type !== 'solid')) && (fv < -13.2 || d > 6.4 && fv < -11) && livreRolar(hs)) { P.face = Math.atan2(P.v.x, P.v.z); if (go('rola', { T: .62 })) { emit('rolamento', { perfeito: false, auto: true, fv }); return; } }
     P.landed = clamp((-fv - 4) / 14, 0, 1); go('chao');
     if (b && b.fino) { P.fino = .3; if (novo && d > 1.8 && !ajuda) emit('precisao', { d }); }
     else if (!ajuda && novo && d > 3.6 && dB > .55 && alinhado > .94 && hs > 5.5 && fv > -17.5) { P.flow = Math.min(1, P.flow + .06); emit('perfeito', { d }); }
@@ -412,6 +416,7 @@ window.Fisica = function () {
       if (P.buf > 0 && P.stT > .1) { P.buf = 0; P.cordaCD = .26; const tr = into < -.4 ? -1 : 1; if (W.av) { const d = { x: 0, z: 0 }, e = il > .3 ? clamp(I[O], -.5, .5) : 0, l = Math.hypot(1, e); d[U] = h.s * tr / l; d[O] = e / l; const t = achar(d, { fora: b, cone: .74, max: 7.2 }); if (t) { lancar(t); emit('balanco'); return; } } if (U === 'x') { P.v.x = h.s * tr * 7.2; P.v.y = 7.8; P.v.z = il > .1 ? I.z * 2.2 : 0; P.cut = true; P.tk = { ...p }; P.tkb = null; go('ar'); emit('balanco'); return; } P.v.z = h.s * tr * Math.max(7.4, Math.abs(h.om * MAO * Math.cos(h.th))); P.v.y = 8.2 + clamp(h.om * Math.sin(h.th), 0, 3) * .8; P.v.x = il > .1 ? I.x * 2.2 : 0; P.cut = true; P.tk = { ...p }; P.tkb = null; go('ar'); emit('balanco'); }
     },
     chao(dt, I, il) {
+      if (P.g && P.gbox && P.gbox.tobo && P.stumbleT <= 0 && P.buf <= 0 && (P.ant !== 'desliza' || P.stT > .3) && go('desliza', { T: .3 })) { emit('desliza'); return S.desliza(dt, I, il); }
       P.fino = P.gbox && P.gbox.fino ? .3 : Math.max(0, P.fino - dt);
       if (P.prepT >= 0) { P.prepT += dt; if (P.prepT > .065) { pular(I, il); integrar(dt); return; } } // agacha antes do salto parado
       correr(dt, I, il); const hs = P.hs = Math.hypot(P.v.x, P.v.z), base = P.g || P.coyote > 0;
@@ -440,14 +445,16 @@ window.Fisica = function () {
       if (P.stT > .62 && !P.g && !any(p.x, p.y, p.z, HS)) { P.cut = true; P.tk = { ...p }; P.tkb = null; go('ar'); }
     },
     desliza(dt, I, il) {
+      const tb = P.gbox && P.gbox.tobo; /* fachada inclinada: a gravidade leva, o corpo só escolhe o lado e freia um pouco com o calcanhar */
       if (I.flip && !W.av && P.g && P.stT > .05 && !any(P.p.x, P.p.y + .05, P.p.z, HS) && mergulhar(I, il)) return S.mergulha(dt, I, il);
       const v = P.v, sd = P.sd; let sp = Math.hypot(v.x, v.z); const desce = P.gbox && P.gbox.sl ? -inclinacao(P.gbox, v) : 0, teto = any(P.p.x, P.p.y + .05, P.p.z, HS);
-      const f = 1 - (.45 - clamp(desce, -.3, .6) * 1.6) * dt; v.x *= f; v.z *= f; sp *= f; if (il > .1) somar(I.x * 5 * dt, I.z * 5 * dt, 8.6);
+      if (tb) { const s = P.gbox.sl, d = s.b > s.a ? -1 : 1, alvo = d * tb * (il > .1 && I.z * d < -.35 ? .62 : 1), lado = il > .1 ? I.x * 7.8 : 0; v.z += clamp(alvo - v.z, -17 * dt, 17 * dt); v.x += clamp(lado - v.x, -40 * dt, 40 * dt); sp = Math.hypot(v.x, v.z); }
+      else { const f = 1 - (.45 - clamp(desce, -.3, .6) * 1.6) * dt; v.x *= f; v.z *= f; sp *= f; if (il > .1) somar(I.x * 5 * dt, I.z * 5 * dt, 8.6); }
       if (teto && !sd.teto) { sd.teto = true; emit('porbaixo'); }
       if (teto && sp < 5.5) { const dx = sp > .2 ? v.x / sp : Math.sin(P.face), dz = sp > .2 ? v.z / sp : Math.cos(P.face); v.x = dx * 5.5; v.z = dz * 5.5; }
-      if (P.buf > 0 && !teto && (P.g || P.coyote > 0)) { P.h = HS; pular(I, il, true); emit('saltodeslize'); integrar(dt); return; }
+      if (P.buf > 0 && !teto && (P.g || P.coyote > 0)) { P.h = HS; { const k = tb ? Math.max(0, desce) * Math.hypot(v.x, v.z) : 0; pular(I, il, true); P.v.y -= k; } emit('saltodeslize'); integrar(dt); return; } /* na ladeira o salto sai da linha do piso, e não da horizontal */
       grav(dt); integrar(dt); encarar(dt); if (contatoChao()) return;
-      const fimT = P.stT > sd.T && !(I.slideHold && sp > 5 && P.stT < 1.6) && desce < .15 || il < .1 && P.stT > .25 && desce < .15;
+      const fimT = !tb && P.stT > sd.T && !(I.slideHold && sp > 5 && P.stT < 1.6) && desce < .15 || il < .1 && P.stT > .25 && desce < .15;
       if (!P.g && P.coyote <= 0) { P.tk = { ...P.p }; P.tkb = null; P.cut = true; if (!any(P.p.x, P.p.y, P.p.z, HS)) go('ar'); }
       else if (fimT && !any(P.p.x, P.p.y + .05, P.p.z, HS)) go('chao'); else if (hit && P.hs < .5 && !teto) go('chao');
     },
@@ -532,7 +539,7 @@ window.Fisica = function () {
   S.queda = S.ar; const b0 = () => P.ultB || null;
 
   /* parou encostado em alguma coisa e continua empurrando: o corpo resolve sozinho, sem precisar de embalo nem de botão */
-  function ajudar(dt, I, il) {
+  function ajudar(dt, I, il) { if (W.trilho) return false;
     const k = il > .4 && hits.x && hits.z ? (I.x * hits.x.s > I.z * hits.z.s ? 'x' : 'z') : hits.x ? 'x' : 'z', h = hits[k], into = W.assist && h && il > .4 && !I.walk ? I[h.ax] / il * h.s : 0; if (!P.g || into < .78 || P.hs > 3 || P.stumbleT > 0 || h.b.type !== 'solid' || h.b.sl) { P.empT = Math.max(0, P.empT - dt * 2); return false; }
     P.empT += dt; { // encostou perto da beirada de um poste ou parede fina: o ombro desliza para o lado livre mais próximo que tenha chão
       const b = h.b, o = outro(h.ax), p = P.p; if (P.empT > .05 && b.maxy - p.y > 1.5) { let m = null; for (const s of [-1, 1]) { const al = s > 0 ? b['max' + o] + R + .02 : b['min' + o] - R - .02, d = Math.abs(al - p[o]); if (d > .75 || m && d > m.d) continue; const q = { ...p, [o]: al }; if (any(q.x, p.y + .05, q.z, P.h)) continue; q[h.ax] += h.s * .5; if (any(q.x, p.y + .05, q.z, HL) && any(q.x, p.y + 1.1, q.z, .6) || apoio(q.x, p.y + .1, q.z) < p.y - .6) continue; m = { s, d }; } if (m) { const g = P.g, hv = hit, vx = P.v.x, vz = P.v.z; moveAxis(o, m.s * 2.6 * dt); P.g = g; hit = hv; P.v.x = vx; P.v.z = vz; return false; } }
@@ -545,7 +552,7 @@ window.Fisica = function () {
   }
   /* recuperação: passou da borda sem pular e apertou o salto tarde demais: o corpo gira e se segura na quina que ficou para trás */
   function recuperar(I, il) {
-    const p = P.p, v = P.v; if (P.usouR || !P.semPulo || P.grabCD > 0 || P.flip >= 0 || P.airT > .5 || v.y > 0) return false; let m = null;
+    const p = P.p, v = P.v; if (W.trilho || P.usouR || !P.semPulo || P.grabCD > 0 || P.flip >= 0 || P.airT > .5 || v.y > 0) return false; let m = null;
     for (const b of near) {
       if (b.off || !b.grab || b.type !== 'solid' || b.sl) continue; const rel = b.maxy - p.y; if (rel < .15 || rel > 2.3) continue;
       for (const ax of ['x', 'z']) { const o = outro(ax); if (p[o] < b['min' + o] + .1 || p[o] > b['max' + o] - .1) continue; const s = p[ax] > b['max' + ax] ? -1 : p[ax] < b['min' + ax] ? 1 : 0; if (!s) continue; const wall = s < 0 ? b['max' + ax] : b['min' + ax], d = Math.abs(p[ax] - wall); if (d > 1.7 || m && d >= m.d) continue; const top = { ...p, y: b.maxy + .01 }; top[ax] = wall + s * Math.min(.45, (b['max' + ax] - b['min' + ax]) / 2); if (any(top.x, top.y, top.z, HS)) continue; const pe = { ...p }; pe[ax] = wall - s * R; if (floorY(pe.x, p.y + .1, pe.z) > b.maxy - REACH + .1) continue; /* mureta baixa: há chão logo ali, não é borda de se pendurar */ m = { d, e: { ax, s, b, top, edge: b.maxy, wall, rel } }; }
@@ -564,8 +571,9 @@ window.Fisica = function () {
     const h = hit, b = h.b, p = P.p, o = outro(h.ax), rel = b.maxy - p.y, vo = P.v[o], into = il > .1 ? I[h.ax] * h.s : 0; if (b.type !== 'solid') return;
     if (P.grabCD <= 0 && P.v.y < 6.5 && (into > -.2)) {
       if (rel > .3 && rel <= 1.2 && (into > .3 || il < .1 && P.pre > 2) && b.grab && P.stumbleT <= 0) { const ob = { b, d: 0, out: 9, ax: h.ax, s: h.s, rel, vao: 0, into: 1 }, f = P.face; P.face = virar(h.ax, h.s); const hs = P.hs; P.hs = 0; if (tryVault(ob, Math.max(4.2, P.pre), false, true)) return; P.hs = hs; P.face = f; }
-      const e = borda(h); if (e && rel > .8 && !(Math.abs(vo) > 6 && into < .35)) { agarrar(e, into > .3); return; }
+      const e = !W.trilho && borda(h); if (e && rel > .8 && !(Math.abs(vo) > 6 && into < .35)) { agarrar(e, into > .3); return; }
     }
+    if (W.trilho) return;
     const alta = rel > 1.9 && p.y > b.miny - .3;
     if (alta && P.wrCD <= 0 && P.flip < 0 && Math.abs(vo) > 4.4 && Math.abs(vo) > P.pre * .55 && P.v.y < 8.5 && P.airT > .07 && il > .1 && I[o] * Math.sign(vo) > .3 && P.wrB !== b) { P.wrB = b; if (go('parede', { ax: h.ax, s: h.s, d: vo, T: (W.av ? 1.25 : clamp(.75 + (P.pre - 6) * .12, .7, 1.25)) * (1 + adere(b)), b })) { P.v.y = clamp(P.v.y * .6, 2.4, 4.4); emit('parede'); } return; }
     if (alta && b.grab && !P.usou && into > .72 && P.v.y > -7 && P.pre > 2.5 && rel > 2.4) { P.usou = true; if (go('sobe', { ax: h.ax, s: h.s, b, sp: P.pre })) emit('sobe'); return; }
@@ -573,7 +581,7 @@ window.Fisica = function () {
     P.wallT = .2; P.wallN = { x: h.ax === 'x' ? -h.s : 0, z: h.ax === 'z' ? -h.s : 0 }; P.wallO = vo;
   }
   /* mira fina: plataformas estreitas puxam de leve o corpo para o centro */
-  function mirar(dt, I, il) {
+  function mirar(dt, I, il) { if (W.trilho) return ;
     P.reach = null; const p = P.p, v = P.v;
     if (v.y < 4 && P.flip < 0) for (const b of near) if (b.fino && b.maxy < p.y + .2) { const h = p.y - b.maxy, t = (v.y + Math.sqrt(Math.max(0, v.y * v.y + 2 * G * 1.1 * h))) / (G * 1.1); if (t > .7) continue; const fx = p.x + v.x * t, fz = p.z + v.z * t, m = .85; if (fx < b.minx - m || fx > b.maxx + m || fz < b.minz - m || fz > b.maxz + m) continue; const mx = Math.min(.45, (b.maxx - b.minx) / 2), mz = Math.min(.45, (b.maxz - b.minz) / 2), tx = clamp(fx, b.minx + mx, b.maxx - mx), tz = clamp(fz, b.minz + mz, b.maxz - mz), a = 16 * dt, q = Math.max(t, .08); v.x += clamp((tx - fx) / q, -a, a); v.z += clamp((tz - fz) / q, -a, a); break; }
     // borda no caminho: a animação já estica os braços
@@ -593,7 +601,7 @@ window.Fisica = function () {
   function escudar(tipo) { if (!(W.esc > 0)) return false; W.esc--; if (W.escT <= 0) W.escT = W.eq.escV; P.inv = Math.max(P.inv, 1.7); emit('escudo', { tipo, resta: W.esc }); return true; }
   function armadilhas(dt) {
     const p = P.p; P.vento = 0; for (const a of W.traps) {
-      if (p.z < a.z - a.raio || p.z > a.z + a.raio || !a.on(W.t)) continue; const c = a.caixa(W.t); if (p.x + .24 < c[0] || p.x - .24 > c[3] || p.y + P.h * .94 < c[1] || p.y > c[4] || p.z + .24 < c[2] || p.z - .24 > c[5]) continue;
+      if (p.z < a.z - a.raio || p.z > a.z + a.raio || !a.on(W.t, p)) continue; const c = a.caixa(W.t, p); if (p.x + .24 < c[0] || p.x - .24 > c[3] || p.y + P.h * .94 < c[1] || p.y > c[4] || p.z + .24 < c[2] || p.z - .24 > c[5]) continue;
       if (a.tipo === 'vento') { P.vento = a.forca; if (P.st === 'ar' || P.st === 'queda' || P.st === 'chao') P.v.x += a.forca * (P.g ? .45 : 1) * dt; } else atingir(a);
     }
   }
@@ -605,7 +613,7 @@ window.Fisica = function () {
     if (P.gbox) P.ultB = P.gbox;
     for (const k of ['buf', 'slideBuf', 'rollBuf', 'kickCD', 'grabCD', 'wallT', 'wrCD', 'boostT', 'stumbleT', 'balT', 'ticT', 'kong', 'inv', 'cordaCD', 'atqBuf', 'forBuf', 'seqT', 'combT', 'fisgaCD']) if (P[k] > 0) P[k] -= dt;
     if (W.esc < W.eq.cargas && (W.escT -= dt) <= 0) { W.esc++; W.escT = W.esc < W.eq.cargas ? W.eq.escV : 0; emit('escudoCheio'); } if (P.comb < 1 && P.combT <= 0 && (P.g || P.st === 'agarra' || P.st === 'coluna' || P.st === 'escala')) P.comb = Math.min(1, P.comb + dt / W.eq.jatoV); if (I.gancho && W.eq.gancho) fisgar(I);
-    if (I.jump) P.buf = W.av ? .26 : .16; if (W.av) { if (I.atq) P.atqBuf = .32; if (I.forte) P.forBuf = .32; if (P.seqT <= 0 && P.st !== 'luta') P.seq = 0; } if (I.slide) { P.slideBuf = .16; if (!P.g) P.rollBuf = .34; }
+    if (I.jump) P.buf = W.av ? .26 : .16; if (W.av) { if (I.atq) P.atqBuf = .32; if (I.forte) P.forBuf = .32; if (P.seqT <= 0 && P.st !== 'luta') P.seq = 0; } if (I.slide) { P.slideBuf = .16; if (!P.g) { P.rollBuf = .34; if (W.trilho) P.v.y = Math.min(P.v.y, -17); } } // no metrô, deslizar no ar desce na hora
     P.corteT -= dt; if (W.ferido !== undefined && p.z < W.ferido) P.ferido = true; P.flow = Math.max(0, P.flow - (P.g ? .06 : 0) * dt); P.stT += dt;
     const il = Math.hypot(I.x, I.z); if (il > 1) { I.x /= il; I.z /= il; } S[P.st](dt, I, Math.min(1, il)); if (W.traps.length) armadilhas(dt);
   }

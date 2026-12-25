@@ -1,7 +1,7 @@
 /* Progresso: valida o que foi salvo, atualiza versões antigas, guarda uma cópia de segurança e gera o código para levar a outro aparelho.
    Nada aqui confia no conteúdo gravado: valor fora do esperado volta ao padrão, sem derrubar o jogo. */
 window.Progresso = function () {
-  const CHAVE = 'saltoUrbano', COPIA = 'saltoUrbano_copia', VERSAO = 5, DIFS = ['facil', 'normal', 'dificil'], FANTASMA = 'saltoUrbano_f_', FASES = 13, F = '(?:[0-9]|1[0-2])', SO = new RegExp(`^${F}$`), COM = new RegExp(`^(${F})_(\\w+)$`);
+  const CHAVE = 'saltoUrbano', COPIA = 'saltoUrbano_copia', VERSAO = 5, DIFS = ['facil', 'normal', 'dificil'], FANTASMA = 'saltoUrbano_f_', FASES = 15, F = '(?:[0-9]|1[0-4])', SO = new RegExp(`^${F}$`), COM = new RegExp(`^(${F})_(\\w+)$`);
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, num = (v, a, b, p) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : p, um = (v, l, p) => l.includes(v) ? v : p, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const CFG = { sens: 1, invY: false, dist: 1, tremor: true, fov: 0, segue: 1, assist: true, qual: 'auto', bt: 1, canhoto: false, fps: false, vibra: true, fantasma: true, replay: true, teclas: {}, pad: {} };
   const LIM = { sens: [.3, 2.5], dist: [.7, 1.6], fov: [-6, 14], segue: [0, 1.6], bt: [.75, 1.35] };

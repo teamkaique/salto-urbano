@@ -1,0 +1,11 @@
+/* busca automática de caminho no metrô: anda com a física de verdade e prova que dá para terminar sem tropeçar. uso: node linhas.js <dif> [arquivo de saída] */
+const {F,T}=require('./rotas.js'),H=1/120;
+function busca(D,opt={}){const L=F.montar(F.LEVELS[14],new T.Group(),D),Y=window.Fisica(),{W,P}=Y;Y.build(L.boxes,L.movers,L);W.letal=true;const C=window.Metro.Linhas({W,P,L,D});let ev=[];W.on=(id,d)=>{C.evento(id,d);if(id==='dano')ev.push(d.tipo);};
+Y.reset({x:0,y:L.y0,z:opt.z??-1.5},0);C.reset(P.p);const I={};let feixe=[{s:Y.snap(),c:C.foto(),h:[],n:0,moe:0}],t=0;const fim=L.finish.z,ac=[{},{l:1},{r:1},{j:1},{s:1}];let mortes={};
+while(t<200){const prox=new Map();for(const e of feixe)for(let a=0;a<5;a++){Y.restore(e.s);C.volta(e.c.slice());let morto=false;for(let k=0;k<12;k++){C.passo(H,I,k?{}:ac[a]);Y.step(H,I);if(P.morto||C.pego){morto=true;break;}if(P.p.z<fim&&P.g){return{ok:true,t:t+k*H,h:[...e.h,a],L};}}
+if(morto){const z=Math.round(P.p.z);mortes[z]=(mortes[z]||0)+1;continue;}if(C.perto>0&&!opt.tropeca)continue;const k=C.faixa+'|'+Math.round(P.p.y*2.5)+'|'+P.st+'|'+Math.round(P.v.y/3)+'|'+Math.round(P.p.x*1.5),n=e.n+(a?1:0),v=prox.get(k);if(!v||n<v.n)prox.set(k,{s:Y.snap(),c:C.foto(),h:[...e.h,a],n});}
+const l=[...prox.values()];if(!l.length){const e=feixe[0];Y.restore(e.s);return{ok:false,z:Math.round(P.p.z),lanes:[...new Set(feixe.map(q=>q.c[0]))],mortes:Object.entries(mortes).slice(-6),L};}feixe=l.sort((a,b)=>a.n-b.n).slice(0,70);t+=.1;}
+return{ok:false,tempo:true,L};}
+module.exports={busca};
+if(require.main===module){const D=+(process.argv[2]||1),t0=Date.now(),r=busca(D);const L=r.L;console.log('dif',D,r.ok?`ok em ${r.t.toFixed(1)} s, ${r.h.filter(a=>a).length} comandos`:JSON.stringify({z:r.z,lanes:r.lanes,mortes:r.mortes}),'| comprimento',Math.round(-L.fimZ),'| trens de frente',L.linhas.vindos.length,'| folga mínima da linha',Math.round(Math.min(...L.linhas.vindos.map(v=>v.livre-v.len))),'| moedas',L.coins.length,'cps',L.cps.length,(Date.now()-t0)/1000|0,'s');
+if(process.env.V){let a=0;for(const r of L.roofs)console.log('trecho z',Math.round(r.z0),r.tipo,Math.round(r.len));for(const v of L.linhas.vindos)console.log('  vindo z',Math.round(v.z),'linha',v.f,'livre',Math.round(v.livre-v.len));}if(process.argv[3]&&r.ok)require('fs').writeFileSync(process.argv[3],JSON.stringify(r.h));}
