@@ -550,5 +550,7 @@ As fases 14 e 15 entram na corrida com amigo. O desabamento, os trens e o guarda
 | Corrida com amigo em conexão boa e ruim | 33 de 33 |
 | Falhas de conexão, mapas iguais e fases novas com dois jogadores | 31 de 31 |
 | Corrida com amigo no arquivo único | 16 de 16 |
+| Robô em todas as fases de corrida e rotas (`npm run rotas`), três dificuldades | 246 de 246 |
+| Atualizar da versão do site para esta | moedas, fases vencidas e acessórios continuam |
 
 **Não testado aqui:** dois celulares de verdade, e o Supabase de verdade depois da junção (o `rede.js` não mudou).
