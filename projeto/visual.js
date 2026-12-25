@@ -12,9 +12,11 @@ window.Visual = function (T, renderer, low, ultra) {
     float sombraMacia( sampler2D mapa, vec2 tam, float vies, vec4 co, float luz ) {
       co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
       vec2 t = 1. / tam; float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, soma = 0., n = 0.;
-      for ( int i = 0; i < 9; i ++ ) { float r = sqrt( ( float( i ) + .5 ) / 9. ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t * luz ) ); if ( d < co.z - r * luz * 2.6e-4 ) { soma += d; n += 1.; } }
-      if ( n < .5 ) return 1.; float ab = clamp( ( co.z - soma / n ) * luz * 4.2, 1.1, luz ), s = 0.;
-      for ( int i = 0; i < SOMBRAS; i ++ ) { float r = sqrt( ( float( i ) + .5 ) / float( SOMBRAS ) ), a = g + float( i ) * 2.399963; s += step( co.z - r * ab * 2.6e-4, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t * ab ) ) ); }
+      /* primeiro bem em volta: a sombra do pé e do corpo fica firme. Só se não houver nada, procura longe, por prédio ou viga lá em cima */
+      for ( int i = 0; i < 6; i ++ ) { float r = 2.4 * sqrt( ( float( i ) + .5 ) / 6. ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 1.6e-4 ) { soma += d; n += 1.; } }
+      if ( n < .5 ) for ( int i = 0; i < 8; i ++ ) { float r = mix( 4., luz, ( float( i ) + .5 ) / 8. ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 2.2e-4 ) { soma += d; n += 1.; } }
+      if ( n < .5 ) return 1.; float ab = clamp( ( co.z - soma / n ) * luz * 3.4, 1.25, luz ), s = 0.;
+      for ( int i = 0; i < SOMBRAS; i ++ ) { float r = sqrt( ( float( i ) + .5 ) / float( SOMBRAS ) ), a = g + float( i ) * 2.399963; s += step( co.z - r * ab * 1.8e-4, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t * ab ) ) ); }
       return s / float( SOMBRAS );
     }`).replace('#ifdef USE_SHADOWMAP', `#define SOMBRAS ${ultra ? 26 : 14}\n#ifdef USE_SHADOWMAP`);
   { // sombra em duas distâncias: luz 0 desenha perto, luz 1 (apagada) só empresta a sombra de longe
