@@ -6,7 +6,7 @@ window.Rede = function () {
   const conf = () => location.hostname === 'localhost' && window.__rede || CONF; // os testes apontam para um servidor local
   const MAX = 5, TAM = 6000, ESPERA = 9000, ID = /^[a-z0-9]{12}$/;
   const sorteia = (n, abc) => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => abc[x % abc.length]).join('');
-  const id = sorteia(12, 'abcdefghijkmnpqrstuvwxyz23456789'), codigo = () => sorteia(5, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+  const id = sorteia(12, 'abcdefghijkmnpqrstuvwxyz23456789'), codigo = () => sorteia(5, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'), COD = /^[A-HJKMNP-Z2-9]{5}$/;
   let cli = null, canal = null, sala = '', ouve = null, vez = 0, n = 0, janela = [], foraDesde = 0, recebido = 0, vigia = 0;
   const conta = { env: 0, rec: 0, pico: 0, ruins: 0 };
 
@@ -61,5 +61,5 @@ window.Rede = function () {
       mede(a, b, c, d = Date.now()) { if (preso || ![a, b, c].every(num) || a > d || d - a > 15000 || c < b || c - b > 15000) return; const v = d - a - (c - b); if (v < 0) return; l.push([v, (b - a + c - d) / 2]); if (l.length > 16) l.shift(); dif = l.reduce((m, q) => q[0] < m[0] ? q : m)[1]; },
     };
   }
-  return { id, codigo, abrir, fechar, acordar, religar, pode, enviar, gravar, Relogio, conta, get ligado() { return ligado(); }, get sala() { return sala; } };
+  return { id, codigo, COD, conf, sorteia, abrir, fechar, acordar, religar, pode, enviar, gravar, Relogio, conta, get ligado() { return ligado(); }, get sala() { return sala; } };
 };

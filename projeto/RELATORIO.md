@@ -554,3 +554,34 @@ As fases 14 e 15 entram na corrida com amigo. O desabamento, os trens e o guarda
 | Atualizar da versão do site para esta | moedas, fases vencidas e acessórios continuam |
 
 **Não testado aqui:** dois celulares de verdade, e o Supabase de verdade depois da junção (o `rede.js` não mudou).
+
+## Convite sem código, lista de amigos e gasto do Supabase (25 de dezembro de 2026)
+
+**Convite:** "Convidar amigo" cria a sala e abre o compartilhar com o link. Quem recebe toca em "Entrar na corrida", com ou sem nome. O código virou reserva.
+
+**Amigos** (`turma.js`): lista guardada no aparelho, sem conta e sem tabela. A amizade se faz por link ou dentro da sala, com os dois tocando. "Chamar" mostra o convite no menu do amigo.
+
+**Gasto, contado como o Supabase conta** (uma mensagem por envio e uma por entrega), na fase 1:
+
+| Momento | Antes | Agora |
+|---|---|---|
+| Dono sozinho na sala, 30 s | 15 mensagens | 1 |
+| Dois parados na sala, 30 s | 450 mensagens | 20 |
+| Corrida inteira, 38 s | 564 mensagens, 321 KB | 235 mensagens, 63 KB |
+| Placar aberto, 30 s | 64 mensagens, 41 KB | 20 mensagens, 3 KB |
+| Menu parado, com amigos na lista, 60 s | não existia | 0 |
+
+Quem não aparece na tela do outro manda só a posição, e ela chega até uns 2 s depois. Quem aparece manda o corpo inteiro duas vezes por segundo, com 0,6 s de atraso (antes, 0,4 s). A ordem e a distância comparam os dois no mesmo instante da corrida, então o atraso não muda quem está na frente.
+
+| Teste | Resultado |
+|---|---|
+| Conexão boa e ruim, falhas, mapas e fases novas | sem falhas |
+| Lista de amigos com quatro aparelhos (`turma`) | 26 de 26 |
+| Ultrapassagem: o corpo aparece antes de passar (`passagem`) | 4 de 4 |
+| Versão antiga contra nova | os dois são avisados para recarregar |
+| Testes de navegador do jogo (`npm run navegador`) | sem falhas |
+| Arquivo único: corrida, lista, ultrapassagem e gasto | 49 de 49 |
+
+Corrigido junto: o relógio da corrida aparecia atrás dos menus.
+
+**Não testado:** celulares de verdade; a lista de amigos no Supabase de verdade; o compartilhar do Android e do iPhone, que aqui foi imitado. A física não mudou, por isso o robô das rotas não foi repetido.
