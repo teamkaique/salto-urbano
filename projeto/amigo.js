@@ -71,6 +71,7 @@ window.Amigo = function (T, g) {
   /* ---------- a sala anda sozinha conforme o estado dos dois ---------- */
   function andar() {
     if (!ele) return;
+    if (dono && R && onde === 'fim' && !R.saiu && R.rev > R.rod && ele.rev > R.rod) { carregar(R.rod + 1, R.l, R.d); return; }
     if (!dono && ele.rod > (R ? R.rod : 0) && ['sala', 'fim'].includes(onde)) { carregar(ele.rod, ele.l, ele.d); return; }
     if (onde === 'carrega' && R.pronto && ele.pronto && ele.rod === R.rod) {
       if (ele.mapa !== R.mapa) { encerrar('Os dois jogos estão em versões diferentes. Recarreguem a página nos dois aparelhos.'); return; }
@@ -94,7 +95,7 @@ window.Amigo = function (T, g) {
   function terminou(ok, p) { if (!R || R.meu) return; mexeu = Date.now(); R.meu = { r: R.rod, t: ok ? Math.max(1000, Math.round(passado() * 1000)) : null, p: ok ? 100 : clamp(Math.floor(p * 100), 0, 99) }; onde = 'fim'; pressa = true; mandar(); fechar(); }
   const dele = () => ele && R && ele.res && ele.res.r === R.rod ? ele.res : null, acabou = () => !!(R && R.meu && (dele() || R.saiu || R.sumiu));
   /* o dono guarda uma linha por corrida, sem nomes */
-  function fechar() {}
+  function fechar() { if (!dono || !acabou() || R.gravou) return; R.gravou = true; const q = dele(); rede.gravar({ fase: R.l + 1, dificuldade: R.d, tempo_a_ms: R.meu.t, tempo_b_ms: q ? q.t : null }).catch(e => console.warn('corrida com amigo:', e.message)); }
 
   /* ---------- poses: as minhas vão, as dele chegam ---------- */
   const fita = MOD.Fita(HZ), umaPose = { p: null, foto(b, o) { b.set(this.p, o); } };
@@ -194,7 +195,15 @@ ${dono ? `<button class="btn" id="amLarga" ${pronta ? '' : 'disabled'}>${cheia &
   }
   /* o mesmo cálculo nos dois aparelhos: menor tempo vence; quem não chegou perde; se ninguém chegou, ninguém vence */
   function placarDe(a, b) { if (!b || a.t === null && b.t === null) return a.t !== null ? 1 : 0; if (a.t === null) return -1; if (b.t === null) return 1; return Math.sign(b.t - a.t); }
-  function telaPlacar(t, faseN) { t.innerHTML = `<h2>Fim da corrida</h2><p class="sub">${faseN(R.l, R.d)}</p><button class="btn alt" id="amSai" data-volta>Sair da corrida</button>`; }
+  function telaPlacar(t, faseN) {
+    const m = R.meu, q = dele(), fim = acabou(), v = fim ? placarDe(m, q) : 0, fora = R.saiu || R.sumiu; let tit, sub = '';
+    if (!fim) { tit = m.t !== null ? 'Você chegou!' : 'Fim da sua corrida'; const z = R.vis ? clamp(Math.round((-1.5 - R.vis[2]) / (-1.5 - g.fimZ()) * 100), 0, 99) : 0; sub = `${nome()} ainda está correndo: ${z}% do percurso`; }
+    else { tit = v > 0 ? 'Você venceu!' : v < 0 ? `${nome()} venceu!` : q && m.t !== null ? 'Empate!' : 'Ninguém chegou'; sub = q && q.t !== null && m.t !== null && v ? `por ${(Math.abs(q.t - m.t) / 1000).toFixed(2).replace('.', ',')} s` : !q ? `${nome()} ${R.saiu ? 'saiu da corrida' : 'ficou sem sinal'}` : ''; }
+    const cx = (n, r, w, cur) => `<div class="${w ? 'g' : ''}">${n}<b>${r ? r.t !== null ? tempo(r.t) : 'Não chegou' : cur}</b><small>${r && r.t === null ? `parou em ${r.p}% do percurso` : r ? 'tempo final' : ''}</small></div>`, quer = R.rev > R.rod, ele2 = ele && ele.rev > R.rod;
+    const h = `<h2>${tit}</h2><p class="sub" style="margin:4px 0">${faseN(R.l, R.d)}</p><p class="sub" style="margin:4px 0">${sub}</p><div class="vs" id="amPl">${cx(escapa(eu.nome), m, fim && v > 0, '')}${cx(nome(), q, fim && v < 0, R.saiu ? 'Saiu' : R.sumiu ? 'Sem sinal' : 'Na pista')}</div><p id="amM" role="status" style="color:#8fe08a">${!fora && fim ? quer ? `Esperando ${nome()} aceitar a revanche…` : ele2 ? `${nome()} quer revanche!` : '' : ''}</p>
+<button class="btn" id="amRev" ${fim && !fora && !quer ? '' : 'disabled'}>Revanche</button><button class="btn alt" id="amSai" data-volta>Sair da corrida</button>`;
+    if (t.dataset.h === h && $('amRev')) return; t.dataset.h = h; t.innerHTML = h; $('amRev').onclick = () => { g.audio(); if (!acabou() || R.saiu || R.sumiu) return; R.rev = R.rod + 1; pressa = true; andar(); desenhar(); };
+  }
   function placar() { if (onde !== 'fim') return; $('amT').dataset.h = ''; g.abrir('amigo'); desenhar(); }
   async function copiar() { try { await navigator.clipboard.writeText(link()); copiado = 'Link copiado. Mande para o seu amigo.'; desenhar(); } catch (e) { copiado = ''; msg = 'Não deu para copiar sozinho. Copie o link abaixo:'; desenhar(); const i = document.createElement('input'); i.readOnly = true; i.value = link(); $('amM').after(i); i.select(); } }
   const limparLink = () => { if (/[?&]corrida=/.test(location.search)) try { history.replaceState(null, '', location.pathname); } catch (e) {} };
