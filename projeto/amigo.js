@@ -98,17 +98,43 @@ window.Amigo = function (T, g) {
 
   /* ---------- poses: as minhas vão, as dele chegam ---------- */
   const fita = MOD.Fita(HZ), umaPose = { p: null, foto(b, o) { b.set(this.p, o); } };
-  function fotografar() {}
+  function fotografar() {
+    const q = Math.floor((passado() + 1) * HZ); if (q < R.prox || q < 0) return; let p = R.ultPose; if (!p || !g.solto()) { p = new Float32Array(NF); g.foto(p); R.ultPose = p; }
+    for (let i = Math.max(R.prox, q - 60); i <= q; i++) { R.meus.set(i, p); R.meus.delete(i - 100); } R.prox = q + 1;
+  }
   const escala = () => Math.abs(g.fimZ()) > 640 ? 18 : 50;
-  function pacote() { return null; }
+  function pacote() { const b = R.prox - 1, a = b - POR_MSG + 1; if (a < 0 || !R.meus.has(a) || !R.meus.has(b)) return null; fita.limpa(); for (let i = a; i <= b; i++) { umaPose.p = R.meus.get(i); fita.grava((i - a + .5) / HZ, umaPose); } return { r: R.rod, i: a, d: fita.compacta(escala()) }; }
   const abre = MOD.Fita(HZ), LETRAS = Math.ceil(POR_MSG * NB / 3) * 4;
-  function guardarPoses(c) {}
+  function guardarPoses(c) {
+    if (!c || typeof c !== 'object' || c.r !== R.rod || !int(c.i, 0, 60000) || typeof c.d !== 'string' || c.d.length !== LETRAS || !R.t0) return; const e = passado(); let ok = false; try { ok = abre.abre(c.d, escala()); } catch (x) {} if (!ok || abre.n !== POR_MSG || c.i > (e + 6) * HZ) { rede.conta.ruins++; return; }
+    const b = abre.dados, fz = g.fimZ(); for (let i = 0; i < POR_MSG; i++) if (Math.abs(b[i * NF]) > 300 || Math.abs(b[i * NF + 1]) > 400 || b[i * NF + 2] > 60 || b[i * NF + 2] < fz - 80) { rede.conta.ruins++; return; }
+    for (let i = 0; i < POR_MSG; i++) if (!R.poses.has(c.i + i)) R.poses.set(c.i + i, b.slice(i * NF, (i + 1) * NF)); const u = c.i + POR_MSG - 1; if (u <= R.novo) return;
+    /* idade da pose mais nova ao chegar e tempo entre chegadas: daí sai o atraso que cobre a rede deste momento */
+    const a = performance.now(); if (R.chegou) { R.vaos.push((a - R.chegou) / 1000); if (R.vaos.length > 24) R.vaos.shift(); } R.chegou = a; R.idades.push(clamp(e + 1 - u / HZ, 0, 3)); if (R.idades.length > 24) R.idades.shift(); R.novo = u;
+  }
   const p90 = l => l.length ? [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * .9)] : 0;
   const par = new Float32Array(NF * 2), VMAX = 30; const v3 = new T.Vector3();
-  function mostrarAmigo() {}
+  function mostrarAmigo() {
+    const agora = passado(), dt = clamp(agora - (R.quando ?? agora), .001, 1); R.quando = agora; // tempo de verdade: num quadro lento o amigo anda mais, e isso não é salto
+    const quer = clamp(p90(R.idades) + p90(R.vaos) - .04, .3, 1.8); R.atraso += (quer - R.atraso) * Math.min(1, dt * (quer > R.atraso ? 1.2 : .25));
+    const f = (passado() - R.atraso + 1) * HZ, i = Math.floor(f); let a = -1, b = -1; for (let k = i; k > i - 40 && k >= 0; k--) if (R.poses.has(k)) { a = k; break; } for (let k = i + 1; k < i + 40; k++) if (R.poses.has(k)) { b = k; break; } if (a < 0 && R.novo >= 0 && b < 0) a = R.novo; if (a < 0) a = b; if (a < 0) return;
+    for (const k of R.poses.keys()) if (k < a - 6) R.poses.delete(k); else break; const A = R.poses.get(a), Bp = b > 0 ? R.poses.get(b) : A; if (!A) return; let u = b > a ? clamp((f - a) / (b - a), 0, 1) : 0, x, y, z;
+    const longe = Math.hypot(Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]) > Math.max(4, VMAX * Math.max(1, b - a) / HZ); if (longe) u = 0; x = A[0] + (Bp[0] - A[0]) * u; y = A[1] + (Bp[1] - A[1]) * u; z = A[2] + (Bp[2] - A[2]) * u;
+    if (b < 0) { const c = R.poses.get(a - 2); if (c) { const q = .3 * (1 - Math.exp(-Math.max(0, f - a) / HZ / .3)) * HZ / 2, vx = (A[0] - c[0]) * q, vz = (A[2] - c[2]) * q; if (Math.hypot(vx, vz) < 5) { x += vx; z += vz; } } } // faltou sinal: segue no embalo e para em 0,3 s
+    /* o que saltaria na tela vira um resto que some aos poucos; volta ao checkpoint é longe de verdade: some e aparece lá */
+    if (R.alvo) { const dx = x - R.alvo[0], dy = y - R.alvo[1], dz = z - R.alvo[2], d = Math.hypot(dx, dy, dz); if (d > 9 + VMAX * dt) { R.erro = [0, 0, 0]; R.corte = .3; } else if (d > 14 * dt + .12 && !(dy < 0 && Math.hypot(dx, dz) < 14 * dt + .12 && -dy < VMAX * dt + .12)) { R.erro[0] -= dx; R.erro[1] -= dy; R.erro[2] -= dz; } }
+    R.alvo = [x, y, z]; const er = Math.hypot(...R.erro), k = er > 0 ? Math.max(0, 1 - Math.min(1 - Math.exp(-dt * 5), 7 * dt / er)) : 0; for (let j = 0; j < 3; j++) R.erro[j] *= k; /* no máximo 7 m/s a mais: alcança o lugar certo correndo, sem disparar */ const s = [x + R.erro[0], y + R.erro[1], z + R.erro[2]]; R.vis = s; R.corte = Math.max(0, R.corte - dt); R.f = f;
+    if (corpoOk) { par.set(A, 0); par.set(Bp, NF); for (let j = 0; j < 3; j++) par[j] = par[NF + j] = s[j]; corpo.posarFita(par, 0, NF, u); const c = camera.position; corpo.root.visible = R.corte <= 0 && !R.saiu && Math.hypot(c.x - s[0], c.y - s[1] - 1, c.z - s[2]) > 1.1; }
+  }
   const minhaZ = f => { const a = R.meus.get(Math.floor(f)), b = R.meus.get(Math.floor(f) + 1); return a ? a[2] + ((b || a)[2] - a[2]) * (f % 1) : P.p.z; };
   /* posição: compara os dois no mesmo instante da corrida, o que está na tela */
-  function painel(dt) {}
+  function painel(dt) {
+    const n = $('amN'), v = R.vis; if (v && !R.saiu && R.corte <= 0) { camera.updateMatrixWorld(); v3.set(v[0], v[1] + 2.05, v[2]).project(camera); const on = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05; n.style.display = on ? 'block' : 'none'; if (on) n.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } else n.style.display = 'none';
+    if ((R.hudT -= dt) > 0) return; R.hudT = .2; const no = ele ? ele.nome : 'Amigo', q = dele(); if (n.textContent !== no) n.textContent = no; let h = '';
+    if (q && q.t !== null) h = `<b>2º</b> ${nome()} já chegou`; else if (q || R.saiu) h = `<b>1º</b> ${nome()} ${R.saiu ? 'saiu' : 'parou'}`; else if (!v) h = `esperando ${nome()}`;
+    else { const d = v[2] - minhaZ(R.f), m = Math.round(Math.abs(d)); R.lider = Math.abs(d) < .3 && R.lider !== undefined ? R.lider : d >= 0; h = `<b>${R.lider ? 1 : 2}º</b> ${m ? `${m} m ${R.lider ? 'à frente' : 'atrás'}` : 'lado a lado'}${R.sumiu ? ' · sem sinal' : ele && ele.pausa ? ' · pausou' : ''}`; }
+    if ($('amH').innerHTML !== h) $('amH').innerHTML = h; if (v) $('amP').style.left = (q && q.t !== null ? 100 : clamp((-1.5 - v[2]) / (-1.5 - g.fimZ()), 0, 1) * 100).toFixed(1) + '%';
+  }
   /* chamado pelo jogo no fim de cada quadro */
   function quadro(dt) { if (!R || !R.t0) return; if (onde === 'conta') contagem(); fotografar(); mostrarAmigo(); if (onde === 'conta' || onde === 'corre') painel(dt); }
 
