@@ -530,10 +530,25 @@ Medido em computador sem placa de vídeo. Nada aqui foi testado em celular.
 | Teste | Resultado |
 |---|---|
 | Robô na fase 14, caminho principal, três dificuldades | completa em 78 a 82 s |
-| Robô nas 3 rotas alternativas da fase 14, normal | 3 de 3 |
+| Robô nas 3 rotas alternativas da fase 14, três dificuldades | 9 de 9 |
 | Busca de caminho na fase 15 sem nenhum tropeço | existe nas três dificuldades, com 31, 35 e 38 comandos |
 | As duas fases jogadas inteiras no navegador (`missoes.test.js`) | 11 de 11 |
 | Chão visível nas fases 14 e 15 | 927 de 927 pontos |
 | Fechar e reabrir, retomar de cada checkpoint (`fechar.test.js`) | 12 de 12 |
 
-**Limites conhecidos:** as rotas alternativas da fase 14 não foram testadas pelo robô no fácil e no difícil. Os quadros por segundo não foram medidos em aparelho real; o peso desenhado fica perto do da fase 13.
+**Limites conhecidos:** os quadros por segundo não foram medidos em aparelho real; o peso desenhado fica perto do da fase 13.
+
+## Junção da corrida com amigo com as fases 14 e 15 (25 de dezembro de 2026)
+
+As duas partes nasceram da mesma base (commit 07cbbdd) e foram unidas pelo git. Houve conflito em `index.html`, `jogo.js` e `sw.js`: nos dois primeiros ficaram os dois lados, e o último foi gerado de novo.
+
+As fases 14 e 15 entram na corrida com amigo. O desabamento, os trens e o guarda são de cada jogador, porque dependem de onde ele está; o mapa é o mesmo nos dois aparelhos. No `colapso.js`, um sorteio que só acontecia na qualidade alta passou a acontecer sempre, para o ritmo dos elevadores e das vigas também ser igual.
+
+| Teste depois da junção | Resultado |
+|---|---|
+| Bateria antiga e nova (`npm test`) | sem falhas |
+| Corrida com amigo em conexão boa e ruim | 33 de 33 |
+| Falhas de conexão, mapas iguais e fases novas com dois jogadores | 31 de 31 |
+| Corrida com amigo no arquivo único | 16 de 16 |
+
+**Não testado aqui:** dois celulares de verdade, e o Supabase de verdade depois da junção (o `rede.js` não mudou).
