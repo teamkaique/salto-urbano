@@ -145,10 +145,17 @@ window.Amigo = function (T, g) {
     if (onde === 'fora' || onde === 'inicio') return; const corre = onde === 'conta' || onde === 'corre' || onde === 'fim' && !(R.meu && dele()) || onde === 'fim' && passado() * 1000 - (R.meu.t || 0) < 3000;
     const cada = corre || pressa || !dono && rel.n < 6 ? 250 : 2000; if (performance.now() - ultEnv >= cada - 5) mandar();
     if ((onde === 'sala' || onde === 'fim') && a - mexeu > PARADA) { encerrar('A sala fechou por falta de uso.'); return; }
+    if (ele && lugar && a - ele.visto > (onde === 'carrega' ? CARGA : onde === 'sala' ? NA_SALA : SEM_SINAL)) {
+      if (onde === 'sala') { if (dono) { lugar = ''; ele = null; msg = 'Seu amigo ficou sem sinal. O código continua valendo.'; desenhar(); } else encerrar('A sala ficou sem sinal.'); return; }
+      if (onde === 'carrega') { encerrar(`${ele.nome} ficou sem sinal antes da largada.`); return; }
+      if (R && !R.sumiu && !R.saiu) { R.sumiu = true; if (onde === 'corre') g.toast(`${nome()} ficou sem sinal`, 'termine a sua corrida'); andar(); desenhar(); }
+    }
     if (onde === 'carrega' && a - desde > CARGA + 30000) { encerrar('A largada não aconteceu. Tentem de novo.'); return; }
     if (onde === 'corre' && g.modo === 'pause' && g.resta() - (passado() - R.ultP) <= 0) g.esgotar();
     andar(); if (onde === 'fim' && $('amigo').classList.contains('on') && !acabou()) desenhar();
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && onde !== 'fora' && onde !== 'inicio') { bater(); rede.acordar(); } });
+  addEventListener('pagehide', () => { if (onde !== 'fora' && onde !== 'inicio') mandar(true); });
 
   /* ---------- entrar, criar e sair ---------- */
   const leMeu = () => { try { return JSON.parse(localStorage.getItem(JOGO)) || {}; } catch (e) { return {}; } };
