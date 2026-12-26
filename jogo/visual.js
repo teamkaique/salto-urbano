@@ -278,5 +278,5 @@ window.Visual = function (T, renderer, low, ultra) {
     }
     return { /* agua: altura de uma lâmina que espelha; foco: distância nítida nas cenas */ agua(y) { espelho.uniforms.agua.value = y ?? -999; espelho.uniforms.nAg.value = y === null || y === undefined ? 0 : 1; }, foco(d, f) { fim.uniforms.foco.value = d; render.foco = f; }, heroi: fim.uniforms.heroi.value, movimento(v) { render.mov = v; }, calor(v, t) { fim.uniforms.ca.value = v; fim.uniforms.tt.value = t % 1000; }, corte() { temPA = false; }, resize, render, set nivel(n) { nivel = n; }, get nivel() { return nivel; }, get escala() { return escala; }, set escala(v) { v = Math.max(.4, Math.min(1, v)); if (v === escala) return; escala = v; resize(); }, get pixels() { return main.width * main.height; } };
   }
-  return { G, tx, superficie, foto, canal, NL, rua, fachada, mar, CEU, pintaFachada, Imagem };
+  return { G, tx, mundo, superficie, foto, canal, NL, rua, fachada, mar, CEU, pintaFachada, Imagem };
 };

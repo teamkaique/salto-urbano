@@ -149,23 +149,24 @@ window.Amigo = function (T, g) {
     const q = Math.floor((passado() + 1) * HZ); if (q < R.prox || q < 0) return; let p = R.ultPose; if (!p || !g.solto()) { p = new Float32Array(NF); g.foto(p); R.ultPose = p; }
     for (let i = Math.max(R.prox, q - 60); i <= q; i++) { R.meus.set(i, p); R.meus.delete(i - 100); } R.prox = q + 1;
   }
-  const escala = () => Math.abs(g.fimZ()) > 640 ? 18 : 50;
+  /* metros viram inteiros de 16 bits: a montanha tem 2,8 km de comprimento e lá se desce a mais de 90 km/h */
+  const serra = () => Math.abs(g.fimZ()) > 1800, escala = () => serra() ? [40, 40, 11.5] : Math.abs(g.fimZ()) > 640 ? [18, 18, 18] : [50, 50, 50];
   /* corpo inteiro: 75 bytes por foto, só as que ainda não foram (no mínimo 3 e no máximo 10). O quarto número de cada junta se refaz dos outros três */
   const i8 = x => clamp(Math.round(x), -127, 127), MINF = 3, MAXF = 10, letras = n => Math.ceil(n * NB / 3) * 4;
   function pacote() {
     const b = R.prox - 1, n = clamp(b - R.foi, MINF, MAXF), a = b - n + 1, es = escala(); if (a < 0 || !R.meus.has(a) || !R.meus.has(b)) return null; R.foi = b; const l = []; for (let i = a; i <= b; i++) l.push(R.meus.get(i)); return { r: R.rod, i: a, d: embrulha(l, es) };
   }
   function embrulha(l, es) {
-    const v = new DataView(new ArrayBuffer(l.length * NB)); let o = 0; for (const p of l) { for (let k = 0; k < 3; k++, o += 2) v.setInt16(o, clamp(Math.round(p[k] * es), -32767, 32767)); v.setUint8(o++, Math.round(((p[3] / 6.2831853) % 1 + 1) % 1 * 256) & 255); for (let k = 0; k < 3; k++) v.setInt8(o++, i8(p[4 + k] * 80)); for (let j = 0; j < 21; j++) for (let k = 0; k < (j ? 3 : 4); k++) v.setInt8(o++, i8(p[7 + j * 4 + k] * 127)); v.setUint8(o++, p[103]); }
+    const v = new DataView(new ArrayBuffer(l.length * NB)); let o = 0; for (const p of l) { for (let k = 0; k < 3; k++, o += 2) v.setInt16(o, clamp(Math.round(p[k] * es[k]), -32767, 32767)); v.setUint8(o++, Math.round(((p[3] / 6.2831853) % 1 + 1) % 1 * 256) & 255); for (let k = 0; k < 3; k++) v.setInt8(o++, i8(p[4 + k] * 80)); for (let j = 0; j < 21; j++) for (let k = 0; k < (j ? 3 : 4); k++) v.setInt8(o++, i8(p[7 + j * 4 + k] * 127)); v.setUint8(o++, p[103]); }
     return btoa(String.fromCharCode.apply(null, new Uint8Array(v.buffer)));
   }
   /* só a posição, quatro por segundo, repetindo um pouco do que já foi: se uma mensagem se perder, a próxima cobre */
   function pontos() { const b = R.prox - 1, u = b - b % PASSO, q = Math.ceil((CADA[ele.s] + .8) * HZ / PASSO), l = []; let a = Math.max(0, u - (q - 1) * PASSO), w = [0, 0, 0]; while (a <= u && !R.meus.has(a)) a += PASSO; if (a > u) return null; for (let i = a; i <= u; i += PASSO) { const p = R.meus.get(i) || R.ultPose; for (let k = 0; k < 3; k++) { const x = Math.round(p[k] * 20); l.push(x - w[k]); w[k] = x; } } R.foi = b; return { r: R.rod, i: a, l }; }
-  const cabe = p => Math.abs(p[0]) <= 300 && Math.abs(p[1]) <= 400 && p[2] <= 60 && p[2] >= g.fimZ() - 80;
+  const cabe = p => Math.abs(p[0]) <= 300 && Math.abs(p[1]) <= 700 && p[2] <= 60 && p[2] >= g.fimZ() - 80;
   function abrirPoses(c) {
     const l = []; if (Array.isArray(c.l)) { if (!c.l.length || c.l.length % 3 || c.l.length > 60 || !c.l.every(x => int(x, -200000, 200000))) return null; const w = [0, 0, 0]; for (let i = 0; i < c.l.length; i += 3) { const p = new Float32Array(3); for (let k = 0; k < 3; k++) p[k] = (w[k] += c.l[i + k]) / 20; p.leve = true; l.push(p); } return l; }
     if (typeof c.d !== 'string') return null; let v; try { const t = atob(c.d); v = new DataView(Uint8Array.from(t, x => x.charCodeAt(0)).buffer); } catch (x) { return null; } const n = v.byteLength / NB, es = escala(); if (!int(n, MINF, MAXF) || c.d.length !== letras(n)) return null; let o = 0;
-    for (let i = 0; i < n; i++) { const p = new Float32Array(NF); for (let k = 0; k < 3; k++, o += 2) p[k] = v.getInt16(o) / es; p[3] = v.getUint8(o++) / 256 * 6.2831853; for (let k = 0; k < 3; k++) p[4 + k] = v.getInt8(o++) / 80; for (let j = 0; j < 21; j++) { const a = 7 + j * 4; let q = 0; for (let k = 0; k < 3; k++) { p[a + k] = v.getInt8(o++) / 127; q += p[a + k] ** 2; } p[a + 3] = j ? Math.sqrt(Math.max(0, 1 - q)) : v.getInt8(o++) / 127; } for (let k = 0; k < 12; k++) p[91 + k] = [.3, .5, .3, .2, .2, .2][k % 6]; p[103] = v.getUint8(o++); l.push(p); } return l;
+    for (let i = 0; i < n; i++) { const p = new Float32Array(NF); for (let k = 0; k < 3; k++, o += 2) p[k] = v.getInt16(o) / es[k]; p[3] = v.getUint8(o++) / 256 * 6.2831853; for (let k = 0; k < 3; k++) p[4 + k] = v.getInt8(o++) / 80; for (let j = 0; j < 21; j++) { const a = 7 + j * 4; let q = 0; for (let k = 0; k < 3; k++) { p[a + k] = v.getInt8(o++) / 127; q += p[a + k] ** 2; } p[a + 3] = j ? Math.sqrt(Math.max(0, 1 - q)) : v.getInt8(o++) / 127; } for (let k = 0; k < 12; k++) p[91 + k] = [.3, .5, .3, .2, .2, .2][k % 6]; p[103] = v.getUint8(o++); l.push(p); } return l;
   }
   function guardarPoses(c) {
     if (!c || typeof c !== 'object' || c.r !== R.rod || !int(c.i, 0, 60000) || !R.t0) return; const e = passado(), l = c.i > (e + 6) * HZ ? null : abrirPoses(c); if (!l || !l.every(cabe)) { rede.conta.ruins++; return; }
@@ -174,17 +175,17 @@ window.Amigo = function (T, g) {
     const a = performance.now(); if (R.chegou && !(ele && ele.pausa)) { R.vaos.push((a - R.chegou) / 1000); if (R.vaos.length > 24) R.vaos.shift(); } R.chegou = a; R.idades.push(clamp(e + 1 - u / HZ, 0, 3)); if (R.idades.length > 24) R.idades.shift(); R.novo = u;
   }
   const p90 = l => l.length ? [...l].sort((a, b) => a - b)[Math.floor((l.length - 1) * .9)] : 0;
-  const par = new Float32Array(NF * 2), VMAX = 30; const v3 = new T.Vector3();
+  const par = new Float32Array(NF * 2), V30 = 30; const v3 = new T.Vector3();
   const atrasoBom = () => clamp(p90(R.idades) + Math.max(p90(R.vaos), CADA[R.pede]) - .04, .3, 3);
   function mostrarAmigo() {
-    const agora = passado(), dt = clamp(agora - (R.quando ?? agora), .001, 1); R.quando = agora; // tempo de verdade: num quadro lento o amigo anda mais, e isso não é salto
+    const VMAX = serra() ? 50 : V30, ANDA = serra() ? 36 : 14, agora = passado(), dt = clamp(agora - (R.quando ?? agora), .001, 1); R.quando = agora; // tempo de verdade: num quadro lento o amigo anda mais, e isso não é salto
     const bom = atrasoBom(); if (R.leve) { /* sem corpo na tela, o atraso muda de uma vez; subindo para corpo inteiro, espera as poses chegarem */ if (R.pede < 2 || (R.poses.get(Math.floor((agora - bom + 1) * HZ)) || { leve: true }).leve !== true) { if (Math.abs(bom - R.atraso) > .15) R.alvo = null; R.atraso = bom; } } else R.atraso += clamp((bom - R.atraso) * dt * 1.2, -.15 * dt, .5 * dt);
     const f = (agora - R.atraso + 1) * HZ, i = Math.floor(f); let a = -1, b = -1; for (let k = i; k > i - 40 && k >= 0; k--) if (R.poses.has(k)) { a = k; break; } for (let k = i + 1; k < i + 40; k++) if (R.poses.has(k)) { b = k; break; } if (a < 0 && R.novo >= 0 && b < 0) a = R.novo; if (a < 0) a = b; if (a < 0) return;
     if (R.poses.size > 90) for (const k of R.poses.keys()) if (k < a - 40) R.poses.delete(k); /* guarda 3 s para trás: o atraso pode crescer */ const A = R.poses.get(a), Bp = b > 0 ? R.poses.get(b) : A; if (!A) return; let u = b > a ? clamp((f - a) / (b - a), 0, 1) : 0, x, y, z;
     const longe = Math.hypot(Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]) > Math.max(4, VMAX * Math.max(1, b - a) / HZ); if (longe) u = 0; x = A[0] + (Bp[0] - A[0]) * u; y = A[1] + (Bp[1] - A[1]) * u; z = A[2] + (Bp[2] - A[2]) * u;
     const lv = !!A.leve, Bc = Bp.leve ? A : Bp; R.leve = lv; if (b < 0) { const pp = lv ? PASSO * 3 : 2, c = R.poses.get(a - pp), dep = Math.max(0, f - a) / HZ; if (c) { const q = (lv ? Math.min(dep, 2.5) : .3 * (1 - Math.exp(-dep / .3))) * HZ / pp, vx = (A[0] - c[0]) * q, vz = (A[2] - c[2]) * q; if (Math.hypot(vx, vz) < (lv ? 25 : 5)) { x += vx; z += vz; } } } // faltou sinal: segue no embalo e para em 0,3 s; fora da tela, segue no mesmo ritmo por até 2,5 s, para a distância do painel não errar
     /* o que saltaria na tela vira um resto que some aos poucos; volta ao checkpoint é longe de verdade: some e aparece lá */
-    if (R.alvo) { const dx = x - R.alvo[0], dy = y - R.alvo[1], dz = z - R.alvo[2], d = Math.hypot(dx, dy, dz); if (d > 9 + VMAX * dt) { R.erro = [0, 0, 0]; R.corte = .3; } else if (d > 14 * dt + .12 && !(dy < 0 && Math.hypot(dx, dz) < 14 * dt + .12 && -dy < VMAX * dt + .12)) { R.erro[0] -= dx; R.erro[1] -= dy; R.erro[2] -= dz; } }
+    if (R.alvo) { const dx = x - R.alvo[0], dy = y - R.alvo[1], dz = z - R.alvo[2], d = Math.hypot(dx, dy, dz); if (d > 9 + VMAX * dt) { R.erro = [0, 0, 0]; R.corte = .3; } else if (d > ANDA * dt + .12 && !(dy < 0 && Math.hypot(dx, dz) < ANDA * dt + .12 && -dy < VMAX * dt + .12)) { R.erro[0] -= dx; R.erro[1] -= dy; R.erro[2] -= dz; } }
     R.alvo = [x, y, z]; if (lv) R.erro = [0, 0, 0]; const er = Math.hypot(...R.erro), k = er > 0 ? Math.max(0, 1 - Math.min(1 - Math.exp(-dt * 5), 7 * dt / er)) : 0; for (let j = 0; j < 3; j++) R.erro[j] *= k; /* no máximo 7 m/s a mais: alcança o lugar certo correndo, sem disparar */ const s = [x + R.erro[0], y + R.erro[1], z + R.erro[2]]; R.vis = s; R.corte = Math.max(0, R.corte - dt); R.f = f;
     if (corpoOk && lv) corpo.root.visible = false; else if (corpoOk) { par.set(A, 0); par.set(Bc, NF); for (let j = 0; j < 3; j++) par[j] = par[NF + j] = s[j]; corpo.posarFita(par, 0, NF, u); const c = camera.position; corpo.root.visible = R.corte <= 0 && !R.saiu && Math.hypot(c.x - s[0], c.y - s[1] - 1, c.z - s[2]) > 1.1; }
   }
