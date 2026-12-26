@@ -1,8 +1,8 @@
 /* Jogo: laço principal, comandos, câmera, pontuação, treino e telas. */
 /* espera as texturas: a cidade é montada uma vez só, já com elas */
-Fotos.pronto.then(function jogo() {
+Fotos.pronto.then(async function jogo() {
 const $ = id => document.getElementById(id);
-if (!window.THREE) { $('loading').textContent = 'Não foi possível carregar o 3D.'; throw new Error('three'); }
+if (!window.THREE) { Entrada.falha('Não foi possível carregar o 3D.'); throw new Error('three'); }
 const T = THREE, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const lerpA = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };
 
@@ -22,11 +22,13 @@ const perfil = () => PERFIL[save.cfg.qual] || AUTO; let ratio = Math.min(deviceP
 renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); renderer.outputEncoding = T.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
 $('game').appendChild(renderer.domElement);
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(58, innerWidth / innerHeight, .09, 2600);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fx.resize(); degrau(RT.d); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (!Carga.montado) return; fx.resize(); degrau(RT.d); });
+await Entrada.fez('', 'Montando os prédios'); /* pausa para a tela de entrada pintar */
 const city = Cidade(T, renderer, scene, low, ultra), fx = Efeitos(T, renderer, scene, camera, low), som = Sons(), fis = Fisica(), fases = Fases(T, city), hero = Corredor(T, scene, city), vida = Vida(T, scene, low), esp = Espetaculo(T, scene, city, low), heli = esp.Helicoptero(); let demo = null; vida.pronto.then(() => vida.mats.forEach(m => city.compart.add(m))); city.sonda.oculta.push(vida.mesh, heli.g);
 if (renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')) fx.liga(city.vis.Imagem(scene, camera, city)); city.sonda.oculta.push(hero.root); if (fx.imagem && calmo) fx.imagem.movimento(0);
 /* perfil com efeitos: a luz fica em alta faixa e o tom de filme entra só no fim */
 let modoImg = ''; function modoImagem(p) { const h = !!(p.fx && fx.imagem), k = `${h}${p.n}`; fx.simples = !p.fx; if (fx.imagem) fx.imagem.nivel = p.n || 1; if (k === modoImg) return; modoImg = k; renderer.toneMapping = h ? T.NoToneMapping : T.ACESFilmicToneMapping; city.setHDR(h, p.n > 1); scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+await Entrada.fez('cidade', 'Vestindo o corredor');
 const { P, W, RUN } = fis; fx.quem = P; const { LEVELS, TREINO } = fases, { rnd, dotTex } = city;
 const AV = { name: 'Hotel Maré Alta', lema: 'suba, atravesse e derrube a turma do Saulo', hab: 'Luta corpo a corpo, escalada e paredes que quebram', hour: 16.4, ceu: 'limpo', time: 600, aventura: true, livre: true }; LEVELS.push(Hotel.FASE, Ascensao.FASE, Colapso.FASE, Metro.FASE, Submundo.FASE, Serra.FASE); // a fase 12 é a fuga do Hotel Inferno, em inferno*.js; AV é a luta que ficava no lugar dela: saiu da lista, mas o motor em aventura.js continua, porque é dele que vêm os guardas; a 13 é a subida do chão ao arranha-céu, em ascensao.js; a 14, a descida do prédio que desaba, em colapso.js; a 15, a fuga pelas linhas do metrô, em metro.js
 let fr = null, tri = null, vis = null; /* frente do desabamento (fase 14); regras e trens do metrô (fase 15) */
@@ -268,6 +270,7 @@ function reporCorrida(c) {
 }
 function retomar() { const c = parada(); if (!c || abrindo) return; save.dif = c.d; save.modo = c.m; comecar(c.l, null, c); }
 function comecar(i, desafio, c) {
+  if (!Carga.cheia) return esperarCarga(() => comecar(i, desafio, c));
   if (LEVELS[i].aventura) return comecarAv(); if (LEVELS[i].hotel && !aventura.turma.length) return comecarHotel(i, c); if (LEVELS[i].serra && !Serra.im) return comecarSerra(i, desafio, c);
   des = desafio || null; document.body.classList.toggle('des', !!des);
   save.hist[i] = 1;
@@ -275,6 +278,8 @@ function comecar(i, desafio, c) {
 }
 /* ---------------- aventura ---------------- */
 let abrindo = false;
+/* quem toca em jogar antes de as fotos grandes chegarem espera por elas na tela de entrada: a fase nasce inteira, igual em todo aparelho */
+async function esperarCarga(f) { if (abrindo) return; abrindo = true; som.audio(); await Entrada.espera('Preparando a fase', Fotos.grandes, Carga.fim); abrindo = false; f(); }
 async function comecarAv() {
   if (abrindo) return; abrindo = true; som.audio(); avisar('Fase 12', 'Chamando os guardas do hotel…', true); try { await aventura.preparar(); } catch (e) { console.error(e); abrindo = false; $('aviso').classList.remove('on'); toMenu(); toast('A fase 12 não carregou', 'confira a internet e tente de novo'); return; } abrindo = false; $('aviso').classList.remove('on');
   save.hist[11] = 1; lvl = 11; save.last = 11; persist(); des = null; document.body.classList.remove('des'); zerarFitas(); treino = false; document.body.classList.remove('tn'); escala = 1; carregar(AV); aventura.comecar(); inteiro(); abrir(null); mode = 'play'; inicio = clock; cam.atualizar(0, true); toast(AV.name, AV.lema); W.t = 0;
@@ -297,7 +302,7 @@ function regrasAv(dt) {
 }
 /* quem parou no meio desta fase continua de lá; as outras começam do início */
 const jogar = i => { const c = parada(); c && c.l === i ? retomar() : start(i); };
-function startTreino() { som.audio(); treino = true; des = null; sumirDubles(); document.body.classList.add('tn'); escala = 1; $('trV').textContent = 'Velocidade 100%'; carregar(TREINO); inteiro(); abrir(null); mode = 'play'; irEst(0); }
+function startTreino() { if (!Carga.cheia) return esperarCarga(startTreino); som.audio(); treino = true; des = null; sumirDubles(); document.body.classList.add('tn'); escala = 1; $('trV').textContent = 'Velocidade 100%'; carregar(TREINO); inteiro(); abrir(null); mode = 'play'; irEst(0); }
 function irEst(i) { for (const a of L.traps) a.pass = false; est = (i + L.est.length) % L.est.length; feitos = 0; const e = L.est[est]; respawn = { p: { x: e.x, y: e.y, z: e.z }, yaw: 0 }; voltar(respawn); fimCombo(); mostrarEst(); }
 function mostrarEst() { const e = L.est[est]; $('trT').textContent = e.nome; $('trN').textContent = save.treino[e.nome] ? '✓ dominado' : `${feitos}/${e.meta}`; $('trH').innerHTML = txt(e.html); }
 function praticou(id) { if (!treino || !L.est.length) return; const e = L.est[est]; if (!e.evs.includes(id) && !(id === 'wallrunL' && e.evs.includes('wallrun'))) return; feitos++; if (feitos >= e.meta && !save.treino[e.nome]) { save.treino[e.nome] = 1; persist(); toast('Dominado!', e.nome); som.cp(); festa = clock + .6; } else som.perfeito(); mostrarEst(); }
@@ -706,7 +711,7 @@ const AMIGO = Amigo(T, {
   corpo() { const c = Corredor(T, scene, city, { boneco: true }); city.sonda.oculta.push(c.root); return c; },
   /* habilidades e acessórios só valem se os dois combinaram na sala (eq). Devolve uma assinatura do mapa, para conferir que os dois montaram o mesmo */
   /* o que precisa chegar da rede antes de montar: os guardas da fase 12 e o Saulo da fase 10 */
-  preparar: l => LEVELS[l].hotel ? aventura.preparar() : LEVELS[l].rival ? trazerRival().catch(() => {}) : LEVELS[l].serra ? Serra.preparar() : Promise.resolve(),
+  preparar: l => Carga.fim.then(() => LEVELS[l].hotel ? aventura.preparar() : LEVELS[l].rival ? trazerRival().catch(() => {}) : LEVELS[l].serra ? Serra.preparar() : 0),
   sala: () => repouso(),
   /* só o que a pessoa já tem; a troca vale também para o jogo sozinho */
   guardaRoupa: () => { const v = deVerdade || save, a = save; save = v; const l = q => LOJA[q].i.filter(x => dono(q, x[0])).map(x => [x[0], x[1]]), o = { pessoa: l('pessoa'), traje: l('traje') }; save = a; return o; },
@@ -725,7 +730,11 @@ if (location.hostname === 'localhost') window.__dbg = { focar, BT, turbo, PRESEN
 function boot(data) {
   if (data && data.save && data.save.best) save = prog.validar(data.save); ctl.reler(); aplicarHab(); aplicarAjustes(); som.volMus = save.volMus ?? .6; $('bMus').textContent = rotMus(); som.vol = save.vol ?? (save.mudo ? 0 : 1); $('bSom').textContent = rotSom();
   window.claude?.hot?.snapshot?.(() => ({ save })); renderMenu(); carregar(AV); if (save.fp) fp = true; abrir('menu'); vitrine();
-  const entra = () => { $('loading').remove(); AMIGO.convite(); if (!window.__parado) requestAnimationFrame(frame); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
+  Carga.montado = true; Entrada.fez('mapa', 'Acendendo as luzes');
+  /* as fotos grandes entram com o menu já na tela, uma por vez, sem engasgar */
+  Carga.depois.then(() => window.__parado ? 0 : city.vis.tx.completa(() => new Promise(r => setTimeout(r, abrindo ? 0 : 90)))).catch(e => console.warn('fotos', e)).then(() => Carga.acabar());
+  /* os primeiros quadros, que preparam a placa de vídeo, são desenhados por baixo da animação */
+  const entra = async () => { if (!window.__parado) { await Entrada.fez('', ''); requestAnimationFrame(frame); await Entrada.respira(); await Entrada.respira(); await Entrada.fez('luz'); } Entrada.sai(() => { Carga.abrir(); AMIGO.convite(); }); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-}).catch(e => { console.error(e); const l = document.getElementById('loading'); if (l && !l.querySelector('button')) l.textContent = 'O jogo não abriu. Recarregue a página.'; });
+}).catch(e => { console.error(e); Entrada.falha('O jogo não abriu. Recarregue a página.'); });
