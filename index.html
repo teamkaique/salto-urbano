@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Salto Urbano</title>
-<meta name="claude:search" content="Salto Urbano é um jogo de parkour em 3D realista no navegador, em terceira ou primeira pessoa, com dezessete fases: uma corrida gigante do chão da avenida ao topo do arranha-céu, a fuga de um prédio inteiro que desaba enquanto se desce por ele e uma perseguição pelo metrô em três linhas com trens vindo de frente; desastres em todos os mapas, habilidades e dez acessórios comprados com moedas (jetpack, gancho, asa-delta, paraquedas, ímã e outros) e a fuga de um hotel de luxo em chamas, com luta correndo, um chefe na cobertura e bandidos de bicicleta numa escola. Também há corridas sobre os telhados e becos de uma cidade com ciclo de dia e noite. O jogador corre, pula vãos, corre na parede, faz vaults, escala, desliza, rola e dá mortais para chegar ao fim antes do tempo acabar. As fases de corrida têm armadilhas, tirolesas, rotas e passagens secretas, história em capítulos, drone que persegue, loja, três dificuldades, treino livre de manobras, combos e ranking. Corrida de obstáculos, free running, jogo de plataforma.">
+<meta name="claude:search" content="Salto Urbano é um jogo de parkour em 3D realista no navegador, em terceira ou primeira pessoa, com dezessete fases: uma corrida gigante do chão da avenida ao topo do arranha-céu, a fuga de um prédio inteiro que desaba enquanto se desce por ele e uma perseguição pelo metrô em três linhas com trens vindo de frente; desastres em todos os mapas, habilidades e onze acessórios comprados com moedas (bicicleta, jetpack, gancho, asa-delta, paraquedas, ímã e outros) e a fuga de um hotel de luxo em chamas, com luta correndo, um chefe na cobertura e bandidos de bicicleta numa escola. Também há corridas sobre os telhados e becos de uma cidade com ciclo de dia e noite. O jogador corre, pula vãos, corre na parede, faz vaults, escala, desliza, rola e dá mortais para chegar ao fim antes do tempo acabar. As fases de corrida têm armadilhas, tirolesas, rotas e passagens secretas, história em capítulos, drone que persegue, loja, três dificuldades, treino livre de manobras, combos e ranking. Corrida de obstáculos, free running, jogo de plataforma.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -103,7 +103,7 @@ body.tn #tr{display:block}body.tn .hud,body:has(.ov.on) #tr{display:none!importa
 #ljM{min-height:24px;margin:0;color:#ff9b8c;font-weight:700}
 #hsX{max-width:620px;margin:10px auto 20px;text-align:left}#hsX p{margin:0 0 10px;padding:12px 16px;border-radius:12px;font-size:20px;line-height:1.35;background:rgba(20,24,52,.92)}#hsX b{display:block;font-size:16px}#hsX .bom b{color:#7ff0e2}#hsX .mau b{color:#ff8a78}#hsX .cena{background:none;font-style:italic;color:#ffe3c2;padding:4px 16px}
 #drone{width:150px;font-size:16px;font-weight:700;color:#ffb3a8;display:none}#drone.on{display:block}#drone>div{height:6px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#drB{height:100%;background:#ff4a35;transform-origin:left}body:has(.ov.on) #drone{display:none}@media(max-width:480px){#drone{width:88px;font-size:14px}}
-.cp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:12px}.cp[hidden]{display:none}.cp input{font:600 17px "Barlow Condensed",sans-serif;padding:0 14px;height:48px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:#11142a;color:#fff;width:min(280px,100%);user-select:text;-webkit-user-select:text}.cp small{flex-basis:100%;opacity:.8}
+.cp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:12px}.cp[hidden]{display:none}.cp input{font:600 17px "Barlow Condensed",sans-serif;padding:0 14px;height:48px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:#11142a;color:#fff;width:min(280px,100%);user-select:text;-webkit-user-select:text}.cp small{flex-basis:100%;opacity:.8}#pres{justify-content:flex-start}#prM{flex-basis:100%;min-height:24px;margin:0;font-size:18px;font-weight:700;color:#ffc9bd}#prM.ok{color:#a6f59a}
 #ajI{max-width:640px;margin:0 auto 14px;text-align:left}#ajI h3{font:20px Bungee,sans-serif;margin:20px 0 6px}#ajM{min-height:24px;color:#ffd23f;font-weight:700;margin:0}
 .aj{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;min-height:52px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:19px;font-weight:600}.aj small{display:block;font-size:15px;font-weight:500;opacity:.8}.aj i{font-style:normal;color:#ffd23f}.aj input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}.aj button{border:0;border-radius:9px;background:#2b3263;color:#fff;font:700 17px "Barlow Condensed",sans-serif;min-height:44px;padding:0 14px;cursor:pointer}.aj button[aria-checked=true],.aj button[aria-pressed=true]{background:var(--acc);color:#1b1206}.aj button:focus-visible{outline:2px solid #fff}
 #fps{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:14px;font-weight:700;background:rgba(0,0,0,.5);padding:2px 10px;border-radius:6px;pointer-events:none;z-index:6}#fps[hidden]{display:none}
@@ -275,6 +275,7 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
   <section data-p="mais" class="pg"><div class="pgi">
     <h2>Mais</h2>
     <div class="lst"><button id="bAjL"><svg class="ki" aria-hidden="true"><use href="#k-engre"/></svg>Ajustes<small>Câmera, gráficos, controles</small></button><button id="bHist"><svg class="ki" aria-hidden="true"><use href="#k-livro"/></svg>História<small>Capítulos já vistos</small></button><button id="bMov"><svg class="ki" aria-hidden="true"><use href="#k-corre"/></svg>Movimentos<small>Ver cada gravação</small></button></div>
+    <h3>Código de presente</h3><div class="cp" id="pres"><input id="prCod" maxlength="24" placeholder="Digite o código" aria-label="Código de presente" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="bPr">Resgatar</button><p id="prM" role="status"></p></div>
     <h3>Hora do dia</h3><div id="opts"><div class="seg" id="optHora" role="group" aria-label="Hora do dia"></div></div>
     <h3>Comandos</h3><div class="ctl" id="ctl"></div>
     <p class="cred">Personagens: Microsoft Rocketbox (MIT). Movimentos: Rocketbox e CMU Motion Capture. Sons: Kenney. Instrumentos: FluidR3 (Frank Wen).</p>
@@ -318,7 +319,7 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
 </div></div>
 
 <div class="ov" id="aces"><div class="panel">
-  <div class="cab"><h2>Loja</h2><span class="sal"><svg class="ic" aria-hidden="true"><use href="#i-moeda"/></svg><span id="acG">0</span></span><div class="cat" role="group" aria-label="Categoria da loja"><button data-cat="aces" aria-pressed="true">Acessórios</button><button data-cat="habil" aria-pressed="false">Habilidades</button><button data-cat="loja" aria-pressed="false">Visual</button></div><h3 style="margin:8px 0 0">Seus quatro espaços</h3></div>
+  <div class="cab"><h2>Loja</h2><span class="sal"><svg class="ic" aria-hidden="true"><use href="#i-moeda"/></svg><span id="acG">0</span></span><div class="cat" role="group" aria-label="Categoria da loja"><button data-cat="aces" aria-pressed="true">Acessórios</button><button data-cat="habil" aria-pressed="false">Habilidades</button><button data-cat="loja" aria-pressed="false">Visual</button></div><h3 style="margin:8px 0 0">Seus cinco espaços</h3></div>
   <div class="eqF" id="acE"></div>
   <p id="acM" role="status"></p>
   <div class="acL" id="acL"></div>
@@ -416,7 +417,7 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
 <script src="jogo/extras.js?v=6374028c5a" integrity="sha256-Y3QCjFoARi7hUOYmwjBrXkJQPPVS/wPEGa1bxjmgtY4=" onerror="faltou()"></script>
 <script src="jogo/inicio.js?v=bf5b2780d8" integrity="sha256-v1sngNhwtD2IUZGrxCfm1V9LrD31eLAyDR5LtSqyj8o=" onerror="faltou()"></script>
 <script src="jogo/modos.js?v=8b92f5c784" integrity="sha256-i5L1x4SWMhYwEw7th/JQuU6rjQl/PkeUszFt4R67hXM=" onerror="faltou()"></script>
-<script src="jogo/salvar.js?v=e8fe3dfff3" integrity="sha256-6P49//M4x04nFAV3joyTP5Rtmtwt9FeqkV926L4lFYQ=" onerror="faltou()"></script>
+<script src="jogo/salvar.js?v=068ead362d" integrity="sha256-Bo6tNi3OBwP6+IpolKYcmohvTzcZCLZ4MhYGVZ9ofds=" onerror="faltou()"></script>
 <script src="jogo/controles.js?v=14bf972d62" integrity="sha256-FL+XLWLHPJaTNYqey8hj4rCqCNNN5CshN3mdWDHfq/0=" onerror="faltou()"></script>
 <script src="jogo/camera.js?v=b895e1fb83" integrity="sha256-uJXh+4OMMkGK6BpNuOI9SWTyY6U+YjJ5cOQwB9rrkmc=" onerror="faltou()"></script>
 <script src="jogo/aventura.js?v=eea2e42031" integrity="sha256-7qLkIDHb7PDPKsX3dlHpoRc+tTr7AcmoeJDQlbl39gE=" onerror="faltou()"></script>
@@ -437,8 +438,8 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
 <script src="jogo/lib/supabase.js?v=4ec3b7e87b" integrity="sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=" onerror="faltou()"></script>
 <script src="jogo/rede.js?v=2503ac0df4" integrity="sha256-JQOsDfROdkY/5ad7v78/hPzcJKaqlA5WS/M01mv/2JM=" onerror="faltou()"></script>
 <script src="jogo/turma.js?v=73e190fd4a" integrity="sha256-c+GQ/Uq/sIZ0jxmKlPAzO6ALsvvT1jWJzugNceDVzGY=" onerror="faltou()"></script>
-<script src="jogo/amigo.js?v=f36c52aaf6" integrity="sha256-82xSqvbzZe+xL5nUVcN1n2wu5i+pvMvhCf3FTn9M4uM=" onerror="faltou()"></script>
-<script src="jogo/jogo.js?v=209b277cee" integrity="sha256-IJsnfO7VU72yMbnVhngy32/L1X5Wij0pJBm0zsaPT2A=" onerror="faltou()"></script>
+<script src="jogo/amigo.js?v=484a1155a5" integrity="sha256-SEoRVaW6PAQB0iAnJY8wveCx+BOa2m3UenYrOU7zi3Q=" onerror="faltou()"></script>
+<script src="jogo/jogo.js?v=691b66d7b1" integrity="sha256-aRtm17GHfGG/f/H6ZsYskGu/xetgYLdy0C4yjCnRJbk=" onerror="faltou()"></script>
 <script>if (!faltou.ja) try { sessionStorage.removeItem('salto_faltou'); if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } } catch (e) {}</script>
 </body>
 </html>
