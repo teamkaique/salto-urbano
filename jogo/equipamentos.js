@@ -40,6 +40,10 @@ window.Equipamentos = function (T, g) { // g: { scene, city, hero, fis, som, bur
   const marcas = Array.from({ length: 6 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: marcaTex, transparent: true, depthTest: false, depthWrite: false, opacity: 0, fog: false })); s.visible = false; scene.add(s); return s; });
   const mira = new T.Sprite(new T.SpriteMaterial({ map: marcaTex, color: 0x7ff0e2, transparent: true, depthTest: false, depthWrite: false, opacity: 0, fog: false })); mira.visible = false; scene.add(mira);
 
+  /* ---------- bicicleta largada: a que está nas mãos de quem pedala é parte do corpo (corredor.js); esta é a que cai na batida, a que some ao descer e a que espera na tela inicial ---------- */
+  const BC = window.Bicicleta(T); let larga = null, some = 0; const solta = () => { if (!larga) { larga = BC.minha(); city.compart.add(larga.mat); scene.add(larga); if (city.sonda) city.sonda.oculta.push(larga); } larga.cai = null; larga.scale.setScalar(1); larga.q.rotation.set(0, 0, 0); larga.visible = true; return larga; };
+  function parada(p) { if (!p) { if (larga && larga.parada) { larga.visible = larga.parada = false; } return; } if (!larga || !larga.parada) { solta().parada = true; larga.ped.rotation.x = 1.9; } const s = Math.sin(p.face), c = Math.cos(p.face), x = .40, z = -.52; larga.position.set(p.p.x + x * c + z * s, p.p.y, p.p.z - x * s + z * c); larga.rotation.set(0, p.face + .42, 0); larga.q.rotation.z = .07; }
+
   /* ---------- argolas do gancho nas fases: um mastro na entrada de cada prédio, só para quem equipou ---------- */
   function argola(grupo, x, y, z, base) { const { put, box, cyl, M: K } = city, o = { cast: false }; if (base !== undefined) put(K.steel, cyl(.05, y - base, 8), x, (y + base) / 2, z, o); put(K.hazard, new T.TorusGeometry(.26, .045, 8, 20), x, y, z, o); put(K.hazard, new T.TorusGeometry(.26, .045, 8, 20), x, y, z, { ry: Math.PI / 2, cast: false }); return { x, y, z }; }
   function argolas(L) { if (!W.eq.gancho || !L.roofs) return; L.ancoras = []; L.roofs.forEach((r, i) => { if (!i) return; const s = i % 2 ? 1 : -1, x = r.x + s * (r.w / 2 - .32), z = r.z0 - .9; L.ancoras.push(argola(null, x, r.y + Math.min(4.6, (r.teto || 9) - .7), z, r.y + .3)); }); }
@@ -48,11 +52,14 @@ window.Equipamentos = function (T, g) { // g: { scene, city, hero, fis, som, bur
   const mao = new V3(), v1 = new V3(), v2 = new V3(), eixoY = new V3(0, 1, 0), qa = new T.Quaternion(), eu = new T.Euler(); let val = {}, fp = false, bipT = 0, tempo = 0, perto = null, lances = 0, ultimo = null, ligado = 0;
   function vestir(v) { val = v; for (const [id, l] of Object.entries(PECA)) for (const m of l) m.visible = !!v[id]; }
   function evento(id, d) {
-    if (id === 'abriu') { som.vela(d.k === 'par' ? 1 : .8); (d.k === 'par' ? vela : asa).abre = .02; } else if (id === 'fechou') som.vela(.35);
+    if (id === 'montou') { som.toca('metal', .28, 1.5, 0, 3200); som.tecido(.06); if (larga) larga.visible = false; }
+    else if (id === 'desceu') { const b = solta(), v = d.v, k = d.por === 'comando' || d.por === 'chegada' || d.por === 'guardou' || d.por === 'parede' && Math.hypot(v.x, v.z) < 2, r = () => Math.random() - .5; b.parada = false; b.position.copy(d.p); b.rotation.set(0, d.face, 0); b.q.rotation.set(-d.pit, 0, d.inc); b.ped.rotation.x = d.ped; if (k) { some = .22; som.toca('metal', .2, 1.2, 0, 2600); } else { some = 0; b.cai = { v: { x: v.x * .75 + r() * 1.5, y: Math.max(2.2, v.y * .5 + 1.6), z: v.z * .75 + r() }, w: r() * 12, t: 0 }; som.toca('metal', .8, .8); som.toca('metal', .5, .55, .12); } }
+    else if (id === 'abriu') { som.vela(d.k === 'par' ? 1 : .8); (d.k === 'par' ? vela : asa).abre = .02; } else if (id === 'fechou') som.vela(.35);
     else if (id === 'gancho') { som.fisga(); lances = .11; ultimo = d.a; } else if (id === 'escudo') { bolhaT = 1; som.escudo(); burst(P.p.x, P.p.y + 1, P.p.z, 16, 0x9fdcff, 3.6, .26); } else if (id === 'escudoCheio') { som.carga(); bolhaT = Math.max(bolhaT, .35); } else if (id === 'jatoFim' && d.seco) som.toca('raspa', .14, 1.6, 0, 2600);
   }
   /* devolve o que o painel mostra: moeda mais próxima e se há argola na mira */
   function atualizar(dt, o) { // o: { L, jogando, fp, foco }
+    if (larga && larga.visible && !larga.parada) { if (some > 0) { some -= dt; larga.scale.setScalar(Math.max(.01, some / .22)); if (some <= 0) larga.visible = false; } else if (larga.cai) BC.tomba(larga, dt, P.p.z + 60, { fis, som, burst, rnd: (a, b) => a + Math.random() * (b - a) }); else larga.visible = false; }
     tempo += dt; const on = o.jogando, jt = on && P.jato ? 1 : 0; ligado += (jt - ligado) * Math.min(1, dt * 14); som.jato(ligado > .04 ? ligado : 0);
     for (const c of chamas) { c.visible = ligado > .04; if (c.visible) { const k = ligado * (.82 + .3 * Math.random()); c.scale.set(.7 + .4 * k, k, .7 + .4 * k); } } if (jt && Math.random() < dt * 26) { hero.B.chest.getWorldPosition(v1); burst(v1.x - Math.sin(P.face) * .3, v1.y - .5, v1.z - Math.cos(P.face) * .3, 1, 0xd8e6f0, 1.2, .42, -.6); }
     if (fp !== o.fp) { fp = o.fp; for (const m of [jato, saco, tubo]) m.scale.setScalar(fp ? .001 : 1); }
@@ -69,5 +76,6 @@ window.Equipamentos = function (T, g) { // g: { scene, city, hero, fis, som, bur
     const alvo = on && val.gancho && P.st !== 'gancho' ? fis.argola(W.mira || null) : null; mira.visible = !!alvo; if (alvo) { mira.position.set(alvo.a.x, alvo.a.y, alvo.a.z); mira.scale.setScalar(g.camera.position.distanceTo(mira.position) * (.085 + .01 * Math.sin(tempo * 8))); mira.material.opacity = .95; }
     return { moeda: perto, argola: alvo };
   }
-  return { vestir, evento, atualizar, argolas, argola, vela, asa, bolha, corda, marcas, PECA, materiais: feitos };
+  const guardar = () => { if (larga) { larga.visible = larga.parada = false; larga.cai = null; } };
+  return { parada, guardar, get larga() { return larga; }, vestir, evento, atualizar, argolas, argola, vela, asa, bolha, corda, marcas, PECA, materiais: feitos };
 };

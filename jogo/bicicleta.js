@@ -1,0 +1,51 @@
+/* Bicicleta: um modelo só para o jogo inteiro. A do Hotel Inferno usa os materiais do hotel; a de quem comprou o acessório sai numa cor só por peça, em quatro malhas.
+   A força dela (velocidade, pulo, batida) está em fisica.js; preço e níveis, em acessorios.js. Aqui só se desenha.
+   A frente aponta para +z, igual ao corpo; a origem fica no chão, embaixo do pedivela. */
+window.Bicicleta = function (T) {
+  const V3 = T.Vector3, PI = Math.PI, M4 = T.Matrix4, clamp = (x, a, b) => x < a ? a : x > b ? b : x, EY = new V3(0, 1, 0), EX = new V3(1, 0, 0), EZ = new V3(0, 0, 1);
+  const CORES = { ac: '#ff7a1a', pr: '#17191d', al: '#b9c2c9' }, cor = h => new T.Color(h).convertSRGBToLinear();
+  /* medidas: selim, caixa da direção, pedivela, eixo de trás e da frente. A pose de quem pedala, em corredor.js, conta com elas */
+  const SE = [0, .78, -.22], CX = [0, .55, .40], MV = [0, .30, .02], RT = [0, .32, -.46], RF = [0, .32, .58];
+  /* peças: [parte, material, faz sombra, geometria já no lugar] */
+  function pecas() {
+    const l = [], poe = (parte, m, g, s, mt) => { if (mt) g.applyMatrix4(mt); l.push([parte, m, s, g]); }, tubo = (a, b, r, m) => { const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), c = A.clone().add(B).multiplyScalar(.5); poe('q', m, new T.CylinderGeometry(r, r, d.length(), 8), true, new M4().compose(c, new T.Quaternion().setFromUnitVectors(EY, d.normalize()), new V3(1, 1, 1))); }, em = (x, y, z) => new M4().makeTranslation(x, y, z);
+    tubo([0, .70, -.18], CX, .022, 'ac'); tubo([0, .70, -.18], MV, .020, 'ac'); tubo(MV, CX, .024, 'ac');
+    for (const e of [-.055, .055]) { tubo([e, .30, 0], [e, .32, -.46], .012, 'ac'); tubo([e * .4, .68, -.18], [e, .32, -.46], .012, 'ac'); tubo([e, .52, .42], [e, .32, .58], .015, 'al'); }
+    tubo(CX, [0, .92, .34], .016, 'al'); tubo([-.30, .98, .28], [.30, .98, .28], .013, 'pr'); for (const e of [-1, 1]) tubo([e * .30, .98, .28], [e * .32, .98, .19], .018, 'pr'); poe('q', 'pr', new T.BoxGeometry(.13, .05, .26), false, em(...SE));
+    for (const r of ['r0', 'r1']) { const gy = new M4().makeRotationY(PI / 2); poe(r, 'pr', new T.TorusGeometry(.29, .034, 8, 28), true, gy); poe(r, 'al', new T.TorusGeometry(.255, .012, 6, 28), false, gy); for (let i = 0; i < 8; i++) poe(r, 'al', new T.CylinderGeometry(.0035, .0035, .5, 4), false, new M4().makeRotationX(i * PI / 8)); }
+    poe('ped', 'al', new T.CylinderGeometry(.075, .075, .012, 20), false, new M4().makeRotationZ(PI / 2).premultiply(em(.07, 0, 0))); for (const [e, y] of [[-1, -1], [1, 1]]) { poe('ped', 'al', new T.BoxGeometry(.018, .17, .026), false, em(e * .085, y * .085, 0)); poe('ped', 'pr', new T.BoxGeometry(.10, .022, .08), false, em(e * .14, y * .17, 0)); } return l;
+  }
+  /* junta várias peças numa malha só. tinta: cor de cada peça, para um material servir a todas */
+  function junta(l, tinta) {
+    const gs = l.map(([, m, , g]) => [m, g.toNonIndexed()]), n = gs.reduce((s, [, g]) => s + g.attributes.position.count, 0), o = new T.BufferGeometry(); for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n * t); let i = 0; for (const [, g] of gs) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } o.setAttribute(k, new T.BufferAttribute(a, t)); }
+    if (tinta) { const a = new Float32Array(n * 3); let i = 0; for (const [m, g] of gs) { const c = tinta[m]; for (let k = g.attributes.position.count; k--; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } } o.setAttribute('color', new T.BufferAttribute(a, 3)); } o.computeBoundingSphere(); return o;
+  }
+  function montar(faz) { const G = new T.Group(), q = new T.Group(), rodas = [RT, RF].map(r => { const w = new T.Group(); w.position.set(...r); q.add(w); return w; }), ped = new T.Group(); ped.position.set(...MV); q.add(ped); G.add(q); faz({ q, r0: rodas[0], r1: rodas[1], ped }); G.q = q; G.rodas = rodas; G.ped = ped; G.visible = false; return G; }
+  const B = window.Bicicleta, C = B.feito ||= {}; /* as geometrias são feitas uma vez e servem a todas */
+  /* com os materiais de quem chama: { ac, pr, al } */
+  function modelo(mats) {
+    if (!C.sep) { const s = new Map(); for (const p of pecas()) { const k = p[0] + p[1] + p[2]; if (!s.has(k)) s.set(k, { parte: p[0], m: p[1], s: p[2], l: [] }); s.get(k).l.push(p); } C.sep = [...s.values()].map(({ parte, m, s, l }) => ({ parte, m, s, g: junta(l) })); }
+    return montar(g => { for (const { parte, m, s, g: ge } of C.sep) { const k = new T.Mesh(ge.clone(), mats[m]); k.castShadow = s; g[parte].add(k); } });
+  }
+  /* a de quem comprou: quatro malhas e um material só */
+  function minha() {
+    if (!C.uni) { const t = { ac: cor(CORES.ac), pr: cor(CORES.pr), al: cor(CORES.al) }, l = pecas(); C.uni = {}; for (const p of ['q', 'r0', 'r1', 'ped']) C.uni[p] = junta(l.filter(x => x[0] === p), t); C.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .38 }); }
+    const m = []; const G = montar(g => { for (const p in C.uni) { const k = new T.Mesh(C.uni[p], C.mat); k.castShadow = true; g[p].add(k); m.push(k); } }); G.malhas = m; G.mat = C.mat; return G;
+  }
+  /* solta no mundo depois de uma batida: voa, bate no chão, deita de lado e some. longe: z a partir do qual ninguém mais a vê */
+  function tomba(b, dt, longe, { fis, som, burst, rnd }) {
+    const c = b.cai, p = b.position; c.t += dt; c.v.y -= 22 * dt; p.x += c.v.x * dt; p.y += c.v.y * dt; p.z += c.v.z * dt; const f = fis.floor(p.x, p.y + 1, p.z); if (f > -900 && p.y < f + .1) { p.y = f + .1; if (c.v.y < -3) { som.toca('metal', .5, rnd(.6, 1)); burst(p.x, p.y + .1, p.z, 8, 0xffc070, 3, .05, 1); } c.v.y = Math.abs(c.v.y) * .3; c.v.x *= .72; c.v.z *= .72; c.w *= .6; }
+    b.rotation.z += clamp((p.y - f < .5 ? PI / 2 : 0) - b.rotation.z, -4 * dt, 4 * dt); b.rotation.y += c.w * dt * .5; if (c.t > 6 || p.z > longe) { b.cai = null; b.visible = false; b.rotation.set(0, 0, 0); }
+  }
+  /* ---------- presa ao corpo ----------
+     Quando a física manda, o giro vem dela (inc: inclinação na curva; pit: nariz para cima; flip: mortal). Numa pose gravada (fantasma, replay, amigo) só há as juntas:
+     os dois pés estão nos pedais e as duas mãos no guidão, e daí saem o lugar, a inclinação e a volta do pedivela, sem gravar nem transmitir nada a mais */
+  const qa = new T.Quaternion(), qb = new T.Quaternion(), va = new V3(), vb = new V3(), vc = new V3(), PES = new V3(0, .40, -.03), MAOS = [.628, .235], F0 = Math.atan2(MAOS[1], MAOS[0]), GIRO = .80;
+  function giro(b, flip, gira, Q, P) { Q.setFromAxisAngle(EZ, b.inc).multiply(qa.setFromAxisAngle(EX, -b.pit)); P.set(0, 0, 0); if (flip > 0) { qa.setFromAxisAngle(EX, flip * 2 * PI * (gira === 'frente' ? 1 : -1)); Q.premultiply(qa); P.set(0, -GIRO, 0).applyQuaternion(qa); P.y += GIRO; } return Q; }
+  function poe(G, Q, P, ped, rola, k = 1) { G.visible = true; G.position.copy(P); G.quaternion.copy(Q); G.scale.setScalar(k); for (const r of G.rodas) r.rotation.x += rola / .32; G.ped.rotation.x = ped; }
+  let incA = 0; function daPose(G, peL, peR, maoL, maoR, rola) {
+    va.addVectors(maoL, maoR).multiplyScalar(.5); vb.addVectors(peL, peR).multiplyScalar(.5); va.sub(vb); const s = va.y < 0 ? -1 : 1, y = Math.hypot(va.x, va.y) * s; if (Math.abs(y) > .18) incA = clamp(Math.atan2(-va.x * s, va.y * s), -.8, .8);
+    qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, Math.atan2(va.z, y) - F0)); vc.copy(PES).applyQuaternion(qb); vb.sub(vc); va.subVectors(peL, peR).applyQuaternion(qa.copy(qb).conjugate()); poe(G, qb, vb, Math.atan2(va.z, va.y), rola);
+  }
+  return { modelo, minha, tomba, giro, poe, daPose };
+};
