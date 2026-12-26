@@ -401,8 +401,8 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
 <script src="jogo/lib/three.min.js?v=9274bbcec8" integrity="sha256-knS7zsjZYWhibHMrXTHHdaqM+36qBZm+wMF1kIosHOI=" onerror="faltou()"></script>
 <script>THREE.DefaultLoadingManager.setURLModifier(function (u) { return arquivo(u); }); (function (P) { var L = P.load; P.load = function (u, ok, pr, er) { var s = this, k = 0, vai = function () { return L.call(s, u, ok, pr, function (e) { if (k++ < 3) setTimeout(vai, 700 * k); else if (er) er(e); }); }; return vai(); }; })(THREE.ImageLoader.prototype);</script>
 <script src="jogo/texturas.js?v=d040fb1648" integrity="sha256-0ED7FkgQTcQNYBNhSJNx+9+jji0ywjDjke9SjO5j+iE=" onerror="faltou()"></script>
-<script src="jogo/visual.js?v=b880d819b7" integrity="sha256-uIDYGbegEU6f6oq0xnViJoe469udqYLlJApBlS1oqgQ=" onerror="faltou()"></script>
-<script src="jogo/cidade.js?v=a0d3f3878b" integrity="sha256-oNPzh4vt6tefPRfqze7lSSwb3XjaeBasiMo/HMOB53I=" onerror="faltou()"></script>
+<script src="jogo/visual.js?v=7b392d2a4b" integrity="sha256-ezktKkvrxC2LdVDg0rVXke/XO8EbF5WqvPeA6LytYSo=" onerror="faltou()"></script>
+<script src="jogo/cidade.js?v=60594d0748" integrity="sha256-YFlNB0jlNAylAmzyUUJB0uBH2v1GAiEz2lO3RoZK7TE=" onerror="faltou()"></script>
 <script src="jogo/bicicleta.js?v=166ad35102" integrity="sha256-FmrTUQJ/SKXzXDQ7gVAzkdsoKEbhP9IHQML/fER1WQo=" onerror="faltou()"></script>
 <script src="jogo/corredor.js?v=ba7a045b9b" integrity="sha256-unoEW5tPd9Gj3VM8nvsrZnAkLktXKz+3EA74ldhpKgA=" onerror="faltou()"></script>
 <script src="jogo/efeitos.js?v=8887073f5e" integrity="sha256-iIcHP15qM5q4EUSvVPGKza526wzcb/X8YjJO0xdCgRM=" onerror="faltou()"></script>
@@ -439,7 +439,7 @@ body.tri :is(#zona,#stick,#tJump,#tSlide,#tFlip,#tHab,#tEq,#tGn,#tBi,#eqH,#det){
 <script src="jogo/rede.js?v=2503ac0df4" integrity="sha256-JQOsDfROdkY/5ad7v78/hPzcJKaqlA5WS/M01mv/2JM=" onerror="faltou()"></script>
 <script src="jogo/turma.js?v=73e190fd4a" integrity="sha256-c+GQ/Uq/sIZ0jxmKlPAzO6ALsvvT1jWJzugNceDVzGY=" onerror="faltou()"></script>
 <script src="jogo/amigo.js?v=484a1155a5" integrity="sha256-SEoRVaW6PAQB0iAnJY8wveCx+BOa2m3UenYrOU7zi3Q=" onerror="faltou()"></script>
-<script src="jogo/jogo.js?v=691b66d7b1" integrity="sha256-aRtm17GHfGG/f/H6ZsYskGu/xetgYLdy0C4yjCnRJbk=" onerror="faltou()"></script>
+<script src="jogo/jogo.js?v=3b67fe4074" integrity="sha256-O2f+QHQ27HqnxYmVjdE1owGb6Up+EcLneY6zFcbTSaY=" onerror="faltou()"></script>
 <script>if (!faltou.ja) try { sessionStorage.removeItem('salto_faltou'); if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } } catch (e) {}</script>
 </body>
 </html>
