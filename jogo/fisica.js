@@ -3,11 +3,11 @@
 window.Fisica = function () {
   const R = .33, HS = 1.75, HL = .85, DEGRAU = .45, REACH = 1.95, CELL = 4; let G = 30, RUN = 8.3, JUMP = 11.4, J0 = 10.7, KJ = 1;
   /* a aventura usa um corpo mais pesado: corre menos, sobe menos e fica preso ao apoio que escolheu */
-  function modo(av) { W.av = !!av; /* 'livre' é a cidade aberta: os apoios da aventura com o fôlego das corridas */ [G, RUN, JUMP, J0, KJ] = av === 'livre' ? [27, 8.1, 10.9, 10.1, .96] : av ? [25, 7.2, 9.9, 9.2, .91] : [30, 8.3, 11.4, 10.7, 1]; W.fluxo = false; if (!av) { W.foco = null; W.guarda = false; } }
+  function modo(av) { W.av = !!av; /* 'livre' é a cidade aberta: os apoios da aventura com o fôlego das corridas */ [G, RUN, JUMP, J0, KJ] = av === 'desce' ? [25, 8.6, 9.6, 8.6, .95] : av === 'livre' ? [27, 8.1, 10.9, 10.1, .96] : av ? [25, 7.2, 9.9, 9.2, .91] : [30, 8.3, 11.4, 10.7, 1]; W.fluxo = false; if (av === 'desce') { W.av = false; av = false; } W.terr = null; if (!av) { W.foco = null; W.guarda = false; } }
   const HAB0 = { folego: 0, duplo: 0, maos: 0, pouso: 0, colete: 0 };
   /* acessórios equipados: tudo zero quando não há nenhum. ader = quanto a mais a parede de metal ou vidro segura; par e asa = descida por segundo; jato = segundos de empuxo; gancho = alcance */
   const EQ0 = { salto: 0, ader: 0, par: 0, asa: 0, jato: 0, jatoV: 3, gancho: 0, cargas: 0, escV: 60 };
-  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, ancoras: [], correntes: [], mira: null, trilho: null, dupla: false, coletes: 0, av: false, fluxo: false, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
+  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, ancoras: [], correntes: [], mira: null, trilho: null, dupla: false, coletes: 0, av: false, fluxo: false, terr: null, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
   const P = {};
   const emit = (id, d) => { if (!W.mute) W.on(id, d || {}); };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -39,9 +39,9 @@ window.Fisica = function () {
     const dx = px < b.minx ? b.minx - px : px > b.maxx ? px - b.maxx : 0, dz = pz < b.minz ? b.minz - pz : pz > b.maxz ? pz - b.maxz : 0; return !(dx && dz) || dx * dx + dz * dz < R * R;
   };
   function any(px, py, pz, h) { for (const b of near) if (overlap(px, py, pz, h, b)) return b; return null; }
-  function floorY(x, y, z) { let g = -999; for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .05 && t > g) g = t; } return g; }
+  function floorY(x, y, z) { let g = -999; for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .05 && t > g) g = t; } if (W.terr) { const t = W.terr.h(x, z); if (t <= y + .05 && t > g) g = t; } return g; }
   /* chão sob o corpo inteiro (com a largura dos pés) */
-  function apoio(x, y, z, r = .15) { let g = -999; for (const b of near) if (!b.off && x + r > b.minx && x - r < b.maxx && z + r > b.minz && z - r < b.maxz) { const t = topo(b, x, z); if (t <= y + .05 && t > g) g = t; } return g; }
+  function apoio(x, y, z, r = .15) { let g = -999; for (const b of near) if (!b.off && x + r > b.minx && x - r < b.maxx && z + r > b.minz && z - r < b.maxz) { const t = topo(b, x, z); if (t <= y + .05 && t > g) g = t; } if (W.terr) { const t = W.terr.h(x, z); if (t <= y + .05 && t > g) g = t; } return g; }
 
   /* uma peça desceu sobre o corpo ou surgiu nele (piso de elevador, destroço): ele é tirado de lado, passo a passo, pelo lado livre mais perto */
   function expulsa(b) {
@@ -78,8 +78,98 @@ window.Fisica = function () {
       p[ax] = d > 0 ? mn - R - .0005 : mx + R + .0005; P.v[ax] = 0;
       if (!hit || (b.grab && b.type === 'solid')) hit = novo; if (!hits[ax] || b.grab && b.type === 'solid') hits[ax] = novo;
     }
+    if (W.terr) { const t = W.terr.h(p.x, p.z), s = t - p.y; if (s > 0) { if (ax === 'y') { p.y = t; if (P.v.y < 0) P.v.y = 0; P.g = true; P.gbox = TERRA; } else if (s < Math.abs(d) * 2.4 + .06 || s < .85 && (P.st === 'ar' || P.st === 'queda')) p.y = t; else { p[ax] = p0; P.v[ax] = 0; } } } // barranco quase em pé segura; ladeira sobe
   }
 
+  /* ---------- descida de montanha ----------
+     O chão é um relevo contínuo (W.terr). A velocidade vem da ladeira: a gravidade puxa, o piso segura e o ar freia. O comando não escolhe a velocidade, escolhe a linha:
+     vira até onde o pé aguenta (aderência ÷ velocidade), freia contra o morro ou se agacha para embalar. Quem sai da crista mais rápido do que o chão cai, voa. */
+  const TERRA = { terra: true, type: 'solid', grab: false, surf: 'terra', minx: -1e9, maxx: 1e9, miny: -1e9, maxy: -1e9, minz: -1e9, maxz: 1e9 }, GR = { x: 0, z: 0 }, PUXA = 19;
+  /* piso: quanto segura, quanto deixa virar, som */
+  const PISO = { rocha: [.055, 30], cascalho: [.08, 23], terra: [.05, 30], mato: [.11, 26], folhas: [.07, 24], lama: [.30, 13], seixos: [.07, 23], musgo: [.04, 20], agua: [.05, 15], madeira: [.04, 30], telha: [.06, 24], asfalto: [.035, 34], conc: [.04, 32], metal: [.03, 23] };
+  function ladeiraAqui() { const b = P.gbox, p = P.p; if (b === TERRA) W.terr.g(p.x, p.z, GR); else if (b && b.sl) { const L = b['max' + b.sl.ax] - b['min' + b.sl.ax], k = (b.sl.b - b.sl.a) / L; GR.x = b.sl.ax === 'x' ? k : 0; GR.z = b.sl.ax === 'z' ? k : 0; } else GR.x = GR.z = 0; P.surf = b === TERRA ? W.terr.s(p.x, p.z) : b && b.surf || 'conc'; return GR; }
+  function perdeEquilibrio(q, por) { P.eq = Math.max(0, P.eq - q * (1 - W.hab.pouso * .14)); P.eqT = 1.1; if (P.eq <= 0 && P.st !== 'rola') tombar(por); }
+  function tombar(por) { if (P.inv > 0 && P.st === 'rola') return; const hs = Math.hypot(P.v.x, P.v.z); P.ant = P.st; P.st = 'rola'; P.sd = { T: 1.02, tombo: true }; P.stT = 0; P.h = HL; P.eq = .55; P.eqT = 1.4; P.flip = -1; P.truque = null; P.buf = P.slideBuf = P.rollBuf = 0; P.inv = Math.max(P.inv, 1.3); const k = hs > 6 ? .52 : .8; P.v.x *= k; P.v.z *= k; P.flow = P.mom = 0; emit('tombo', { por, hs }); }
+  /* um quadro no chão. baixo: agachado, embala mais e passa por baixo das coisas */
+  function descerMorro(dt, I, il, baixo) {
+    const p = P.p, v = P.v, g = ladeiraAqui(), chao = PISO[P.surf] || PISO.terra, freia = W.terr.freio ? W.terr.freio(p.x, p.z) : 0; let hs = Math.hypot(v.x, v.z), dx = hs > .3 ? v.x / hs : Math.sin(P.face), dz = hs > .3 ? v.z / hs : Math.cos(P.face);
+    const m = g.x * dx + g.z * dz, lat = -(g.x * dz - g.z * dx), inc = Math.sqrt(1 + m * m); /* m < 0 desce; lat: para que lado o chão tomba */
+    const surfa = !baixo && (hs > 14.5 || m < -.34 && hs > 9.5); P.surfa += ((surfa ? 1 : 0) - P.surfa) * Math.min(1, dt * 7);
+    /* gravidade ao longo da linha e de lado */
+    let a = -PUXA * m / inc - chao[0] * PUXA * (baixo ? .55 : 1) * Math.min(1, hs / 3) - (baixo ? .0058 : .0076) * hs * hs * (1 + freia * 1.6); v.x -= g.x / inc * PUXA * .10 * dt; v.z -= g.z / inc * PUXA * .10 * dt;
+    const ix = il > .1 ? I.x / il : dx, iz = il > .1 ? I.z / il : dz, cs = ix * dx + iz * dz, cr = ix * dz - iz * dx, alvo = Math.atan2(cr, cs), contra = il > .3 && cs < -.35; let giro = 0;
+    const RUNv = RUN * (1 + W.hab.folego) * (I.walk ? .45 : 1) * (P.stumbleT > 0 ? .5 : 1) * il;
+    if (contra) a -= 15 * Math.min(1, chao[1] / 20); else if (il < .1) a -= hs > 1 ? 3.2 : hs / dt * .2; else if (hs < RUNv && !baixo) a += Math.min(16, (RUNv - hs) / dt) * Math.max(.25, cs); /* a perna só ajuda até a velocidade de corrida; dali para cima é o morro */
+    if (P.boostT > 0) a += 9;
+    if (il > .1 && !contra) { const lim = Math.min(6.5, (chao[1] * (baixo ? .72 : 1) * (.7 + .3 * P.eq) + Math.max(0, Math.sign(alvo) * -lat * 16)) / Math.max(2.2, hs)) * dt; giro = clamp(alvo * Math.min(1, dt * 9), -lim, lim); if (hs < 1.2) giro = alvo * Math.min(1, dt * 12); const quer = Math.abs(alvo) * hs; if (quer > 9 && Math.abs(giro) >= lim * .98 && hs > 11) { a -= 2.4; P.derrapa = Math.min(1, P.derrapa + dt * 5); if (hs > 17 && Math.abs(alvo) > .5) P.eq = Math.max(.12, P.eq - dt * .16); } }
+    P.derrapa = Math.max(0, P.derrapa - dt * 2.2); hs = Math.max(0, hs + a * dt); const c = Math.cos(giro), s = Math.sin(giro), nx = dx * c + dz * s, nz = dz * c - dx * s; const vx = v.x - dx * Math.hypot(v.x, v.z), vz = v.z - dz * Math.hypot(v.x, v.z); v.x = nx * hs + vx; v.z = nz * hs + vz;
+    P.incl += (clamp(giro / dt * hs / 21, -1.25, 1.25) - P.incl) * Math.min(1, dt * 8); P.rampa += (m - P.rampa) * Math.min(1, dt * 9);
+    if (il < .1 && hs < .25) { v.x = v.z = 0; }
+    /* piso ruim balança o corpo; o equilíbrio volta sozinho */
+    const treme = hs > 12 ? ({ cascalho: .02, seixos: .05, lama: .10, musgo: .05, agua: .07 }[P.surf] || 0) * (hs - 12) * .35 : 0; P.eqT = Math.max(0, P.eqT - dt); P.eq = clamp(P.eq + (P.eqT > 0 ? 0 : .30 + (baixo ? .10 : 0)) * dt - treme * dt, 0, 1); if (P.eq <= 0) { tombar('piso'); return true; }
+    return false;
+  }
+  /* anda sobre o relevo e decide se o corpo continua no chão */
+  function seguirMorro(dt) {
+    const p = P.p, v = P.v, hv = Math.hypot(v.x, v.z), y0 = p.y, g0 = P.g, b0 = P.gbox; P.vy0 = v.y; P.pre = hv; P.g = false; P.gbox = null; hit = hits.x = hits.z = null; const n = Math.max(1, Math.ceil(hv * dt / .15)), h = dt / n;
+    for (let i = 0; i < n; i++) { P.g = g0; moveAxis('x', v.x * h); moveAxis('z', v.z * h); } P.g = false; const depois = Math.hypot(v.x, v.z);
+    if (hit && hv > 7 && depois < hv - 4.5) { const perda = hv - depois; if (hit.b.maxy - p.y < .62 && !any(p.x + hit.s * (hit.ax === 'x' ? .5 : 0), hit.b.maxy + .02, p.z + hit.s * (hit.ax === 'z' ? .5 : 0), P.h)) { p.y = hit.b.maxy + .01; v[hit.ax] = hit.s * Math.sqrt(Math.max(0, hv * hv - v[outro(hit.ax)] ** 2)) * .86; perdeEquilibrio(.3, 'tropeco'); emit('raspou', { baixo: true }); } else { emit('bateu', { perda, b: hit.b }); perdeEquilibrio(perda > 9 ? 1 : .2 + perda * .055, 'batida'); if (P.st === 'rola') { v.y = 2.5; } } }
+    else if (hit && hv > 11 && hv - depois > 1.2 && P.raspaT <= 0) { P.raspaT = .5; perdeEquilibrio(.14, 'raspao'); emit('raspou', {}); }
+    /* arco de quem não segue o chão, comparado com o chão 0,2 s à frente: só a crista de verdade joga o corpo no ar, a lombada pequena a perna absorve */
+    const ch = apoio(p.x, p.y + .6, p.z, .12), vy = P.vS, T = .2, x1 = p.x + v.x * T, z1 = p.z + v.z * T, f1 = floorY(x1, Math.max(p.y, p.y + vy * T) + 1.2, z1), arco = p.y + vy * T - .5 * G * T * T, solta = depois > 6.5 && f1 < arco - .34 - (P.st === 'desliza' ? .10 : 0) && floorY(p.x + v.x * .05, p.y + 1, p.z + v.z * .05) < p.y + vy * .05 - .045;
+    if (ch > -900 && p.y - ch < (solta ? .02 : .30 + depois * dt * 1.4) && !solta) { p.y = ch; v.y = 0; P.g = true; P.gbox = TERRA; P.vS += ((ch - y0) / dt - P.vS) * Math.min(1, dt * 26); const t = W.terr.h(p.x, p.z); if (ch > t + .01) for (const b of near) if (!b.off && p.x + .15 > b.minx && p.x - .15 < b.maxx && p.z + .15 > b.minz && p.z - .15 < b.maxz && Math.abs(topo(b, p.x, p.z) - ch) < .02) P.gbox = b; P.coyote = .13; P.wrB = null; return false; }
+    v.y = Math.max(-14, vy + .4); p.y += .03; P.coyote = .17; P.tk = { ...p }; P.tkb = b0; P.tkv = depois; P.cut = true; P.semPulo = true; P.crista = vy > -6; p.y += v.y * dt; P.airT = .001; P.usou = P.usouD = false; P.lado0 = P.face; go('ar'); return true;
+  }
+  /* o salto soma o embalo: quanto mais rápido, mais alto e mais longe */
+  function saltarMorro(baixo) { const hs = Math.hypot(P.v.x, P.v.z); ladeiraAqui(); const sobe = GR.x * P.v.x + GR.z * P.v.z; decolar((J0 - .3 + Math.min(3.2, hs * .13)) * (1 + W.eq.salto) + clamp(sobe, -7, 9) * (sobe > 0 ? 1 : .55), hs > 14 ? 'embalo' : baixo ? 'deslize' : 'corrida'); P.v.y = Math.max(P.v.y, 3.2); P.crista = false; P.eq = Math.max(.1, P.eq - .02); }
+  /* pouso: conta só a pancada contra o chão, não a queda. Cair numa ladeira que acompanha o voo quase não bate, e a queda vira velocidade */
+  function pousarMorro(I, il) {
+    const v = P.v, p = P.p, vy = P.vy0; ladeiraAqui(); const l = Math.sqrt(1 + GR.x * GR.x + GR.z * GR.z), nx = -GR.x / l, ny = 1 / l, nz = -GR.z / l, vn = v.x * nx + vy * ny + v.z * nz, imp = Math.max(0, -vn), ar = P.airT, alt = P.tk.y - p.y, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), flip = P.flip, truq = P.truque;
+    if (vn < 0) { const k = b0_() ? .55 : .8; v.x -= vn * nx * k; v.z -= vn * nz * k; } v.y = 0; P.vS = GR.x * v.x + GR.z * v.z; P.flip = -1; P.truque = null; P.solto = false; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = false; const absorve = P.rollBuf > 0 || P.slideBuf > 0; P.rollBuf = P.slideBuf = 0; const hs = Math.hypot(v.x, v.z), lim = 24.5 + (absorve ? 8 : 0) + W.hab.pouso * 2 + (W.terr.folga || 0);
+    emit('pouso', { fv: -imp, surf: P.surf, y: p.y }); let q = 'boa';
+    if (flip >= 0 && flip < .80 || truq && truq.t > .12) { q = 'ruim'; perdeEquilibrio(1, 'manobra'); }
+    else if (imp > lim && !(W.esc > 0 && escudar('queda'))) { q = 'ruim'; perdeEquilibrio(1, 'pancada'); }
+    else if (imp > 15 && !absorve) { q = 'dura'; P.landed = 1; perdeEquilibrio(.14 + (imp - 15) * .06, 'pancada'); v.x *= .93; v.z *= .93; if (P.st !== 'rola') P.stumbleT = Math.max(P.stumbleT, .22); }
+    else { P.landed = clamp((imp - 3) / 13, 0, 1); if (ar > .5 && (imp < 9 || absorve)) { q = 'perfeita'; P.eq = Math.min(1, P.eq + .22); P.flow = Math.min(1, P.flow + .12); const k = Math.min(1.8, .5 + ar * .5) * clamp((29 - hs) / 6, 0, 1); v.x += v.x / (hs || 1) * k; v.z += v.z / (hs || 1) * k; } }
+    if (flip >= .80) emit('mortal', {}); emit('aterrissa', { q, ar, alt, d, imp }); if (P.st !== 'rola' && !(I.slideHold && hs > 6 && go('desliza', { T: .3 }))) go('chao', { T: .3 });
+  }
+  /* parou com o corpo contra um tronco ou uma viga: passa por cima ou por baixo sem precisar de botão */
+  function travou(dt, I, il) {
+    const p = P.p, v = P.v; if (!hit || il < .3 || Math.hypot(v.x, v.z) > 2.5) { P.travT = 0; return false; } P.travT += dt; if (P.travT < .13) return false; P.travT = 0; const b = hit.b, x = I.x / il, z = I.z / il;
+    if (b.miny > p.y + HL * .8) { v.x = x * 6.2; v.z = z * 6.2; if (go('desliza', { T: .3 })) emit('desliza'); return false; }
+    if (b.maxy - p.y < 1.5) { v.x = x * 4; v.z = z * 4; v.y = Math.sqrt(2 * G * (b.maxy - p.y + .4)); P.g = false; P.gbox = null; P.cut = true; P.tk = { ...p }; P.tkv = 3; P.coyote = 0; go('ar'); P.airT = .1; emit('pulo', { tipo: 'corrida' }); return true; }
+    return false;
+  }
+  const b0_ = () => P.gbox && P.gbox !== TERRA && !P.gbox.sl;
+  const MORRO = {
+    chao(dt, I, il) {
+      P.raspaT -= dt; if (P.buf > 0 && (P.g || P.coyote > 0)) { saltarMorro(false); integrar(dt); return; } if (I.flip && P.g && P.hs > 5 && P.stumbleT <= 0) { /* MORTAL no chão: salta e já gira */ saltarMorro(false); P.v.y = Math.max(P.v.y, 9.4); integrar(dt); P.airT = .07; MORRO.ar(dt, I, il); return; }
+      if (I.slide || I.slideHold && P.hs > 6 && P.stT > .1) { if (P.hs > 2.5 && go('desliza', { T: .3 })) { P.slideBuf = 0; emit('desliza'); return MORRO.desliza(dt, I, il); } }
+      if (descerMorro(dt, I, il, false)) return; P.hs = Math.hypot(P.v.x, P.v.z); const o = P.hs > 2.2 && P.hs < 11.5 && il > .3 ? look(P.v.x / P.hs, P.v.z / P.hs, .32 + P.hs * .075) : null; if (o && o.rel > .5 && o.rel < 1.25 && I[o.ax] / il * o.s > .5 && P.stumbleT <= 0 && o.d < .12 + P.hs * .06 && tryVault(o, P.hs, false, false)) return;
+      if (seguirMorro(dt)) return; if (P.st === 'chao' && travou(dt, I, il)) return; encarar(dt, 12); passo(dt, Math.min(P.hs, 11 + P.hs * .12)); if (P.st === 'chao') contatoChao();
+    },
+    desliza(dt, I, il) {
+      P.raspaT -= dt; const teto = any(P.p.x, P.p.y + .05, P.p.z, HS); if (teto && !P.sd.teto) { P.sd.teto = true; emit('porbaixo'); }
+      if (P.buf > 0 && !teto && (P.g || P.coyote > 0)) { P.h = HS; saltarMorro(true); integrar(dt); return; }
+      if (descerMorro(dt, I, il, true)) return; if (teto && Math.hypot(P.v.x, P.v.z) < 6) { const h = Math.hypot(P.v.x, P.v.z), dx = h > .2 ? P.v.x / h : Math.sin(P.face), dz = h > .2 ? P.v.z / h : Math.cos(P.face); P.v.x = dx * 6; P.v.z = dz * 6; }
+      if (seguirMorro(dt)) { P.h = HS; return; } encarar(dt, 12); if (P.st !== 'desliza') return; contatoChao(); if (!teto && (!I.slideHold && P.stT > .32 || P.hs < 2.2)) go('chao');
+    },
+    ar(dt, I, il) {
+      const v = P.v, hs = Math.hypot(v.x, v.z); if (P.buf > 0 && P.coyote > 0) { P.buf = 0; saltarMorro(false); }
+      else if (P.buf > 0 && W.hab.duplo && !P.usouD && P.airT > .2 && P.flip < 0) { P.usouD = true; P.buf = 0; v.y = Math.max(v.y, 0) * .4 + 7.6; emit('duplo'); }
+      if (il > .1) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cr = I.x / il * dz - I.z / il * dx, cs = I.x / il * dx + I.z / il * dz, a = clamp(Math.atan2(cr, cs), -1, 1) * 1.15 * dt, c = Math.cos(a), s = Math.sin(a), nx = dx * c + dz * s, nz = dz * c - dx * s, f = cs < -.4 ? -7 * dt : hs < 9 ? 5 * dt : 0; v.x = nx * Math.max(0, hs + f); v.z = nz * Math.max(0, hs + f); P.incl += (clamp(cr, -1, 1) * .55 - P.incl) * Math.min(1, dt * 5); } else P.incl *= 1 - Math.min(1, dt * 4);
+      /* manobras: MORTAL gira (para trás com o comando para trás, parafuso para o lado); segurar DESLIZAR estica o corpo no voo */
+      if (I.flip && P.flip < 0 && P.airT > .06 && !P.truque) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cs = il > .3 ? I.x / il * dx + I.z / il * dz : 1, cr = il > .3 ? I.x / il * dz - I.z / il * dx : 0; P.gira = cs < -.45 ? 'costas' : Math.abs(cr) > .72 ? cr > 0 ? 'esq' : 'dir' : 'frente'; P.flip = 0; P.giros = 0; if (P.airT < .35) v.y = Math.max(v.y + 1.8, 3.4); emit('giro'); } /* o corpo que se fecha no começo do voo ganha um pouco de altura */
+      if (P.flip >= 0) { P.flip += dt / .56; if (P.flip >= 1) { P.flip = -1; emit('mortal', { gira: P.gira }); } }
+      else if (!I.slideHold) { P.solto = true; if (P.truque) { P.truque.t -= dt * 2.6; if (P.truque.t <= 0) { const t = P.truque.tot; P.truque = null; if (t > .3) emit('voo', { t }); } } } else if (P.solto && P.airT > .16) { if (!P.truque) { P.truque = { t: 0, tot: 0 }; emit('estica'); } P.truque.t = Math.min(.3, P.truque.t + dt * 1.6); P.truque.tot += dt; }
+      P.surfa *= 1 - Math.min(1, dt * 3); { const k = 1 - .0030 * hs * dt; v.x *= k; v.z *= k; } grav(dt); integrar(dt); encarar(dt, 6); if (hit && P.pre > 9 && Math.hypot(v.x, v.z) < P.pre - 6 && !P.g) { emit('bateu', { perda: P.pre, b: hit.b }); perdeEquilibrio(.5, 'batida'); if (P.st === 'rola') return; }
+      if (P.g) { if (P.airT < .09 && P.flip < 0) { v.y = 0; P.semPulo = false; go('chao', { T: .3 }); return; } pousarMorro(I, il); return; } if (pegar(il)) return; if (P.st === 'ar' && v.y < -16) go('queda'); else if (P.st === 'queda' && v.y > -12) go('ar');
+    },
+    rola(dt, I, il) {
+      const v = P.v; P.raspaT -= dt; ladeiraAqui(); const hs = Math.hypot(v.x, v.z), dx = v.x / (hs || 1), dz = v.z / (hs || 1), m = GR.x * dx + GR.z * dz, a = -PUXA * .5 * m - 5.5 - .012 * hs * hs, n = Math.max(3, hs + a * dt); v.x = dx * n; v.z = dz * n; if (il > .1) { v.x += I.x * 5 * dt; v.z += I.z * 5 * dt; }
+      if (!P.g) { grav(dt); integrar(dt); if (P.g) { v.y = 0; P.vS = 0; } } else { P.vS = GR.x * v.x + GR.z * v.z; const sd = P.sd, T0 = P.stT; seguirMorro(dt); P.st = 'rola'; P.h = HL; P.sd = sd; P.stT = T0; } P.hs = Math.hypot(v.x, v.z); encarar(dt, 14); P.surfa = 0; P.incl *= .95; if (P.sd.tombo && P.stT > P.sd.T || !P.sd.tombo && P.stT > P.sd.T) { P.st = P.g ? 'chao' : 'ar'; P.sd = null; P.stT = 0; P.h = HS; if (P.sd === null && P.g) P.stumbleT = .25; emit('levantou'); }
+    },
+  }; MORRO.queda = MORRO.ar;
   /* ---------- máquina de estados: só estas passagens são possíveis ---------- */
   const TR = {
     chao: ['mergulha', 'ar', 'queda', 'desliza', 'rola', 'vault', 'sobe', 'parede', 'lance', 'agarra', 'luta', 'defesa'], desliza: ['chao', 'ar', 'queda', 'luta', 'mergulha'], mergulha: ['rola', 'chao', 'ar', 'queda'], rola: ['chao', 'ar', 'queda', 'luta', 'lance'], vault: ['chao', 'ar'],
@@ -103,7 +193,7 @@ window.Fisica = function () {
   function reset(p, yaw) {
     Object.assign(P, { p: { ...p }, v: { x: 0, y: 0, z: 0 }, st: 'ar', ant: 'chao', sd: null, stT: 0, h: HS, g: false, gbox: null, coyote: 0, buf: 0, slideBuf: 0, rollBuf: 0, cut: true, airT: 0, tk: { ...p }, tkb: null, tkv: 0,
       boostT: 0, stumbleT: 0, balT: 0, balS: 1, skid: 0, prep: 0, prepT: -1, mom: 0, flow: 0, flip: -1, landed: 0, atqBuf: 0, forBuf: 0, seq: 0, seqT: 0, wallT: 0, wallN: { x: 0, z: 0 }, wallO: 0, kickCD: 0, grabCD: 0, wrCD: 0, wrB: null, ticT: 0, usou: false, kong: 0, fino: 0, lean: 0,
-      comb: 1, combT: 0, jato: false, ajuda: false, fisgaCD: 0, corteT: 0, corteS: 1, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, inv: 0, morto: false, cordaCD: 0, vento: 0, tox: 0, preso: 0, runT: 0, runN: 0, runK: '', runD: null, runF: false, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
+      comb: 1, combT: 0, jato: false, ajuda: false, fisgaCD: 0, corteT: 0, corteS: 1, eq: 1, eqT: 0, surfa: 0, incl: 0, rampa: 0, derrapa: 0, raspaT: 0, vS: 0, surf: 'conc', truque: null, solto: false, travT: 0, gira: 'frente', crista: false, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, inv: 0, morto: false, cordaCD: 0, vento: 0, tox: 0, preso: 0, runT: 0, runN: 0, runK: '', runD: null, runF: false, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
   }
   const tempo = t => { W.t = t; setMovers(t); }; // leva as plataformas a um instante (replay)
   const snap = () => ({ ...P, pl: { ...P.pl }, p: { ...P.p }, v: { ...P.v }, wallN: { ...P.wallN }, sd: P.sd && { ...P.sd }, _t: W.t });
@@ -603,7 +693,7 @@ window.Fisica = function () {
 
   /* ---------- armadilhas: cada uma é uma caixa que liga e desliga com o relógio ---------- */
   function atingir(a) {
-    if (P.inv > 0 || escudar(a.tipo)) return; if (W.fluxo) { P.inv = .9; P.stumbleT = Math.max(P.stumbleT, .3); emit('dano', { tipo: a.tipo, vx: a.vx }); return; } /* na fuga a armadilha tira vida, não para a corrida */ P.inv = 1.4; const salvo = W.letal && W.coletes < W.hab.colete; if (salvo) { W.coletes++; emit('colete', { tipo: a.tipo, resta: W.hab.colete - W.coletes }); } else emit('dano', { tipo: a.tipo, vx: a.vx }); if (W.letal && !salvo) { P.morto = true; return; }
+    if (P.inv > 0 || escudar(a.tipo)) return; if (W.terr) { emit('dano', { tipo: a.tipo, vx: a.vx }); if (a.leve) perdeEquilibrio(a.leve, a.tipo); else { if (a.vx) P.v.x += Math.sign(a.vx) * 4; tombar(a.tipo); } P.inv = Math.max(P.inv, .8); return; } if (W.fluxo) { P.inv = .9; P.stumbleT = Math.max(P.stumbleT, .3); emit('dano', { tipo: a.tipo, vx: a.vx }); return; } /* na fuga a armadilha tira vida, não para a corrida */ P.inv = 1.4; const salvo = W.letal && W.coletes < W.hab.colete; if (salvo) { W.coletes++; emit('colete', { tipo: a.tipo, resta: W.hab.colete - W.coletes }); } else emit('dano', { tipo: a.tipo, vx: a.vx }); if (W.letal && !salvo) { P.morto = true; return; }
     const v = P.v, h = Math.hypot(v.x, v.z), dx = h > .5 ? v.x / h : Math.sin(P.face), dz = h > .5 ? v.z / h : Math.cos(P.face); P.flow = P.mom = 0; P.stumbleT = .55;
     if (any(P.p.x, P.p.y + .05, P.p.z, HS)) { v.x *= -.4; v.z *= -.4; return; }
     if (a.vx) { v.x = Math.sign(a.vx) * 6.5; v.z = -dz * 2.5; } else { v.x = -dx * 5; v.z = -dz * 5; } v.y = 5.4;
@@ -628,13 +718,13 @@ window.Fisica = function () {
     if (W.esc < W.eq.cargas && (W.escT -= dt) <= 0) { W.esc++; W.escT = W.esc < W.eq.cargas ? W.eq.escV : 0; emit('escudoCheio'); } if (P.comb < 1 && P.combT <= 0 && (P.g || P.st === 'agarra' || P.st === 'coluna' || P.st === 'escala')) P.comb = Math.min(1, P.comb + dt / W.eq.jatoV); if (I.gancho && W.eq.gancho) fisgar(I);
     if (I.jump) P.buf = W.av ? .26 : .16; if (W.av) { if (I.atq) P.atqBuf = .32; if (I.forte) P.forBuf = .32; if (P.seqT <= 0 && P.st !== 'luta') P.seq = 0; } else if (W.fluxo && I.atq) P.atqBuf = .26; if (I.slide) { P.slideBuf = .16; if (!P.g) { P.rollBuf = .34; if (W.trilho) P.v.y = Math.min(P.v.y, -17); } } // no metrô, deslizar no ar desce na hora
     P.corteT -= dt; if (W.ferido !== undefined && p.z < W.ferido) P.ferido = true; P.flow = Math.max(0, P.flow - (P.g ? .06 : 0) * dt); P.stT += dt;
-    const il = Math.hypot(I.x, I.z); if (il > 1) { I.x /= il; I.z /= il; } S[P.st](dt, I, Math.min(1, il)); if (W.traps.length) armadilhas(dt);
+    const il = Math.hypot(I.x, I.z); if (il > 1) { I.x /= il; I.z /= il; } (W.terr && MORRO[P.st] || S[P.st])(dt, I, Math.min(1, il)); if (W.traps.length) armadilhas(dt);
   }
   /* onde o salto atual vai terminar */
   function prever() {
     if (P.st !== 'ar' && P.st !== 'queda') return null; let { x, y, z } = P.p, vy = P.v.y; const dt = 1 / 30;
-    for (let i = 0; i < 60; i++) { vy -= (vy < 0 ? G * 1.15 : G) * dt; const ny = y + vy * dt; x += P.v.x * dt; z += P.v.z * dt; if (vy < 0) for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .1 && t >= ny) return { x, y: t, z }; } y = ny; }
+    for (let i = 0; i < 60; i++) { vy -= (vy < 0 ? G * 1.15 : G) * dt; const ny = y + vy * dt; x += P.v.x * dt; z += P.v.z * dt; if (vy < 0) for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .1 && t >= ny) return { x, y: t, z }; } if (W.terr && vy < 0) { const t = W.terr.h(x, z); if (ny <= t) return { x, y: t, z }; } y = ny; }
     return null;
   }
-  return { tempo, modo, levar, achar, argola, escudar, vento, contra: a => { P.face = Math.atan2(a.x - P.p.x, a.z - P.p.z); P.inv = Math.max(P.inv, .55); P.seq = 0; return golpear('contra', null, 0); }, colide(x, y, z, h) { for (const b of perto(z, x)) if (overlap(x, y, z, h, b)) return b; return null; }, GOLPE, get G() { return G; }, W, P, R, RUN, HS, build, reset, step, snap, restore, setMovers, floor: floorY, look, prever, perto, topo, path: t => [curva(PY, t), curva(PZ, t)] };
+  return { tombar, perdeEquilibrio, TERRA, tempo, modo, levar, achar, argola, escudar, vento, contra: a => { P.face = Math.atan2(a.x - P.p.x, a.z - P.p.z); P.inv = Math.max(P.inv, .55); P.seq = 0; return golpear('contra', null, 0); }, colide(x, y, z, h) { for (const b of perto(z, x)) if (overlap(x, y, z, h, b)) return b; return null; }, GOLPE, get G() { return G; }, W, P, R, RUN, HS, build, reset, step, snap, restore, setMovers, floor: floorY, look, prever, perto, topo, path: t => [curva(PY, t), curva(PZ, t)] };
 };

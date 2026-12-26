@@ -56,3 +56,9 @@ Versao 15, texturas (tx_*.webp): asfalto feito a partir de asphalt_02, Poly Have
 imagens brick_diffuse e hardwood2 dos exemplos do three.js, licenca MIT; concreto, reboco, cobertura, chapa, ferrugem, calcada
 e ruido gerados para este jogo. Roupas e rostos dos corredores: imagens originais da Microsoft Rocketbox Avatar Library (MIT),
 em resolucao maior, com brilho e relevo recalculados. O esgoto, a agua, o gas e o fogo da fase 16 foram feitos para este jogo.
+
+Versao 17, Serra Abaixo (mt_*.webp e mt_modelos.json): chao, vegetacao e pedras feitos a partir de modelos e fotos da
+Poly Haven, CC0 (rock_face_03, rocky_trail, forest_ground_04, rocky_terrain_02, forest_leaves_03, brown_mud_03,
+ganges_river_pebbles, aerial_rocks_02, pine_bark, boulder_01, namaqualand_boulder_05, mountainside, fir_sapling_medium,
+tree_small_02, island_tree_02, searsia_lucida, shrub_04 e grass_medium_01), reduzidos e reorganizados para este jogo.
+O relevo, a agua, as nuvens, a poeira, a ponte, as casas e tudo o que se move na fase 17 foram feitos para este jogo.
