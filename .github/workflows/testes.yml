@@ -1,0 +1,40 @@
+# Testes do jogo, todos ao mesmo tempo, cada um na sua máquina. Não publica nada: o site sai do main.
+# Mudança pequena: escreva [so: inicio,equipar] na mensagem do commit e só esses rodam. [sem testes] não roda nenhum.
+name: Testes
+on:
+  push:
+    branches-ignore: [main, '*-site']
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plano:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.p.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: node projeto/testes/plano.js >> "$GITHUB_OUTPUT"
+  teste:
+    needs: plano
+    if: needs.plano.outputs.lista != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJSON(needs.plano.outputs.lista) }}
+    name: ${{ matrix.t.n }}
+    defaults:
+      run:
+        working-directory: projeto/testes
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-audit --no-fund --silent
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.t.c }}
