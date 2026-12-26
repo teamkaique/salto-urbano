@@ -11,7 +11,7 @@ module.exports = async () => {
     w.on('message', (d, bin) => {
       if (!bin) { const [jr, ref, topic, ev] = JSON.parse(d); if (ev === 'phx_join') w.salas.add(topic); if (ev === 'phx_leave') w.salas.delete(topic); if (['phx_join', 'phx_leave', 'heartbeat'].includes(ev)) w.send(JSON.stringify([jr, ref, topic, 'phx_reply', { status: 'ok', response: ev === 'phx_join' ? { postgres_changes: [] } : {} }])); else s.estranho = ev; return; }
       const [kind, lj, lr, lt, le, lm, cod] = d; if (kind !== 3) { s.estranho = 'quadro ' + kind; return; } let o = 7 + lj + lr; const topic = d.subarray(o, o += lt), ev = d.subarray(o, o += le); o += lm; const corpo = d.subarray(o);
-      s.env.push({ t: Date.now(), de: w.nome, n: corpo.length }); s.bytes += corpo.length; const q = Buffer.concat([Buffer.from([4, lt, le, 0, cod]), topic, ev, corpo]), tp = topic.toString();
+      s.env.push({ t: Date.now(), de: w.nome, n: corpo.length, /* tamanho das fotos do corpo, e se vazou algo que é só da tela */ d: (/"d":"([^"]*)"/.exec(corpo) || [0, ''])[1].length, ganho: corpo.includes('ganho') }); s.bytes += corpo.length; const q = Buffer.concat([Buffer.from([4, lt, le, 0, cod]), topic, ev, corpo]), tp = topic.toString();
       for (const c of s.clientes) if (c !== w && c.salas.has(tp)) { if (Math.random() < s.perda) { s.perdidas++; continue; } const vai = () => { if (c.readyState === 1) { s.rec++; c.send(q); } }; const t = s.atraso + (Math.random() * 2 - 1) * s.varia; if (t > 0) setTimeout(vai, t); else vai(); }
     });
   }
