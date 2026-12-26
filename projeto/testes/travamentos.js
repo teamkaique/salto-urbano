@@ -1,0 +1,12 @@
+/* Jogador comum, que mira mal e segura para a frente: acusa onde o corpo para por quase 1 s. D=0|1|2 node travamentos.js [fases] */
+const {F,T}=require('./rotas.js');const H=1/120;const fases=(process.argv[2]||'0,1,2,3,4,5,6,7,8').split(',').map(Number),D=+(process.env.D??1);
+let sr=5;const R=()=>{sr=(sr*1103515245+12345)&0x7fffffff;return sr/0x7fffffff;};
+for(const f of fases){const L=F.montar(F.LEVELS[f],new T.Group(),D),Y=window.Fisica(),{W,P}=Y;Y.build(L.boxes,L.movers,{...L,traps:[]});W.t=0;const cl=new Map();let n=0;
+ for(const r of L.roofs)for(let q=0;q<60;q++){const x0=r.x+(R()-.5)*(r.w-1),z0=r.z0+(R()*1.2-.2)*2-R()*r.len*.8;const dentro=z0<=r.z0-.4;const y0=dentro?r.y+.05:r.y+R()*2-1.6;Y.reset({x:x0,y:y0,z:z0},0);if(P.p&&L.boxes.some(b=>x0+.34>b.minx&&x0-.34<b.maxx&&y0+1.75>b.miny&&y0<Y.topo(b,x0,z0)&&z0+.34>b.minz&&z0-.34<b.maxz))continue;n++;
+  if(!dentro)P.v.z=-8;const a=(R()-.5)*1.2,pj=q%3===0?0:q%3===1?.01:.03;let par=0,ag=0,ux=P.p.x,uz=P.p.z,uy=P.p.y,tt=0;
+  for(let i=0;i<120*5;i++){const j=R()<pj;Y.step(H,{x:Math.sin(a)*1,z:-Math.cos(a),jump:j,hold:true,slide:false,slideHold:false,flip:false,walk:false});if(P.p.y<r.y-12)break;
+   if(i%12===11){const d=Math.hypot(P.p.x-ux,P.p.z-uz)+Math.abs(P.p.y-uy);ux=P.p.x;uz=P.p.z;uy=P.p.y;if(d<.06)par++;else par=0;if(par>=9){ // que caixa está na frente
+     let fr=null;for(const b of L.boxes)if(P.p.x+.4>b.minx&&P.p.x-.4<b.maxx&&P.p.z-.5<b.maxz&&P.p.z+.5>b.minz&&b.maxy>P.p.y+.05&&b.miny<P.p.y+1.75&&(!fr||b.maxz>fr.maxz))fr=b;
+     const k=P.st+(q%3?' pulando':' so frente')+' | '+(fr?`alt ${(fr.maxy-P.p.y).toFixed(2)} vao ${(fr.miny-P.p.y).toFixed(2)} grab ${fr.grab} prof ${(fr.maxz-fr.minz).toFixed(1)} larg ${(fr.maxx-fr.minx).toFixed(1)} z ${fr.maxz.toFixed(0)}${fr.sl?' rampa':''}`:'nada z '+P.p.z.toFixed(0));if(P.st==='agarra')console.log(JSON.stringify({f,p:P.p,v:P.sd.ax+P.sd.s,edge:P.sd.edge,busca:P.sd.busca,want:P.sd.want,t:P.sd.t,b:[P.sd.b.minx,P.sd.b.maxx,P.sd.b.miny,P.sd.b.maxy,P.sd.b.minz,P.sd.b.maxz],top:P.sd.top,a,oc:L.boxes.filter(b=>P.sd.top.x+.33>b.minx&&P.sd.top.x-.33<b.maxx&&P.sd.edge+1.7>b.miny&&P.sd.edge+.02<b.maxy&&P.sd.top.z+.33>b.minz&&P.sd.top.z-.33<b.maxz).map(b=>[b.minx,b.maxx,b.miny,b.maxy,b.minz,b.maxz,b.type])}));cl.set(k,(cl.get(k)||0)+1);break;}}}
+ }
+ console.log('== fase',f+1,'n',n);for(const [k,c] of [...cl].sort((a,b)=>b[1]-a[1]).slice(0,+(process.env.K||14)))console.log(c,k);}
