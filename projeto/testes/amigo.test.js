@@ -2,7 +2,7 @@
    uso: node amigo.test.js [boa|ruim|falhas|fases|novas|sala|turma|gasto|passagem|unico|real] [index-unico.html]   sem nada: boa, ruim, falhas, fases, novas, sala, turma, gasto e passagem
    real usa o Supabase de verdade, gasta mensagens do plano e grava duas linhas na tabela */
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), falso = require('./servidor-falso.js');
-const J = path.join(__dirname, '..'), QUAIS = (process.argv[2] || 'boa,ruim,falhas,fases,novas,sala,turma,gasto,passagem').split(','), UNICO = process.argv[3], T = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const J = process.env.JOGO || path.join(__dirname, '..'), QUAIS = (process.argv[2] || 'boa,ruim,falhas,fases,novas,sala,turma,gasto,passagem').split(','), UNICO = process.argv[3], T = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok   ' : 'FALHA') + ' ' + t + (d !== '' ? ' — ' + d : '')); }, dorme = ms => new Promise(r => setTimeout(r, ms));
 const G = f => JSON.parse(fs.readFileSync(path.join(__dirname, `g${f}.json`)));
 (async () => {

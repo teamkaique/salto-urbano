@@ -684,4 +684,4 @@ function boot(data) {
   const entra = () => { $('loading').remove(); AMIGO.convite(); if (!window.__parado) requestAnimationFrame(frame); }; save.pessoa ||= '10'; Promise.all([hero.pronto, aplicarVisual().catch(() => aplicarVisual())]).then(entra, e => { console.error(e); entra(); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-}).catch(e => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'O jogo não abriu. Recarregue a página.'; });
+}).catch(e => { console.error(e); const l = document.getElementById('loading'); if (l && !l.querySelector('button')) l.textContent = 'O jogo não abriu. Recarregue a página.'; });

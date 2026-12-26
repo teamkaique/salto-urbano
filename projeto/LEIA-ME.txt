@@ -58,6 +58,12 @@ A chamada so chega com o jogo aberto no menu. Jogo fechado nao recebe aviso.
 Gasto: na corrida, quem nao aparece na tela manda so a posicao, com menos mensagens. Parado no menu nao manda nenhuma.
 Os dois aparelhos precisam da mesma versao. Se nao tiverem, o jogo avisa para recarregar a pagina.
 
+SITE EM VARIOS ARQUIVOS
+      node testes/arquivos-site.js . PASTA_DE_SAIDA
+Gera um index.html pequeno e a pasta jogo/. Os dois vao para a raiz do site; sw.js, manifest.webmanifest e icones da raiz ficam como estao.
+Cada endereco leva a marca do conteudo: numa atualizacao o aparelho baixa so o que mudou. Nao edite nada dentro de jogo/ a mao, gere de novo.
+Para voltar ao formato antigo, suba o index.html de um arquivo so (node testes/arquivo-unico.js . index-unico.html).
+
 TESTES (precisa de Node.js)
       cd testes
       npm install
