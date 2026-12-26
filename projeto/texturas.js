@@ -1,0 +1,40 @@
+/* Texturas: carrega as imagens dos materiais antes de a cidade nascer e prepara tudo na placa de vídeo.
+   Cada material tem cor e relevo em cinza. Do relevo saem, uma vez só, a direção da luz (rg), a aspereza (b) e a sombra dos vãos (a). */
+window.Fotos = (() => {
+  const LISTA = ['asfalto', 'tijolo', 'madeira', 'concreto', 'concretov', 'reboco', 'cobertura', 'chapa', 'ferrugem', 'calcada'], url = n => window.arquivo ? window.arquivo(n) : n, im = {};
+  const abre = n => new Promise(ok => { const i = new Image(); i.onload = () => { im[n] = i; ok(); }; i.onerror = () => { console.warn('textura não abriu: ' + n); ok(); }; i.src = url(n); });
+  return { LISTA, im, pronto: Promise.race([Promise.all([...LISTA.flatMap(n => [`tx_${n}.webp`, `tx_${n}_h.webp`]), 'tx_ruido.png', 'tx_trama.png'].map(abre)), new Promise(ok => setTimeout(ok, 20000))]) };
+})();
+window.Texturas = function (T, renderer, low) {
+  const im = Fotos.im, S = low ? 512 : 1024, an = Math.min(renderer.capabilities.getMaxAnisotropy(), low ? 2 : 8), refazer = [];
+  const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
+  const vert = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', passe = (fs, un) => new T.ShaderMaterial({ uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vert, fragmentShader: 'varying vec2 u;' + fs }), v = value => ({ value });
+  function desenha(m, rt) { const a = renderer.getRenderTarget(), x = renderer.xr.enabled, s = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; quad.material = m; renderer.setRenderTarget(rt); renderer.render(qs, oc); renderer.setRenderTarget(a); renderer.shadowMap.autoUpdate = s; }
+  const alvo = (n, srgb, af = an) => { const r = new T.WebGLRenderTarget(n, n, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false, anisotropy: af }); r.texture.anisotropy = af; if (srgb) r.texture.encoding = T.sRGBEncoding; return r; };
+  const reduz = (i, n) => { if (!i || i.width === n && i.height === n) return i; const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(i, 0, 0, n, n); return c; };
+  const imagem = (i, o = {}) => { const t = new T.Texture(i || (() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 4, 4); return c; })()); t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true; return Object.assign(t, o); };
+  const ruido = imagem(im['tx_ruido.png']), trama = imagem(im['tx_trama.png'], { anisotropy: an });
+
+  /* ---------- do relevo para luz, aspereza e sombra ---------- */
+  const relevo = passe(`uniform sampler2D h,c;uniform float px,f,r0,rh,rc,ao;float H(vec2 q){return texture2D(h,q).r;}
+    void main(){float a=H(u),x=(H(u+vec2(px,0.))-H(u-vec2(px,0.)))*f,y=(H(u+vec2(0.,px))-H(u-vec2(0.,px)))*f;vec3 n=normalize(vec3(-x,-y,1.));
+      float m=0.;for(int i=0;i<12;i++){float t=float(i)*2.399963,r=px*(1.5+float(i)*1.7);m+=max(0.,H(u+vec2(cos(t),sin(t))*r)-a);}
+      gl_FragColor=vec4(n.xy*.5+.5,clamp(r0+rh*(a-.5)+rc*(dot(texture2D(c,u).rgb,vec3(.3,.6,.1))-.5),.02,1.),clamp(1.-m*ao,0.,1.));}`, { h: v(null), c: v(null), px: v(1 / S), f: v(4), r0: v(.8), rh: v(0), rc: v(0), ao: v(.3) });
+  /* f: força do relevo; r0, rh, rc: aspereza base, quanto muda com a altura e com o claro da cor; ao: sombra dos vãos */
+  const DE = { asfalto: [5, .86, -.10, -.35, .22], tijolo: [4.2, .88, -.05, -.10, .34], madeira: [3, .74, .10, -.10, .30], concreto: [3.4, .84, -.10, -.18, .30], concretov: [4.6, .74, -.18, .20, .34], reboco: [2.2, .90, -.06, 0, .20], cobertura: [2.6, .92, -.05, -.14, .22], chapa: [1.3, .36, -.10, -.55, .14], ferrugem: [3.6, .72, -.34, -.20, .26], calcada: [3.4, .84, .06, -.16, .30] };
+  const feitas = {};
+  function foto(n) {
+    if (feitas[n]) return feitas[n]; const [f, r0, rh, rc, ao] = DE[n], cor = imagem(reduz(im[`tx_${n}.webp`], S), { anisotropy: an, encoding: T.sRGBEncoding }), rt = alvo(S, false);
+    const faz = () => { const h = imagem(reduz(im[`tx_${n}_h.webp`], S)), q = relevo.uniforms; Object.assign(q.h, { value: h }); q.c.value = cor; q.px.value = 1 / S; q.f.value = f * S / 512; q.r0.value = r0; q.rh.value = rh; q.rc.value = rc; q.ao.value = ao; desenha(relevo, rt); h.dispose(); };
+    faz(); refazer.push(faz); return feitas[n] = { cor, nra: rt.texture };
+  }
+
+  /* ---------- superfícies desenhadas: sujeira, grão e relevo calculados pela placa de vídeo, e não mais ponto a ponto ---------- */
+  const suja = passe('uniform sampler2D c,ru;uniform float d,g;void main(){float a=texture2D(ru,u).r*.62+texture2D(ru,u*3.+.37).r*.38,b=texture2D(ru,u*4.+.11).g*.5+texture2D(ru,u*9.+.7).g*.5;gl_FragColor=vec4(clamp(texture2D(c,u).rgb*(1.+(a-.5)*d*2.+(b-.5)*g*2.),0.,1.),1.);}', { c: v(null), ru: v(ruido), d: v(0), g: v(0) });
+  const inclina = passe('uniform sampler2D h,ru;uniform float px,f,b;float H(vec2 q){return texture2D(h,q).r+(texture2D(ru,q*4.+.11).g*.5+texture2D(ru,q*9.+.7).g*.5-.5)*b;}void main(){vec3 n=normalize(vec3(-(H(u+vec2(px,0.))-H(u-vec2(px,0.)))*f,-(H(u+vec2(0.,px))-H(u-vec2(0.,px)))*f,1.));gl_FragColor=vec4(n*.5+.5,1.);}', { h: v(null), ru: v(ruido), px: v(0), f: v(0), b: v(0) });
+  function assa(pinta, o) { // pinta() devolve as telas de cor e relevo
+    const N = o.n, a = alvo(N, true, low ? 2 : 6), b = alvo(N, false, low ? 2 : 4), faz = () => { const [c, h] = pinta().map(q => imagem(q)); Object.assign(suja.uniforms.c, { value: c }); suja.uniforms.d.value = o.dirt; suja.uniforms.g.value = o.grain; desenha(suja, a); const q = inclina.uniforms; q.h.value = h; q.px.value = 1 / N; q.f.value = o.normal * N / 512; q.b.value = o.bump; desenha(inclina, b); c.dispose(); h.dispose(); };
+    faz(); refazer.push(faz); return [a.texture, b.texture];
+  }
+  return { foto, assa, ruido, trama, S, refaz() { for (const f of refazer) f(); } };
+};
