@@ -1,9 +1,11 @@
 /* Texturas: carrega as imagens dos materiais antes de a cidade nascer e prepara tudo na placa de vídeo.
    Cada material tem cor e relevo em cinza. Do relevo saem, uma vez só, a direção da luz (rg), a aspereza (b) e a sombra dos vãos (a). */
 window.Fotos = (() => {
-  const LISTA = ['asfalto', 'tijolo', 'madeira', 'concreto', 'concretov', 'reboco', 'cobertura', 'chapa', 'ferrugem', 'calcada'], url = n => window.arquivo ? window.arquivo(n) : n, im = {};
-  const abre = n => new Promise(ok => { const i = new Image(); i.onload = () => { im[n] = i; ok(); }; i.onerror = () => { console.warn('textura não abriu: ' + n); ok(); }; i.src = url(n); });
-  return { LISTA, im, pronto: Promise.race([Promise.all([...LISTA.flatMap(n => [`tx_${n}.webp`, `tx_${n}_h.webp`]), 'tx_ruido.png', 'tx_trama.png'].map(abre)), new Promise(ok => setTimeout(ok, 20000))]) };
+  const LISTA = ['asfalto', 'tijolo', 'madeira', 'concreto', 'concretov', 'reboco', 'cobertura', 'chapa', 'ferrugem', 'calcada'], im = {}, nomes = LISTA.flatMap(n => [`tx_${n}`, `tx_${n}_h`]), grande = n => Carga.low ? n + '_512.webp' : n + '.webp';
+  const abre = (n, k = n) => Carga.img(n).then(i => { im[k] = i; }, () => console.warn('textura não abriu: ' + n));
+  /* o menu abre com os vinte desenhos pequenos, numa imagem só; os grandes entram depois, um material por vez, no lugar deles */
+  const leves = () => Carga.img('tx_leve.webp').then(a => nomes.forEach((n, i) => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(a, i % 5 * 256, (i / 5 | 0) * 256, 256, 256, 0, 0, 256, 256); im[n + '.webp'] = c; }), () => 0);
+  return { LISTA, im, grandes: nomes.map(grande), traz: n => Promise.all([n, n + '_h'].map(q => abre(grande('tx_' + q), `tx_${q}.webp`))), pronto: Promise.race([Promise.all([window.__parado ? Promise.all(nomes.map(n => abre(grande(n), n + '.webp'))) : leves(), abre('tx_ruido.png'), abre('tx_trama.png')]), new Promise(ok => setTimeout(ok, 20000))]) };
 })();
 window.Texturas = function (T, renderer, low) {
   const im = Fotos.im, S = low ? 512 : 1024, an = Math.min(renderer.capabilities.getMaxAnisotropy(), low ? 2 : 8), refazer = [];
@@ -11,7 +13,7 @@ window.Texturas = function (T, renderer, low) {
   const vert = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', passe = (fs, un) => new T.ShaderMaterial({ uniforms: un, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: vert, fragmentShader: 'varying vec2 u;' + fs }), v = value => ({ value });
   function desenha(m, rt) { const a = renderer.getRenderTarget(), x = renderer.xr.enabled, s = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; quad.material = m; renderer.setRenderTarget(rt); renderer.render(qs, oc); renderer.setRenderTarget(a); renderer.shadowMap.autoUpdate = s; }
   const alvo = (n, srgb, af = an) => { const r = new T.WebGLRenderTarget(n, n, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false, anisotropy: af }); r.texture.anisotropy = af; if (srgb) r.texture.encoding = T.sRGBEncoding; return r; };
-  const reduz = (i, n) => { if (!i || i.width === n && i.height === n) return i; const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(i, 0, 0, n, n); return c; };
+  const reduz = (i, n) => { if (!i || i.width <= n) return i; const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(i, 0, 0, n, n); return c; };
   const imagem = (i, o = {}) => { const t = new T.Texture(i || (() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 4, 4); return c; })()); t.wrapS = t.wrapT = T.RepeatWrapping; t.needsUpdate = true; return Object.assign(t, o); };
   const ruido = imagem(im['tx_ruido.png']), trama = imagem(im['tx_trama.png'], { anisotropy: an });
 
@@ -24,10 +26,13 @@ window.Texturas = function (T, renderer, low) {
   const DE = { asfalto: [5, .86, -.10, -.35, .22], tijolo: [4.2, .88, -.05, -.10, .34], madeira: [3, .74, .10, -.10, .30], concreto: [3.4, .84, -.10, -.18, .30], concretov: [4.6, .74, -.18, .20, .34], reboco: [2.2, .90, -.06, 0, .20], cobertura: [2.6, .92, -.05, -.14, .22], chapa: [1.3, .36, -.10, -.55, .14], ferrugem: [3.6, .72, -.34, -.20, .26], calcada: [3.4, .84, .06, -.16, .30] };
   const feitas = {};
   function foto(n) {
-    if (feitas[n]) return feitas[n]; const [f, r0, rh, rc, ao] = DE[n], cor = imagem(reduz(im[`tx_${n}.webp`], S), { anisotropy: an, encoding: T.sRGBEncoding }), rt = alvo(S, false);
-    const faz = () => { const h = imagem(reduz(im[`tx_${n}_h.webp`], S)), q = relevo.uniforms; Object.assign(q.h, { value: h }); q.c.value = cor; q.px.value = 1 / S; q.f.value = f * S / 512; q.r0.value = r0; q.rh.value = rh; q.rc.value = rc; q.ao.value = ao; desenha(relevo, rt); h.dispose(); };
-    faz(); refazer.push(faz); return feitas[n] = { cor, nra: rt.texture };
+    if (feitas[n]) return feitas[n]; const [f, r0, rh, rc, ao] = DE[n], cor = imagem(reduz(im[`tx_${n}.webp`], S), { anisotropy: an, encoding: T.sRGBEncoding }), lado = () => Math.min(S, (im[`tx_${n}_h.webp`] || { width: S }).width), rt = alvo(lado(), false);
+    const faz = () => { const L = lado(), h = imagem(reduz(im[`tx_${n}_h.webp`], S)), q = relevo.uniforms; if (rt.width !== L) rt.setSize(L, L); Object.assign(q.h, { value: h }); q.c.value = cor; q.px.value = 1 / L; q.f.value = f * L / 512; q.r0.value = r0; q.rh.value = rh; q.rc.value = rc; q.ao.value = ao; desenha(relevo, rt); h.dispose(); };
+    faz(); refazer.push(faz); return feitas[n] = { cor, nra: rt.texture, troca() { cor.image = reduz(im[`tx_${n}.webp`], S) || cor.image; cor.needsUpdate = true; faz(); } };
   }
+  /* troca os desenhos pequenos pelos grandes, um material por vez, com folga entre eles */
+  async function completa(folga) { await Promise.all(Fotos.LISTA.map(n => Fotos.traz(n).then(async () => { if (feitas[n]) { fila = fila.then(folga); await fila; feitas[n].troca(); } }))); }
+  let fila = Promise.resolve();
 
   /* ---------- superfícies desenhadas: sujeira, grão e relevo calculados pela placa de vídeo, e não mais ponto a ponto ---------- */
   const suja = passe('uniform sampler2D c,ru;uniform float d,g;void main(){float a=texture2D(ru,u).r*.62+texture2D(ru,u*3.+.37).r*.38,b=texture2D(ru,u*4.+.11).g*.5+texture2D(ru,u*9.+.7).g*.5;gl_FragColor=vec4(clamp(texture2D(c,u).rgb*(1.+(a-.5)*d*2.+(b-.5)*g*2.),0.,1.),1.);}', { c: v(null), ru: v(ruido), d: v(0), g: v(0) });
@@ -41,5 +46,5 @@ window.Texturas = function (T, renderer, low) {
     if (feitas[n]) return feitas[n]; const cv = () => { const c = document.createElement('canvas'); c.width = c.height = lado; return c; }, a = cv(), b = cv(), ca = a.getContext('2d'), cb = b.getContext('2d'); cb.fillStyle = '#808080'; cb.fillRect(0, 0, lado, lado); f(ca, cb, lado, k => im[`tx_${k}.webp`], k => im[`tx_${k}_h.webp`]);
     const cor = imagem(a, { anisotropy: an, encoding: T.sRGBEncoding }), rt = alvo(lado, false), [f1, r0, rh, rc, ao] = de; const faz = () => { const h = imagem(b), q = relevo.uniforms; Object.assign(q.h, { value: h }); q.c.value = cor; q.px.value = 1 / lado; q.f.value = f1 * lado / 512; q.r0.value = r0; q.rh.value = rh; q.rc.value = rc; q.ao.value = ao; desenha(relevo, rt); h.dispose(); }; faz(); refazer.push(faz); return feitas[n] = { cor, nra: rt.texture };
   }
-  return { foto, desenho, assa, ruido, trama, S, refaz() { for (const f of refazer) f(); } };
+  return { completa, foto, desenho, assa, ruido, trama, S, refaz() { for (const f of refazer) f(); } };
 };

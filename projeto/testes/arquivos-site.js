@@ -21,13 +21,13 @@ const ponte=`<script>
   window.faltou = function () {
     if (window.faltou.ja) return; window.faltou.ja = true; var n = 0; try { n = +sessionStorage.getItem('salto_faltou') || 0; sessionStorage.setItem('salto_faltou', n + 1); } catch (e) { n = 1; }
     if (n > 1) return; /* depois de duas tentativas fica o aviso do próprio jogo, com o botão de recarregar */
-    var l = document.getElementById('loading'); if (l) l.textContent = 'O sinal falhou. Baixando de novo…';
+    if (window.Entrada) Entrada.diz('O sinal falhou', 'Baixando de novo…');
     setTimeout(function () { var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u); }, 900 * (n + 1));
   };
 })();
 </script>
 `;
-h=h.replace(/<script src="([^"]+)"><\/script>/g,(m,f)=>{const b=poe(f),t=f.includes('three.min');return(t?ponte:'')+`<script src="${PASTA}${f}?v=${marca(b)}" integrity="${sri(b)}" onerror="faltou()"></script>`+(t?`\n<script>THREE.DefaultLoadingManager.setURLModifier(function (u) { return arquivo(u); }); (function (P) { var L = P.load; P.load = function (u, ok, pr, er) { var s = this, k = 0, vai = function () { return L.call(s, u, ok, pr, function (e) { if (k++ < 3) setTimeout(vai, 700 * k); else if (er) er(e); }); }; return vai(); }; })(THREE.ImageLoader.prototype);</script>`:'');});
+h=h.replace('<!--arquivos-->\n',()=>ponte);h=h.replace(/<script src="([^"]+)"><\/script>/g,(m,f)=>{const b=poe(f),t=f.includes('three.min');return`<script src="${PASTA}${f}?v=${marca(b)}" integrity="${sri(b)}" onerror="faltou()"></script>`+(t?`\n<script>THREE.DefaultLoadingManager.setURLModifier(function (u) { return arquivo(u); }); (function (P) { var L = P.load; P.load = function (u, ok, pr, er) { var s = this, k = 0, vai = function () { return L.call(s, u, ok, pr, function (e) { if (k++ < 3) setTimeout(vai, 700 * k); else if (er) er(e); }); }; return vai(); }; })(THREE.ImageLoader.prototype);</script>`:'');});
 h=h.replace('</body>',`<script>if (!faltou.ja) try { sessionStorage.removeItem('salto_faltou'); if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } } catch (e) {}</script>\n</body>`);
 fs.writeFileSync(path.join(S,'index.html'),h);const todos=[];(function anda(d){for(const f of fs.readdirSync(path.join(J,d)))fs.statSync(path.join(J,d,f)).isDirectory()?['testes','backup-versao-4'].includes(f)||anda(path.join(d,f)):todos.push(path.join(d,f));})('');
 const falta=todos.filter(f=>!usados.has(f)&&!/RELATORIO|LEIA-ME|^icone/.test(f));if(falta.length)throw new Error('ficou de fora: '+falta.join(', '));
