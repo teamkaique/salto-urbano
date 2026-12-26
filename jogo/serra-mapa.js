@@ -1,6 +1,6 @@
 /* Serra Abaixo: o que existe em cima do relevo. Checkpoints, moedas, atalhos, pontes, vila e tudo o que cai, rola e desmorona.
    Cada perigo começa quando a pessoa passa por um ponto da trilha (gat) e segue um tempo fixo, então é o mesmo em todo aparelho. */
-window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 290, dia: .0125, serra: true, livre: true, semente: 17, build: B => B.serra() };
+window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 290, dia: .0125, rotas: 7, serra: true, livre: true, semente: 17, build: B => B.serra() };
 window.Serra.mapa = function (T, q, SE, K) {
   const { L, D, M, box, cyl, put, addBox, trap, pt, world, city, RIT } = q, { clamp, mix, sm, rn } = K, { R0, RA, h, real } = SE, PI = Math.PI, tx = z => R0.x(z), ty = z => h(R0.x(z), z), V3 = T.Vector3;
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; }, foto = (n, t, o) => novo(n, () => real ? city.vis.foto(t, o) : new T.MeshBasicMaterial());
@@ -72,7 +72,7 @@ window.Serra.mapa = function (T, q, SE, K) {
   function serra() {
     q.y = L.y0; q.z = -2720; const N = [1, 1, 1];
     /* --- 1. pico --- */
-    reg(9, 'Pico da montanha', '600 metros acima da cidade'); dica(-6, 'descida'); fila(R0, -14, -46, 5, -1, 1); arco(R0, -58, 17, 3); dica(-44, 'crista');
+    reg(9, 'Pico da montanha', 'mais de 600 metros acima da cidade'); dica(-6, 'descida'); fila(R0, -14, -46, 5, -1, 1); arco(R0, -58, 17, 3); dica(-44, 'crista');
     rolante(-88, -1, 1.25, 3.3, .1); rolante(-104, -1, 1.0, 3.6, .55, { zd: -5 }); rolante(-126, -1, 1.45, 3.4, .3, { zd: -4 }); rolante(-114, -1, .8, 2.9, .8, { n: 2 }); fila(R0, -92, -120, 4, 1.5, -1.5); cp(-140); arco(R0, -163.5, 20, 4); dica(-146, 'fenda');
     cp(-190); atalho(0, -290, false, 3); fila(R0, -206, -234, 4); arco(R0, -246, 19, 4); lasca(-222, -1, 1.4, 1.9, .9); lasca(-300, -1, -1.6, 2.2, 1.0, { n: 1 }); cp(-262); dica(-268, 'pedrona'); fila(R0, -306, -338, 5, -1.4, 1.4); arco(R0, -352, 20, 5); fila(R0, -386, -424, 5); 
     SE.segue = [{ tipo: 'pedra', ini: -280, solta: -258, fim: -432, v: [13.2, 15, 16.8][D], folga: [30, 24, 20][D] }, { tipo: 'terra', ini: -606, solta: -584, fim: -748, v: [13, 14.8, 16.6][D], folga: [30, 24, 20][D] }, { tipo: 'agua', ini: -1548, solta: -1522, fim: -1782, v: [11.6, 13.4, 15.2][D], folga: [32, 26, 21][D] }, { tipo: 'terra', grande: true, ini: -2222, solta: -2196, fim: -2632, v: [12.8, 14.6, 16.6][D], folga: [34, 28, 22][D] }];
