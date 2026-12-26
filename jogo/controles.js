@@ -34,7 +34,7 @@ window.Controles = function (o) { // o: { cfg, aperta(acao), solta(acao), usa() 
   /* nos menus: direcional move o foco para o botão mais próximo naquela direção, A confirma, B volta */
   function navegar(dt, g, b, x, y) {
     const ov = document.querySelector('.ov.on'); navT -= dt; if (!ov) return; const dx = (b[15] ? 1 : 0) - (b[14] ? 1 : 0) || (Math.abs(x) > .5 ? Math.sign(x) : 0), dy = (b[13] ? 1 : 0) - (b[12] ? 1 : 0) || (Math.abs(y) > .5 ? Math.sign(y) : 0);
-    const l = [...ov.querySelectorAll('button:not(:disabled),input')].filter(e => e.offsetParent), at = l.includes(document.activeElement) ? document.activeElement : null;
+    const l = [...ov.querySelectorAll('button:not(:disabled),input'), ...(document.body.classList.contains('lob') ? document.querySelectorAll('#topo button,#base button') : [])].filter(e => e.getClientRects().length && !e.closest('[inert]')), at = l.includes(document.activeElement) ? document.activeElement : null;
     if (b[0] && !antes[0] && at) { at.click(); return; } if (b[1] && !antes[1]) { const v = ov.querySelector('[data-volta]'); if (v) v.click(); return; } if (b[9] && !antes[9] && o.usa('pause')) { o.aperta('pause', 'pad'); return; }
     if (!dx && !dy) { navT = 0; return; } if (navT > 0) return; navT = .22; if (!at) { l[0] && l[0].focus(); return; }
     if (dx && at.type === 'range') { at.value = +at.value + dx * (+at.step || 1) * 2; at.dispatchEvent(new Event('input', { bubbles: true })); return; }

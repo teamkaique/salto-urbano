@@ -31,6 +31,7 @@ window.Progresso = function () {
     for (const k of ['feito', 'fichas', 'treino', 'dicas', 'tem', 'hist']) o[k] = { ...obj(s[k]) };
     for (const k of ['feito', 'fichas']) for (const f in o[k]) if (!SO.test(f)) delete o[k][f]; else o[k][f] = { ...obj(o[k][f]) };
     if (Object.keys(obj(o.feito[8])).length) o.unlocked = Math.max(o.unlocked, 10); // quem já terminou a fase 9 entra direto na 10
+    { const g = obj(s.fxG); o.fxG = {}; for (const t of ['a', 'l', 'r']) o.fxG[t] = Math.round(num(g[t], 0, 99, 0)); } // fichas já gastas na loja, por cor
     o.dif = um(s.dif, DIFS, 'normal'); o.hora = um(s.hora, ['ciclo', 'dia', 'tarde', 'noite'], 'ciclo'); o.modo = um(s.modo, ['historia', 'livre', 'fuga'], 'historia'); o.pessoa = um(s.pessoa, ['10', '04', '18', 'F2'], '10');
     o.traje = txt(s.traje, 12) || 'original'; o.rastro = txt(s.rastro, 12) || 'fogo'; if (s.apelido) o.apelido = txt(s.apelido, 14);
     { const e = obj(s.est), n = k => num(e[k], 0, 1e7, 0); o.est = { mortal: n('mortal') | 0, barreira: n('barreira') | 0, combo: n('combo') | 0, fantasma: n('fantasma') | 0, dias: n('dias') | 0, km: n('km'), intocavel: !!e.intocavel, rival: !!e.rival }; o.conq = {}; for (const k of Object.keys(obj(s.conq)).slice(0, 40)) if (/^\w{1,16}$/.test(k)) o.conq[k] = 1; const d = obj(s.dia); o.dia = { d: num(d.d, 0, 1e6, 0) | 0, seq: num(d.seq, 0, 9999, 0) | 0 }; }

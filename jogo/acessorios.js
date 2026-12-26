@@ -23,8 +23,35 @@ window.Acessorios = function () {
   const noEspaco = (save, e) => { const id = (save.eqp || {})[e]; return id && equipado(save, id) ? id : null; };
   /* o que está valendo agora: cada item equipado com os números do nível dele; o resto é null */
   function valores(save) { const o = {}; for (const a of LISTA) o[a.id] = equipado(save, a.id) ? a.v[nivel(save, a.id) - 1] : null; return o; }
+  /* ---------- fichas: cada rota achada pela primeira vez vale uma ficha, que abate até metade do preço de um item épico ou lendário ----------
+     O saldo não é gravado: é o que já foi achado (save.fichas) menos o que já foi gasto (save.fxG). Assim a ficha não conta duas vezes, e as rotas achadas antes também valem.
+     A lista diz a cor de cada rota; testes/fichas.test.js confere se ela bate com os mapas */
+  const FICHA = { a: { n: 'azul', ns: 'azuis', p: 25 }, l: { n: 'laranja', ns: 'laranjas', p: 50 }, r: { n: 'roxa', ns: 'roxas', p: 75 } }, ROTA = {
+    0: { a: 'Marquises|Topo da casinha', l: 'Varal expresso', r: 'Fundos do prédio|Sótão da pensão' },
+    1: { a: 'Chaminés|Cumeeira|Respiradouros', l: 'Linha de vapor', r: 'Casa de caldeiras|Tubulação baixa' },
+    2: { a: 'Estacas|Gaiola alta|Telhado do vizinho', l: 'Correia da obra', r: 'Laje escondida|Sob o andaime' },
+    3: { a: 'Boias|Contêineres|Lança do guindaste', l: 'Esteira do cais', r: 'Doca baixa|Porão de carga' },
+    4: { a: 'Cobertura de vidro|Linha de letreiros|Outdoor', l: 'Faixa expressa', r: 'Garagem secreta|Varandas' },
+    5: { a: 'Casa das máquinas|Escada de incêndio|Marquise do bar', l: 'Fio de néon', r: 'Atrás do cinema|Cinema abandonado' },
+    6: { a: 'Gruas gêmeas|Laje suspensa|Vigas soltas', l: 'Guincho', r: 'Andar esquecido|Fosso' },
+    7: { a: 'Caixas de luz|Cobertura do hotel|Letreiros altos', l: 'Corredor de chuva', r: 'Estúdio de rádio|Marquise molhada' },
+    8: { a: 'Antenas|Fio da navalha|Trilha do vento', l: 'Última linha', r: 'Escada do céu|Observatório' },
+    9: { a: 'Atalho da grua|Varal', r: 'Beiral do hotel' },
+    10: { a: 'Costela de aço|Marquise da praça', r: 'Escada dos bombeiros' },
+    12: { a: 'Beiral espelhado|Cabo da grua|Chaminés gêmeas|Marquise da feira|Teto do ônibus', r: 'Sótão do alfaiate' },
+    13: { a: 'Marquise do lobby|Tubulação externa', r: 'Cabo do elevador' },
+    14: { a: 'Por cima do expresso|Teto da estação|Teto do vagão' },
+    15: { a: 'Atalho da tubulação|Cano de manutenção|Duto de escape|Escada de emergência|Teto do ônibus', r: 'Passarela da margem' },
+    16: { a: 'Beco de cima|Crista|Margem alta|Pilares do abismo', r: 'Fundo do cânion|Telhados da vila|Troncos gigantes' }
+  };
+  const COR = {}; for (const f in ROTA) for (const t in ROTA[f]) for (const n of ROTA[f][t].split('|')) COR[f + '/' + n] = t;
+  const corFicha = (f, nome) => COR[f + '/' + nome] || null, zero = () => ({ a: 0, l: 0, r: 0 });
+  function saldoF(save) { const s = zero(), g = save.fxG || {}; for (const f in save.fichas || {}) for (const n in save.fichas[f]) { const t = corFicha(f, n); if (t) s[t]++; } for (const t in s) s[t] = Math.max(0, s[t] - (g[t] || 0)); return s; }
+  const aceitaF = id => { const a = de(id); return !!a && (a.r === 'epico' || a.r === 'lendario'); };
+  /* quais fichas entram nesta compra e quanto elas abatem: das mais valiosas para as menores, sem passar da metade */
+  function planoF(save, id) { const a = de(id), n = nivel(save, id), o = { ...zero(), v: 0 }; if (!aceitaF(id) || n >= a.p.length) return o; const s = saldoF(save); let q = Math.floor(a.p[n] / 2); for (const t of ['r', 'l', 'a']) { o[t] = Math.min(s[t], Math.floor(q / FICHA[t].p)); q -= o[t] * FICHA[t].p; o.v += o[t] * FICHA[t].p; } return o; }
   /* devolvem o motivo da recusa, ou null quando deu certo. Comprar não equipa por cima do que a pessoa já escolheu: só ocupa espaço vazio */
-  function comprar(save, id) { const a = de(id); if (!a) return 'Esse acessório não existe.'; const n = nivel(save, id); if (n >= a.p.length) return 'Já está no nível máximo.'; const f = a.p[n] - save.grana; if (f > 0) return `Faltam ${f} moedas para ${a.n}.`; save.grana -= a.p[n]; save.ac[id] = n + 1; if (!n && !noEspaco(save, a.e)) save.eqp[a.e] = id; return null; }
+  function comprar(save, id, comFichas) { const a = de(id); if (!a) return 'Esse acessório não existe.'; const n = nivel(save, id); if (n >= a.p.length) return 'Já está no nível máximo.'; const d = comFichas ? planoF(save, id) : null, preco = a.p[n] - (d ? d.v : 0), f = preco - save.grana; if (f > 0) return `Faltam ${f} moedas para ${a.n}.`; save.grana -= preco; if (d && d.v) { const g = save.fxG = { ...zero(), ...save.fxG }; for (const t in FICHA) g[t] += d[t]; } save.ac[id] = n + 1; if (!n && !noEspaco(save, a.e)) save.eqp[a.e] = id; return null; }
   function equipar(save, id) { const a = de(id); if (!a || !nivel(save, id)) return 'Compre este acessório primeiro.'; if (save.eqp[a.e] === id) delete save.eqp[a.e]; else save.eqp[a.e] = id; return null; }
-  return { LISTA, ESPACOS, RARO, de, nivel, equipado, noEspaco, valores, comprar, equipar };
+  return { LISTA, ESPACOS, RARO, de, nivel, equipado, noEspaco, valores, comprar, equipar, FICHA, ROTA, corFicha, saldoF, aceitaF, planoF };
 };
