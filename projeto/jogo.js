@@ -256,6 +256,7 @@ async function comecarAv() {
   save.hist[11] = 1; lvl = 11; save.last = 11; persist(); des = null; document.body.classList.remove('des'); zerarFitas(); treino = false; document.body.classList.remove('tn'); escala = 1; carregar(AV); aventura.comecar(); inteiro(); abrir(null); mode = 'play'; inicio = clock; cam.atualizar(0, true); toast(AV.name, AV.lema); W.t = 0;
 }
 function vencerAv() {
+  if (deVerdade) { fimAmigo(true); return; }
   mode = 'end'; som.venceu(); if (document.exitPointerLock) document.exitPointerLock(); cenaFinal('vitoria', 3.2); const t = clock - inicio, a = save.av, novo = !a.tempo || t < a.tempo, guardas = aventura.guardasVencidos(), premio = Math.round(([60, 100, 160][DIF[save.dif].k] * (a.feito[save.dif] ? .4 : 1) + guardas * 6) * (1 + hbV.bolso)); if (novo) a.tempo = t; a.feito[save.dif] = 1; save.grana += premio;
   const st = S.quedas ? S.quedas < 4 ? 2 : 1 : 3, ch = '11_' + save.dif, b = save.best[ch] ||= { stars: 0 }, lista = save.rank[ch] ||= []; S.score = Math.round((S.score + guardas * 150 + Math.max(0, 600 - t) * 10 + (S.quedas ? 0 : 500)) * DIF[save.dif].p); const eu = { s: S.score, t, c: 0, f: 0 }; lista.push(eu); lista.sort((x, y) => y.s - x.s); lista.length = Math.min(5, lista.length);
   b.stars = Math.max(st, b.stars || 0); b.score = Math.max(b.score || 0, S.score); if (!b.time || t < b.time) b.time = t; save.estrelas[11] = Math.max(st, save.estrelas[11] || 0); (save.feito[11] ||= {})[save.dif] = 1; if (!S.quedas && save.dif === 'dificil') save.est.intocavel = true; conferir(); persist();
@@ -263,7 +264,7 @@ function vencerAv() {
 }
 const denovo = () => emAv() ? comecarAv() : start(lvl);
 function regrasAv(dt) {
-  const p = P.p; aventura.atualizar(dt); if (mode !== 'play') return;
+  const p = P.p; aventura.atualizar(dt); if (mode !== 'play') return; if (deVerdade && (timeLeft -= AMIGO.passou()) <= 0) { timeLeft = 0; timeUp(); return; }
   for (const c of L.cps) if (!c.on && P.g && Math.abs(p.y - c.y) < 3 && (Math.abs(p.z - c.z) < 2.2 && Math.abs(p.x - c.x) < 9 || p.z < c.z - 1.8 && p.z > c.z - 9)) { c.on = true; respawn = { p: { x: c.x, y: c.y + .05, z: c.z }, yaw: 0 }; }
 }
 for (const [b, i] of [['bCol', 13], ['bMet', 14], ['bSub', 15]]) $(b).onclick = () => { const c = parada(); c && c.l === i ? retomar() : start(i); };
@@ -463,7 +464,9 @@ const rotSom = () => som.vol ? `Som ${som.vol * 100}%` : 'Som desligado';
 const rotMus = () => som.volMus ? `Música ${Math.round(som.volMus * 100)}%` : 'Música desligada';
 $('bMus').onclick = () => { som.volMus = som.volMus >= 1 ? 0 : som.volMus >= .6 ? 1 : som.volMus >= .3 ? .6 : .3; save.volMus = som.volMus; persist(); $('bMus').textContent = rotMus(); };
 $('bSom').onclick = () => { som.vol = som.vol === 1 ? .5 : som.vol ? 0 : 1; save.vol = som.vol; delete save.mudo; persist(); $('bSom').textContent = rotSom(); };
-const toMenu = () => { guardarCorrida(); AMIGO.sair(); voltaAc = 'menu'; som.altura(0, 0); document.body.classList.remove('gig');  inteiro(); des = null; sumirDubles(); heli.parar(); som.heli(0); $('po').style.opacity = 0; $('ferido').classList.remove('on'); mode = 'menu'; persist(); document.body.classList.remove('tn'); renderMenu(); abrir('menu'); som.ar(0, false, false); }; $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
+/* repouso: a corrida para e a cidade vira fundo, tanto no menu quanto na sala com amigo */
+function repouso() { som.altura(0, 0); document.body.classList.remove('gig'); inteiro(); des = null; sumirDubles(); heli.parar(); som.heli(0); $('po').style.opacity = 0; $('ferido').classList.remove('on'); mode = 'menu'; document.body.classList.remove('tn'); som.ar(0, false, false); if (document.exitPointerLock) document.exitPointerLock(); }
+const toMenu = () => { guardarCorrida(); AMIGO.sair(); voltaAc = 'menu'; repouso(); persist(); renderMenu(); abrir('menu'); }; $('bMenu').onclick = toMenu; $('bMenu2').onclick = toMenu;
 $('trA').onclick = () => irEst(est - 1); $('trP').onclick = () => irEst(est + 1); $('trR').onclick = () => { fimCombo(); voltar(respawn); };
 $('trV').onclick = () => { escala = escala === 1 ? .6 : escala === .6 ? .3 : 1; $('trV').textContent = `Velocidade ${escala * 100}%`; };
 
@@ -654,12 +657,19 @@ function quadro(dt) {
 const AMIGO = Amigo(T, {
   MOD, LEVELS, DIF, LOJA, escapa, camera, P, som, toast, abrir, menu: () => toMenu(), audio: () => som.audio(), get save() { return save; }, get modo() { return mode; }, fimZ: () => L.fimZ, resta: () => timeLeft, solto: () => !!hero.solto, foto: o => hero.foto(o, 0),
   corpo() { const c = Corredor(T, scene, city, { boneco: true }); city.sonda.oculta.push(c.root); return c; },
-  /* sem habilidades nem acessórios, iguais para os dois. Devolve uma assinatura do mapa, para conferir que os dois montaram o mesmo */
-  montar(l, d) {
-    if (!deVerdade) { deVerdade = save; save = { ...JSON.parse(JSON.stringify(deVerdade)), hab: {}, habOff: {}, ac: {}, eqp: {}, corrida: null, modo: 'livre', cfg: deVerdade.cfg }; aplicarHab(); document.body.classList.add('amigo'); $('bMenu').textContent = 'Sair da corrida'; }
-    save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); carregar(LEVELS[l]); $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
+  /* habilidades e acessórios só valem se os dois combinaram na sala (eq). Devolve uma assinatura do mapa, para conferir que os dois montaram o mesmo */
+  /* o que precisa chegar da rede antes de montar: os guardas da fase 12 e o Saulo da fase 10 */
+  preparar: l => LEVELS[l].aventura ? aventura.preparar() : LEVELS[l].rival ? trazerRival().catch(() => {}) : Promise.resolve(),
+  sala: () => repouso(),
+  /* só o que a pessoa já tem; a troca vale também para o jogo sozinho */
+  guardaRoupa: () => { const v = deVerdade || save, a = save; save = v; const l = q => LOJA[q].i.filter(x => dono(q, x[0])).map(x => [x[0], x[1]]), o = { pessoa: l('pessoa'), traje: l('traje') }; save = a; return o; },
+  vestir(p, t) { for (const s of [save, deVerdade]) if (s) { s.pessoa = p; s.traje = t; } persist(); aplicarVisual().catch(e => console.warn('roupa', e)); },
+  montar(l, d, eq) {
+    if (!deVerdade) { deVerdade = save; save = { ...JSON.parse(JSON.stringify(deVerdade)), corrida: null, modo: 'livre', cfg: deVerdade.cfg }; document.body.classList.add('amigo'); $('bMenu').textContent = 'Sair da corrida'; }
+    for (const k of ['hab', 'habOff', 'ac', 'eqp']) save[k] = eq ? JSON.parse(JSON.stringify(deVerdade[k] || {})) : {}; aplicarHab();
+    save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); carregar(LEVELS[l]); if (def.aventura) { aventura.comecar(); timeLeft = limit = 1500; /* folga: a luta não tem relógio na tela */ } $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
   },
-  largada() { soltar(); mode = 'largada'; heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
+  largada() { soltar(); mode = 'largada'; if (!def.aventura) heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; if (def.aventura) W.t = 0; if (def.rival) chamarRival(); toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
   repor() { if (!deVerdade) return; const { fp: f, vol, volMus } = save; save = deVerdade; deVerdade = null; save.fp = f; if (vol !== undefined) save.vol = vol; if (volMus !== undefined) save.volMus = volMus; aplicarHab(); document.body.classList.remove('amigo'); $('bMenu').textContent = 'Fases'; persist(); },
 });
 function fimAmigo(ok) { const q = progress(); mode = 'end'; if (ok) som.venceu(); else som.ruim(); if (document.exitPointerLock) document.exitPointerLock(); cenaFinal(ok ? 'vitoria' : 'derrota', 2.2); AMIGO.terminou(ok, q); }

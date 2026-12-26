@@ -669,3 +669,33 @@ O `index.html` único passou de 12,8 MB para 18,6 MB, por causa das texturas.
 - A luz indireta é aproximada: vem da cidade fotografada em volta e da cor das superfícies na tela, não de traçado de raios.
 - As armadilhas da fase 16 foram vencidas pelo robô e por corridas gravadas. A dificuldade para uma pessoa ainda precisa de teste com o dedo na tela.
 - O robô das fases antigas foi repetido só no normal; nas três dificuldades os mapas são idênticos aos anteriores.
+
+## Corrida com amigo: todas as fases e sala que não se desfaz (25 de dezembro de 2026)
+
+| Antes | Agora |
+|---|---|
+| Fase escolhida só antes de convidar | Os dois trocam fase e dificuldade na sala, a qualquer momento |
+| Depois da corrida, só revanche na mesma fase | Revanche, próxima fase ou escolher outra fase, sem novo convite |
+| No meio da corrida, só sair | Recomeçar os dois ou trocar de fase; o outro recebe o pedido e pode recusar |
+| 14 fases | 16 fases, com a 10 (Saulo) e a 12 (luta) |
+| Só quem criou a sala começava | Qualquer um dos dois começa |
+| Habilidades e acessórios sempre desligados | Desligados de início; uma opção na sala liga os de cada um |
+| Personagem só na loja | Personagem e roupa que a pessoa já tem, trocados na sala |
+| Amigo saiu: sala perdida | Quem criou volta para a sala, e o convite continua valendo |
+
+**Como funciona.** Cada campo da sala tem a sua conta de mudanças, e vale a mais nova: os dois podem mexer ao mesmo tempo em coisas diferentes. Revanche e próxima fase só largam quando os dois escolhem a mesma coisa. O resultado de quem volta antes para a sala fica guardado no aparelho do outro, que ainda vê o placar por 4 segundos.
+
+**Fases 10 e 12.** São corridas: o tempo decide. O Saulo, os guardas e o que quebra no hotel são de cada jogador; o amigo aparece na tela, mas não luta com os seus guardas.
+
+O progresso de quem corre (moedas, estrelas, fases abertas) continua sem mudar. A versão da sala subiu: um aparelho com a versão antiga recebe o aviso para recarregar.
+
+| Teste | Resultado |
+|---|---|
+| Sala: trocas pelos dois lados, pedidos, próxima fase, fases 10 e 12, entrar de novo (`sala`) | 25 de 25 |
+| Fases 10, 14, 15 e 16 corridas inteiras a dois (`novas`) | 28 de 28 |
+| As 16 fases, nas três dificuldades, iguais no computador e no celular (`fases`) | 3 de 3 |
+| Conexão boa, falhas, lista de amigos, ultrapassagem e gasto | 16, 14, 26, 4 e 3, sem falhas |
+| Rede muito ruim (`ruim`) | 16 de 17: o amigo aparece parado por instantes. É a mesma instabilidade das versões anteriores |
+| Jogo sozinho: navegador, modos, habilidades, equipamentos, missões, Submundo, Ascensão, fechar e reabrir, offline | sem falhas |
+
+**Não testado:** celulares de verdade e a fase 12 lutada por duas pessoas até o fim (no teste, a vitória foi acionada pelo próprio jogo de testes).

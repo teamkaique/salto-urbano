@@ -1,10 +1,10 @@
-/* Corrida com amigo: sala, largada combinada, o corpo do amigo na tela, placar e revanche.
+/* Corrida com amigo: sala, largada combinada, o corpo do amigo na tela, placar, revanche e troca de fase sem desfazer a sala.
    Cada aparelho repete o seu estado inteiro em toda mensagem. Perder uma não trava nada: a próxima traz tudo de novo.
    Quem cria a sala é o dono: ele guarda o lugar do convidado, marca a hora da largada e o relógio dele vale para os dois. */
 {
 /* O gasto do Supabase é contado por mensagem. Cada aparelho diz quanto precisa saber do outro: 2, está vendo (corpo inteiro); 1, está perto, fora da tela; 0, está longe (só a posição).
    CADA: segundos entre mensagens em cada caso. PASSO: na posição sozinha, uma a cada 3 fotos */
-const HZ = 12, NF = 104, NB = 75, CADA = [2, .8, .5], PASSO = 3, VERSAO = '2.', SEM_SINAL = 20000, CARGA = 60000, NA_SALA = 90000, PARADA = 9e5;
+const HZ = 12, NF = 104, NB = 75, CADA = [2, .8, .5], PASSO = 3, VERSAO = '3.', SEM_SINAL = 20000, CARGA = 60000, NA_SALA = 90000, PARADA = 9e5;
 const cria = (tag, html, pai, id) => { const e = document.createElement(tag); e.innerHTML = html; if (id) e.id = id; pai.appendChild(e); return e; };
 cria('style', `
 #amigo .panel{max-width:600px}#amigo label{display:block;text-align:left;font-size:17px;font-weight:700;margin:12px 0 4px;color:#ffe3c2}
@@ -23,31 +23,37 @@ cria('style', `
 #amP{position:absolute;top:50%;left:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#59c8ff;box-shadow:0 0 0 2px #0d1024;display:none}
 #amH{display:none;font-size:18px;font-weight:700;line-height:1.1;text-align:center;text-shadow:0 1px 3px #000}#amH b{font:22px/1 Bungee,sans-serif;color:#ffd23f}body.amigo #amH,body.amigo #amP{display:block}
 #amC{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:3;font:clamp(90px,30vw,190px)/1 Bungee,sans-serif;text-shadow:0 7px 0 var(--acc),0 0 30px rgba(0,0,0,.6)}#amC.on{display:flex}
-body:has(#amigo.on) #hud{visibility:hidden}#pAmigo{display:none}body.amigo #pAmigo{display:block}body.amigo #bRestart,body.amigo #bAfina,body.amigo #bExp,body.amigo #bImp,body.amigo #ajCod{display:none}
+body:has(#amigo.on) #hud{visibility:hidden}#pAmigo{display:none}body.amigo #pAmigo{display:block}#pAmB{display:none}body.amigo #pAmB{display:block}#pAmB p{margin:6px 0}
+#amQ{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100% - 24px));box-sizing:border-box;padding:9px 12px 8px;border-radius:12px;background:rgba(23,32,74,.94);border:2px solid #59c8ff;z-index:4;display:none;text-align:center;font-size:18px;font-weight:700;line-height:1.15}#amQ.on{display:block}#amQ .btn{margin:7px 4px 2px;padding:8px 16px;font-size:16px;min-height:44px}#amQ small{display:block;font-size:15px;font-weight:600;color:#ffe3c2;margin-top:3px}body:has(.ov.on) #amQ{display:none}
+#amigo .marca{display:flex;align-items:center;gap:12px;min-height:48px;margin:8px 0 0;font-size:18px;cursor:pointer}#amigo .marca input{width:28px;height:28px;flex:none;accent-color:var(--teal);margin:0}#amigo .par{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#amigo .par .btn{margin:6px 0;padding:10px 8px;font-size:17px;line-height:1.1}#amigo .par small{display:block;font:600 15px/1.15 "Barlow Condensed",sans-serif;margin-top:2px}body.amigo #bRestart,body.amigo #bAfina,body.amigo #bExp,body.amigo #bImp,body.amigo #ajCod{display:none}
 body:has(.ov.on) #amN,body.fim #amN,body:has(.ov.on) #amC{display:none!important}
-@media(max-width:600px){#amH{font-size:16px;max-width:92px;margin:0 auto}#amH b{display:block}}.dst #bAmigo{background:linear-gradient(115deg,#3b63d8,#27398f)}`, document.head);
+body.av.amigo:not(:has(.ov.on)):not(.fim) #hudC{display:flex!important;top:11px;left:auto;right:14px;transform:none}body.av.amigo #hudC>:not(#amH){display:none!important}body.av.amigo #amH{max-width:none!important}body.av.amigo #amH b{display:inline!important}
+@media(max-width:600px){#amQ{top:calc(190px + env(safe-area-inset-top))}#amH{font-size:16px;max-width:92px;margin:0 auto}#amH b{display:block}}.dst #bAmigo{background:linear-gradient(115deg,#3b63d8,#27398f)}`, document.head);
 cria('div', '<div class="panel" id="amT"></div>', document.body, 'amigo').className = 'ov';
-document.body.insertBefore(cria('div', '', document.body, 'amN'), document.getElementById('hud')); /* o nome passa por trás do painel */ cria('div', '', document.body, 'amC').setAttribute('role', 'status'); cria('div', '', document.body, 'amV').setAttribute('role', 'alert');
+document.body.insertBefore(cria('div', '', document.body, 'amN'), document.getElementById('hud')); /* o nome passa por trás do painel */ cria('div', '', document.body, 'amC').setAttribute('role', 'status'); cria('div', '', document.body, 'amV').setAttribute('role', 'alert'); cria('div', '', document.body, 'amQ').setAttribute('role', 'alert');
 
 /* g: o que o modo precisa do jogo (a ponte fica no fim de jogo.js) */
 window.Amigo = function (T, g) {
   const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rede = Rede(), { MOD, LEVELS, DIF, LOJA, escapa, camera, P } = g, DIFS = Object.keys(DIF);
-  const pode = l => Number.isInteger(l) && l >= 0 && l < LEVELS.length && !LEVELS[l].rival && !LEVELS[l].aventura /* perseguição do rival e luta não entram */, FASES = LEVELS.map((f, i) => i).filter(pode), JOGO = 'saltoUrbano_amigo';
+  const pode = l => Number.isInteger(l) && l >= 0 && l < LEVELS.length /* todas: na 10 cada um persegue o seu Saulo, na 12 cada um enfrenta os seus guardas; vence quem termina antes */, FASES = LEVELS.map((f, i) => i).filter(pode), JOGO = 'saltoUrbano_amigo';
   const nomeOk = s => String(s || '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), tempo = ms => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(2).padStart(5, '0').replace('.', ',')}`;
-  { const h = $('hudC'); cria('div', '', h, 'amH'); cria('i', '', $('prog'), 'amP'); const p = cria('p', '', $('pause').firstElementChild, 'pAmigo'); p.className = 'sub'; $('bResume').before(p); }
+  { const h = $('hudC'); cria('div', '', h, 'amH'); cria('i', '', $('prog'), 'amP'); const p = cria('p', '', $('pause').firstElementChild, 'pAmigo'); p.className = 'sub'; $('bResume').before(p); $('bResume').after(cria('div', '', $('pause').firstElementChild, 'pAmB')); }
 
   /* onde: fora, inicio, ligando, sala, carrega, conta, corre, fim */
   let onde = 'fora', dono = false, cod = '', eu = null, ele = null, lugar = '', R = null, rel = rede.Relogio(), msg = '', tique = 0, ultEnv = 0, ultTique = 0, pressa = false, tentativa = 0;
   let mexeu = 0, ecos = [], corpo = null, corpoOk = false, desde = 0, copiado = '', ultEst = '', ultEstT = 0, pausado = false, quer = '', casado = false, alvo = '', recusa = false, verCod = false, chamado = null, pedido = null, saindo = '';
+  /* esc: o que está escolhido na sala. Os dois podem mudar; n conta as mudanças de cada campo (fase, dificuldade, equipamentos) e vale a mais nova, então mexer em coisas diferentes ao mesmo tempo não apaga a escolha do outro. ultRod: última corrida desta sala. ped: pedido no meio da corrida (1 recomeçar, 2 trocar de fase), que só vale se o outro aceitar */
+  let esc = { l: 0, d: 'normal', eq: false, n: [0, 0, 0] }, ultRod = 0, ini = 0, ped = 0, pedN = 0, negN = 0, verPes = false;
   const turma = Turma({ rede, nomeOk, nome: () => nomeOk(turma.le().nome || g.save.apelido), vale: (l, d) => pode(l) && DIFS.includes(d), pode: () => livre(),
     novo: a => { if (onde === 'fora') g.toast(`${escapa(a.n || 'Seu amigo')} entrou na sua lista`); else if (onde === 'inicio') { copiado = `${a.n || 'Seu amigo'} entrou na sua lista de amigos.`; recado(); } }, mudou: () => { mostrarTurma(); }, chamou: receberChamada, desistiu: c => { if (chamado && chamado.cod === c) largarChamada(); }, recusou: (a, sumiu) => { recusa = sumiu ? 'não respondeu' : 'não pode agora'; desenhar(); }, tela: () => onde === 'inicio' });
   const nome = () => escapa(ele && ele.nome || 'seu amigo');
   /* tudo o que vale para uma corrida só; a revanche começa com outra destas */
-  const nova = (rod, l, d) => ({ rod, l, d, t0: 0, mapa: '', pronto: false, meu: null, rev: 0, ultP: 0, poses: new Map(), meus: new Map(), prox: 0, foi: -1, pede: 2, tela: true, vistoAte: 0, ultPose: null, novo: -1, idades: [], vaos: [], chegou: 0, atraso: .3, vis: null, alvo: null, erro: [0, 0, 0], corte: 0, saiu: false, sumiu: false, gravou: false, seg: null, hudT: 0 });
+  const nova = (rod, l, d, eq) => ({ rod, l, d, eq, dele: null, pl: l, pd: d, viu: 0, t0: 0, mapa: '', pronto: false, meu: null, rev: 0, ultP: 0, poses: new Map(), meus: new Map(), prox: 0, foi: -1, pede: 2, tela: true, vistoAte: 0, ultPose: null, novo: -1, idades: [], vaos: [], chegou: 0, atraso: .3, vis: null, alvo: null, erro: [0, 0, 0], corte: 0, saiu: false, sumiu: false, gravou: false, seg: null, hudT: 0 });
   const passado = () => R && R.t0 ? (rel.agora() - R.t0) / 1000 : -99;
 
   /* ---------- mensagens ---------- */
-  const estado = () => ({ nome: eu.nome, pid: turma.eu, am: quer, pes: eu.pes, tra: eu.tra, dono, com: dono ? lugar : '', sinc: dono || rel.n >= 5, l: R ? R.l : eu.l, d: R ? R.d : eu.d, rod: R ? R.rod : 0, pronto: !!(R && R.pronto), mapa: R ? R.mapa : '', t0: dono && R ? R.t0 : 0, res: R && R.meu, rev: R ? R.rev : 0, pausa: onde === 'corre' && (g.modo === 'pause' || document.hidden) });
+  const estado = () => ({ nome: eu.nome, pid: turma.eu, am: quer, pes: eu.pes, tra: eu.tra, dono, com: dono ? lugar : '', sinc: dono || rel.n >= 5, l: R ? R.l : esc.l, d: R ? R.d : esc.d, eq: R ? R.eq : esc.eq, rod: R ? R.rod : 0, pronto: !!(R && R.pronto), mapa: R ? R.mapa : '', t0: dono && R ? R.t0 : 0, res: R && R.meu, rev: R ? R.rev : 0, pausa: onde === 'corre' && (g.modo === 'pause' || document.hidden),
+    ...(R ? {} : { ne: esc.n, sl: onde === 'sala' ? ultRod : 0 }), ...(ini ? { ini } : {}), ...(R && R.rev > R.rod ? { pl: R.pl, pd: R.pd } : {}), ...(ped ? { pq: ped, pn: pedN } : {}), ...(negN ? { ng: negN } : {}) });
   /* durante a corrida o estado só vai quando muda, ou a cada 6 s; nas outras telas vai sempre */
   function mandar(sai) {
     if (!rede.pode()) return false; const m = {}, e = estado(), tx = JSON.stringify(e), a = Date.now(); if (sai) e.sai = true; if (sai || onde !== 'corre' || tx !== ultEst || a - ultEstT > 6000) { m.e = e; ultEst = tx; ultEstT = a; }
@@ -60,42 +66,69 @@ window.Amigo = function (T, g) {
   function lerEstado(e) {
     if (!e || typeof e !== 'object' || typeof e.nome !== 'string' || typeof e.com !== 'string' || typeof e.mapa !== 'string' || e.mapa.length > 60 || !pode(e.l) || !DIFS.includes(e.d) || !int(e.rod, 0, 9999) || !int(e.rev, 0, 9999) || !num(e.t0, 0, 1e14)) return null;
     let res = null; if (e.res) { const q = e.res; if (typeof q !== 'object' || !int(q.r, 1, 9999) || !(q.t === null || int(q.t, 1000, 36e5)) || !int(q.p, 0, 100)) return null; res = { r: q.r, t: q.t, p: q.p }; }
-    return { pid: turma.PES.test(e.pid) ? e.pid : '', am: turma.LACO.test(e.am) ? e.am : '', nome: nomeOk(e.nome) || 'Amigo', pes: ['10', '04', '18', 'F2'].includes(e.pes) ? e.pes : '10', tra: LOJA.traje.i.some(x => x[0] === e.tra) ? e.tra : 'original', dono: e.dono === true, com: e.com.slice(0, 12), sinc: e.sinc === true, l: e.l, d: e.d, rod: e.rod, pronto: e.pronto === true, mapa: e.mapa, t0: e.t0, res, rev: e.rev, pausa: e.pausa === true, sai: e.sai === true };
+    return { pid: turma.PES.test(e.pid) ? e.pid : '', am: turma.LACO.test(e.am) ? e.am : '', nome: nomeOk(e.nome) || 'Amigo', pes: ['10', '04', '18', 'F2'].includes(e.pes) ? e.pes : '10', tra: LOJA.traje.i.some(x => x[0] === e.tra) ? e.tra : 'original', dono: e.dono === true, com: e.com.slice(0, 12), sinc: e.sinc === true, l: e.l, d: e.d, rod: e.rod, pronto: e.pronto === true, mapa: e.mapa, t0: e.t0, res, rev: e.rev, pausa: e.pausa === true, sai: e.sai === true,
+      eq: e.eq === true, ne: Array.isArray(e.ne) && e.ne.length === 3 && e.ne.every(x => int(x, 0, 1e6)) ? e.ne : null, sl: int(e.sl, 0, 9999) ? e.sl : 0, ini: int(e.ini, 0, 9999) ? e.ini : 0, pl: pode(e.pl) ? e.pl : e.l, pd: DIFS.includes(e.pd) ? e.pd : e.d, pq: int(e.pq, 1, 2) ? e.pq : 0, pn: int(e.pn, 0, 9999) ? e.pn : 0, ng: int(e.ng, 0, 9999) ? e.ng : 0 };
   }
   function receber(m) {
     if (onde === 'fora' || onde === 'inicio') return; const nv = int(m.s, 0, 2) ? m.s : 2;
     if (m.e === undefined) { /* só poses: vale apenas de quem já está na corrida */ if (!ele || !R || m.de !== lugar || !['conta', 'corre', 'fim'].includes(onde)) return; if (m.n > ele.n) { if (nv > ele.s) pressa = true; ele.s = nv; ele.n = m.n; ele.visto = Date.now(); voltou(); } if (m.c) guardarPoses(m.c); return; }
     const e = lerEstado(m.e); if (!e) { rede.conta.ruins++; return; }
-    if (dono) { if (e.dono) return; if (!lugar) { if (e.sai || onde !== 'sala') return; lugar = m.de; ele = null; } if (m.de !== lugar) { pressa = true; return; } } // o terceiro só recebe a lista de quem está na sala
+    if (dono) { if (e.dono) return; if (!lugar) { if (e.sai || onde !== 'sala') return; lugar = m.de; ele = null; zeraSala(); } if (m.de !== lugar) { pressa = true; return; } } // o terceiro só recebe a lista de quem está na sala
     else { if (!e.dono) return; if (!lugar) { if (e.sai) return; lugar = m.de; } if (m.de !== lugar) return; if (e.com && e.com !== rede.id) { encerrar('Esta sala já está cheia. Peça outro convite ou convide você.'); return; } }
     const antes = ele, velho = antes && m.n < antes.n; if (m.p !== undefined && num(m.p, 0, 1e14)) { ecos.push([m.p, Date.now()]); if (dono && (onde === 'sala' || onde === 'carrega')) pressa = true; }
     if (Array.isArray(m.q) && m.q.length === 3 && !dono) rel.mede(m.q[0], m.q[1], m.q[2]);
-    if (!velho) { if (antes && nv > antes.s) pressa = true; ele = Object.assign(e, { n: m.n, visto: Date.now(), s: nv }); voltou(); }
+    if (!velho) { if (antes && nv > antes.s) pressa = true; ele = Object.assign(e, { n: m.n, visto: Date.now(), s: nv }); voltou(); if (R && e.res && e.res.r === R.rod) R.dele = e.res; /* o resultado fica guardado: quem volta para a sala deixa de mandar */
+      if (ped && e.ng === pedN) { ped = 0; pressa = true; g.toast(`${nome()} quer continuar`, 'esta corrida segue'); pedidos(); }
+      if ((onde === 'sala' || onde === 'ligando') && !e.rod && e.ne) ['l', 'd', 'eq'].forEach((k, i) => { if (e.ne[i] > esc.n[i] || e.ne[i] === esc.n[i] && !dono) { esc[k] = e[k]; esc.n[i] = e.ne[i]; } }); if (onde === 'sala' && ultRod && e.sl < ultRod) pressa = true; }
     if (m.c && R) guardarPoses(m.c); if (velho) return; if (!antes) turma.parar(); casar(); if (e.sai) { foiEmbora(); return; }
     if (!dono && onde === 'ligando') { if (e.com !== rede.id) { pressa = true; return; } ir('sala'); }
-    if (!antes || antes.rod !== e.rod || antes.pronto !== e.pronto || antes.sinc !== e.sinc || antes.rev !== e.rev || antes.am !== e.am || !antes.res !== !e.res || antes.t0 !== e.t0) { pressa = true; andar(); desenhar(); }
+    if (!antes || !antes.res !== !e.res || MUDA.some(k => String(antes[k]) !== String(e[k]))) { pressa = true; andar(); desenhar(); }
   }
+  const MUDA = ['rod', 'pronto', 'sinc', 'rev', 'am', 't0', 'l', 'd', 'eq', 'ne', 'sl', 'ini', 'pl', 'pd', 'pq', 'pn', 'ng'];
   const voltou = () => { if (R && R.sumiu) { R.sumiu = false; if (onde === 'corre') g.toast(`${nome()} voltou`); } };
   /* o amigo saiu por vontade própria */
   function foiEmbora() {
-    if (onde === 'sala' || onde === 'ligando') { if (dono) { lugar = ''; ele = null; msg = 'Seu amigo saiu da sala. O convite continua valendo.'; desenhar(); } else encerrar('Quem criou a sala saiu.'); return; }
+    if (onde === 'sala' || onde === 'ligando') { if (dono) { lugar = ''; ele = null; zeraSala(); msg = 'Seu amigo saiu da sala. O convite continua valendo.'; desenhar(); } else encerrar('Quem criou a sala saiu.'); return; }
     if (!R || R.saiu) return; R.saiu = true; if (onde === 'carrega') { encerrar(`${ele.nome} saiu antes da largada.`); return; } if (onde !== 'fim') g.toast(`${nome()} saiu`, 'termine a sua corrida'); andar(); desenhar();
   }
 
   /* ---------- a sala anda sozinha conforme o estado dos dois ---------- */
   function andar() {
     if (!ele) return;
-    if (dono && R && onde === 'fim' && !R.saiu && R.rev > R.rod && ele.rev > R.rod) { carregar(R.rod + 1, R.l, R.d); return; }
-    if (!dono && ele.rod > (R ? R.rod : 0) && ['sala', 'fim'].includes(onde)) { carregar(ele.rod, ele.l, ele.d); return; }
+    const junto = R && ele.rod === R.rod;
+    if (dono && onde === 'fim' && !R.saiu && R.rev > R.rod && ele.rev > R.rod && ele.pl === R.pl && ele.pd === R.pd) { carregar(ultRod + 1, R.pl, R.pd, R.eq); return; }
+    if (dono && onde === 'sala' && ele.ini === ultRod + 1 && podeLargar()) { carregar(ultRod + 1, esc.l, esc.d, esc.eq); return; }
+    if (dono && (onde === 'corre' || onde === 'fim') && junto && ped === 1 && ele.pq === 1) { carregar(ultRod + 1, R.l, R.d, R.eq); return; }
+    if (!dono && ele.rod > ultRod && ['sala', 'fim', 'corre'].includes(onde)) { carregar(ele.rod, ele.l, ele.d, ele.eq); return; }
+    if ((onde === 'corre' || onde === 'fim') && ped === 2 && (junto && ele.pq === 2 || ele.sl >= R.rod)) { voltarSala(); return; }
+    /* ele já voltou para a sala: vou também, mas só depois de ver o placar */
+    if (onde === 'fim' && acabou() && ele.sl >= R.rod && R.viu && Date.now() - R.viu > 4000) { voltarSala(`${ele.nome} quer escolher outra fase.`); return; }
+    pedidos();
     if (onde === 'carrega' && R.pronto && ele.pronto && ele.rod === R.rod) {
       if (ele.mapa !== R.mapa) { encerrar('Os dois jogos estão em versões diferentes. Recarreguem a página nos dois aparelhos.'); return; }
       if (dono) { if (ele.sinc && !R.t0) { R.t0 = Math.round(rel.agora() + 4000); rel.prende(); largada(); } } else if (ele.t0) { R.t0 = ele.t0; rel.prende(); largada(); }
     }
     if (onde === 'fim') fechar();
   }
-  async function carregar(rod, l, d) {
-    R = nova(rod, l, d); const r = R; rel.solta(); desde = Date.now(); ir('carrega'); mandar(); await new Promise(ok => setTimeout(ok, 80)); if (R !== r || onde !== 'carrega') return;
-    try { r.mapa = VERSAO + g.montar(l, d); $('pAmigo').textContent = `A corrida continua para ${ele ? ele.nome : 'seu amigo'} e o relógio não para.`; } catch (e) { console.error(e); encerrar('A fase não carregou neste aparelho.'); return; }
+  /* quem chega depois começa uma conta nova */
+  const zeraSala = () => { ultRod = ini = ped = pedN = negN = 0; };
+  const podeLargar = () => !!(ele && ele.sinc && ele.sl >= ultRod && !ele.rod);
+  /* os dois na mesma sala, com a conexão de pé: a corrida acaba e dá para escolher de novo */
+  function voltarSala(m) { R = null; ped = ini = 0; if (corpo) corpo.root.visible = false; $('amN').style.display = 'none'; $('amC').classList.remove('on'); $('amH').textContent = ''; $('amP').style.left = 0; rel.solta(); pedidos(); g.sala(); copiado = ''; msg = m || ''; pressa = true; ir('sala'); }
+  /* pedido no meio da corrida: aparece por cima do jogo e também na pausa, e nada muda sem o aceite */
+  function pedir(q) { if (!R || onde !== 'corre' && onde !== 'fim') return; if (ped === q) ped = 0; else { pedN++; ped = q; } pressa = true; andar(); if (R) { pedidos(); if (onde === 'fim') desenhar(); } }
+  function negar() { if (!ele || !ele.pq) return; negN = ele.pn; ped = 0; pressa = true; pedidos(); if (onde === 'fim') desenhar(); }
+  const QUER = ['', 'quer recomeçar esta corrida', 'quer parar e trocar de fase'], pedeEle = () => ele && R && (onde === 'corre' || onde === 'fim') && !acabou() && ele.rod === R.rod && ele.pq && ele.pn !== negN && ped !== ele.pq ? ele.pq : 0;
+  function pedidos() {
+    const q = pedeEle(), v = $('amQ'), b = $('pAmB'), vivo = onde === 'corre' && R && !R.saiu, h = vivo && q ? `${nome()} ${QUER[q]}${matchMedia('(pointer:coarse)').matches ? '' : '<small>Esc abre a pausa para responder</small>'}<div><button class="btn" data-ac="${q}">Aceitar</button><button class="btn alt" data-ng="1">Agora não</button></div>` : '';
+    if (v.dataset.h !== h) { v.dataset.h = h; v.innerHTML = h; v.classList.toggle('on', !!h); if (h) try { g.som.cp(); } catch (e) {} }
+    const p = !vivo ? '' : q ? `<p class="sub">${nome()} ${QUER[q]}.</p><button class="btn" data-ac="${q}">Aceitar</button><button class="btn alt" data-ng="1">Agora não</button>` : [1, 2].map(k => `<button class="btn alt" data-ac="${k}">${ped === k ? 'Cancelar pedido' : k === 1 ? 'Recomeçar os dois' : 'Trocar de fase'}</button>`).join('') + (ped ? `<p class="sub">Esperando ${nome()} aceitar.</p>` : '');
+    if (b.dataset.h !== p) { b.dataset.h = p; b.innerHTML = p; }
+  }
+  for (const id of ['amQ', 'pAmB']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; g.audio(); if (b.dataset.ng) negar(); else pedir(+b.dataset.ac); });
+  async function carregar(rod, l, d, eq) {
+    R = nova(rod, l, d, eq); ultRod = rod; esc.l = l; esc.d = d; esc.eq = eq; ped = ini = 0; $('amC').classList.remove('on'); $('amN').style.display = 'none'; pedidos(); const r = R; rel.solta(); desde = Date.now(); ir('carrega'); mandar(); await new Promise(ok => setTimeout(ok, 80)); if (R !== r || onde !== 'carrega') return;
+    try { await g.preparar(l); if (R !== r || onde !== 'carrega') return; r.mapa = VERSAO + g.montar(l, d, eq); $('pAmigo').textContent = `A corrida continua para ${ele ? ele.nome : 'seu amigo'} e o relógio não para.`; } catch (e) { console.error(e); encerrar('A fase não carregou neste aparelho.'); return; }
     try { corpo ||= g.corpo(); corpo.root.visible = false; await Promise.race([corpo.vestir(ele.pes).then(() => corpo.trajar(ele.tra, LOJA.traje.i.find(x => x[0] === ele.tra)[3])), new Promise((_, no) => setTimeout(() => no(new Error('demorou')), 20000))]); corpoOk = true; } catch (e) { console.warn('corpo do amigo', e); corpoOk = false; msg = 'O corpo do seu amigo não carregou. A corrida segue com o nome e a posição dele.'; }
     if (R !== r || onde !== 'carrega') return; r.pronto = true; pressa = true; ele.visto = Date.now(); andar(); desenhar();
   }
@@ -107,7 +140,7 @@ window.Amigo = function (T, g) {
   /* segundos de verdade desde a última chamada: pausa, tela bloqueada e aparelho lento não param o relógio da corrida */
   function passou() { const e = passado(), d = Math.max(0, e - R.ultP); R.ultP = Math.max(e, R.ultP); return d; }
   function terminou(ok, p) { if (!R || R.meu) return; mexeu = Date.now(); R.meuEm = Date.now(); R.meu = { r: R.rod, t: ok ? Math.max(1000, Math.round(passado() * 1000)) : null, p: ok ? 100 : clamp(Math.floor(p * 100), 0, 99) }; onde = 'fim'; pressa = true; mandar(); fechar(); }
-  const dele = () => ele && R && ele.res && ele.res.r === R.rod ? ele.res : null, acabou = () => !!(R && R.meu && (dele() || R.saiu || R.sumiu));
+  const dele = () => R && R.dele, acabou = () => !!(R && R.meu && (dele() || R.saiu || R.sumiu));
   /* o dono guarda uma linha por corrida, sem nomes */
   function fechar() { if (!dono || !acabou() || R.gravou) return; R.gravou = true; const q = dele(); rede.gravar({ fase: R.l + 1, dificuldade: R.d, tempo_a_ms: R.meu.t, tempo_b_ms: q ? q.t : null }).catch(e => console.warn('corrida com amigo:', e.message)); }
 
@@ -181,7 +214,7 @@ window.Amigo = function (T, g) {
     if (performance.now() - ultEnv >= cada - 5) mandar();
     if ((onde === 'sala' || onde === 'fim') && a - mexeu > PARADA) { encerrar('A sala fechou por falta de uso.'); return; }
     if (ele && lugar && a - ele.visto > (onde === 'carrega' ? CARGA : onde === 'sala' ? NA_SALA : SEM_SINAL)) {
-      if (onde === 'sala') { if (dono) { lugar = ''; ele = null; msg = 'Seu amigo ficou sem sinal. O convite continua valendo.'; desenhar(); } else encerrar('A sala ficou sem sinal.'); return; }
+      if (onde === 'sala') { if (dono) { lugar = ''; ele = null; zeraSala(); msg = 'Seu amigo ficou sem sinal. O convite continua valendo.'; desenhar(); } else encerrar('A sala ficou sem sinal.'); return; }
       if (onde === 'carrega') { encerrar(`${ele.nome} ficou sem sinal antes da largada.`); return; }
       if (R && !R.sumiu && !R.saiu) { R.sumiu = true; if (onde === 'corre') g.toast(`${nome()} ficou sem sinal`, 'termine a sua corrida'); andar(); desenhar(); }
     }
@@ -201,7 +234,7 @@ window.Amigo = function (T, g) {
   }
   const recado = () => { const e = $('amM'); if (e) { e.textContent = copiado || msg; e.style.color = copiado ? '#8fe08a' : '#ff9b8c'; } };
   async function conectar(c, d) {
-    dono = d; cod = c; lugar = ''; ele = null; R = null; rel = rede.Relogio(); ecos = []; ultEst = ''; msg = ''; copiado = ''; quer = ''; casado = recusa = verCod = false; if (!d) alvo = ''; largarChamada(); ultEnv = 0; pressa = true; const vez = ++tentativa; ir('ligando');
+    dono = d; cod = c; lugar = ''; ele = null; R = null; rel = rede.Relogio(); ecos = []; ultEst = ''; msg = ''; copiado = ''; quer = ''; casado = recusa = verCod = verPes = false; esc = { l: eu.l, d: eu.d, eq: false, n: d ? [1, 1, 1] : [0, 0, 0] }; ultRod = ini = ped = pedN = negN = 0; if (!d) alvo = ''; largarChamada(); ultEnv = 0; pressa = true; const vez = ++tentativa; ir('ligando');
     try { await rede.abrir(c, receber); } catch (e) { if (vez !== tentativa) return; console.warn('corrida com amigo:', e.message); encerrar('Corrida com amigo indisponível agora. O resto do jogo funciona normalmente.', true); return; }
     if (vez !== tentativa || onde !== 'ligando') return; ultTique = Date.now(); clearInterval(tique); tique = setInterval(bater, 50); if (d) { ir('sala'); if (alvo && turma.online(alvo)) turma.chamar(alvo, { cod, l: eu.l, d: eu.d }); else { if (alvo) turma.chamar(alvo, { cod, l: eu.l, d: eu.d }); convidar(true); } return; }
     /* quem criou pode estar no aplicativo de mensagens, com o jogo dormindo: avisa cedo, mas continua procurando */
@@ -210,7 +243,7 @@ window.Amigo = function (T, g) {
   }
   /* fecha tudo o que é do modo; o jogo repõe o progresso de verdade */
   function sair() {
-    if (onde === 'fora') return; const rodando = onde !== 'inicio', adeus = rodando && rede.ligado ? { e: { ...estado(), sai: true } } : null; onde = 'fora'; turma.parar(); alvo = ''; tentativa++; clearInterval(tique); if (corpo) corpo.root.visible = false; $('amN').style.display = 'none'; $('amC').classList.remove('on'); $('amH').textContent = ''; R = null; ele = null; lugar = ''; g.repor(); const v = tentativa; let k = 0, foi = 0; const parte = () => { if (v !== tentativa) return; if (adeus && rede.enviar(adeus)) foi++; if (adeus && foi < 3 && ++k < 12) setTimeout(parte, 150); else setTimeout(() => { if (v === tentativa) rede.fechar(); }, 150); }; if (rodando) parte(); // o aviso de saída vai três vezes, porque uma pode se perder, e só então a conexão fecha
+    if (onde === 'fora') return; const rodando = onde !== 'inicio', adeus = rodando && rede.ligado ? { e: { ...estado(), sai: true } } : null; onde = 'fora'; turma.parar(); alvo = ''; tentativa++; clearInterval(tique); if (corpo) corpo.root.visible = false; $('amN').style.display = 'none'; $('amC').classList.remove('on'); $('amH').textContent = ''; R = null; ele = null; lugar = ''; ped = ini = 0; pedidos(); g.repor(); const v = tentativa; let k = 0, foi = 0; const parte = () => { if (v !== tentativa) return; if (adeus && rede.enviar(adeus)) foi++; if (adeus && foi < 3 && ++k < 12) setTimeout(parte, 150); else setTimeout(() => { if (v === tentativa) rede.fechar(); }, 150); }; if (rodando) parte(); // o aviso de saída vai três vezes, porque uma pode se perder, e só então a conexão fecha
   }
   function encerrar(m, denovo) { const c = denovo && !dono ? cod : ''; sair(); g.menu(); msg = m; ir('inicio', c); }
   function ir(o, c) { onde = o; saindo = ''; mexeu = Date.now(); if (o === 'inicio') turma.ver(); if (o === 'inicio' || o === 'ligando' || o === 'sala' || o === 'carrega') g.abrir('amigo'); desenhar(c); }
@@ -273,7 +306,7 @@ window.Amigo = function (T, g) {
   /* ---------- telas ---------- */
   function desenhar(c) {
     const t = $('amT'), M = `<p id="amM" role="status">${escapa(msg)}</p>`, faseN = (l, d) => `Fase ${l + 1} · ${LEVELS[l].name} · ${DIF[d].n}`; if (onde === 'inicio') {
-      const s = leMeu(), f = euFase(s), nomeC = `<label for="amNome">Seu nome</label><input id="amNome" maxlength="14" autocomplete="off" value="${escapa(nomeOk(s.nome || g.save.apelido))}">`, volta = '<button class="btn alt" id="amVolta" data-volta>Voltar</button>', aviso = '<p class="nota">Habilidades e acessórios ficam desligados para os dois. Esta corrida não muda o seu progresso.</p>';
+      const s = leMeu(), f = euFase(s), nomeC = `<label for="amNome">Seu nome</label><input id="amNome" maxlength="14" autocomplete="off" value="${escapa(nomeOk(s.nome || g.save.apelido))}">`, volta = '<button class="btn alt" id="amVolta" data-volta>Voltar</button>', aviso = '<p class="nota">A fase pode ser trocada depois, na sala. Correr com amigo não muda o seu progresso.</p>';
       /* no iPhone, o link abre no navegador, e não no jogo da tela de início: dá para levar o convite */
       const leva = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<details><summary>Joga pelo ícone na tela de início?</summary><p class="nota" style="margin:0">Copie o convite, abra o jogo pelo ícone e cole em Correr com amigo, Tenho um convite.</p><button class="btn alt" id="amLeva">Copiar convite</button></details>' : '', deLink = c || pedido;
       if (pedido) t.innerHTML = `<h2>Pedido de amizade</h2>${M}<p class="sub" style="margin:4px 0 8px">${escapa(pedido.n || 'Um amigo')} quer te adicionar para vocês correrem juntos.</p>${nomeC}<button class="btn gr" id="amAceita">Aceitar</button>${leva}<button class="btn alt" id="amVolta" data-volta>Agora não</button>`;
@@ -282,22 +315,27 @@ window.Amigo = function (T, g) {
 <button class="btn gr" id="amCria">Convidar amigo</button><p class="nota">Manda um link. Seu amigo toca nele e entra, sem código.</p>
 <div class="cx"><h3>Meus amigos</h3><div id="amL"></div><button class="btn alt" id="amMais">Adicionar amigo</button></div>
 <details id="amD"><summary>Tenho um convite</summary><label for="amCod">Link ou código</label><input id="amCod" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui"><button class="btn alt" id="amEntra">Usar convite</button></details>${aviso}${volta}`;
-      recado(); mostrarTurma(); if ($('amL')) $('amL').onclick = toqueNaLista;
+      t.dataset.h = ''; recado(); mostrarTurma(); if ($('amL')) $('amL').onclick = toqueNaLista;
       $('amVolta').onclick = () => { g.audio(); pedido = null; limparLink(); sair(); g.menu(); }; if ($('amCria')) $('amCria').onclick = () => { g.audio(); alvo = ''; if (eusou()) conectar(rede.codigo(), true); }; if ($('amMais')) $('amMais').onclick = () => { g.audio(); convidarAmizade(); };
       if ($('amEntra')) $('amEntra').onclick = () => { g.audio(); const q = c ? { cod: c } : lerConvite($('amCod').value); if (!q) { copiado = ''; msg = 'Cole o link do convite inteiro ou escreva as 5 letras e números do código.'; recado(); return; } if (q.cod) { if (eusou(true)) conectar(q.cod, false); return; } eusou(true); pedido = q; msg = copiado = ''; desenhar(); };
       if ($('amAceita')) $('amAceita').onclick = () => { g.audio(); eusou(true); const q = pedido, e = turma.guarda(q); pedido = null; limparLink(); msg = e; copiado = e ? '' : `${q.n || 'Seu amigo'} está na sua lista de amigos.`; desenhar(); };
       if ($('amLeva')) $('amLeva').onclick = async () => { const u = pedido ? location.href : `${base()}?corrida=${c}`; try { await navigator.clipboard.writeText(u); msg = ''; copiado = 'Convite copiado. Agora abra o jogo pelo ícone e cole.'; recado(); } catch (e) { mostrarLink(u); } };
       return;
     }
+    if (onde !== 'sala' && onde !== 'fim') t.dataset.h = '';
     if (onde === 'ligando') t.innerHTML = `<h2>${dono ? 'Criando a sala…' : 'Entrando na sala…'}</h2><p class="sub">${dono ? 'Um instante.' : 'Procurando o seu amigo.'}</p>${M}<button class="btn alt" id="amSai" data-volta>Cancelar</button>`;
     else if (onde === 'sala') {
-      const l = dono ? eu.l : ele.l, d = dono ? eu.d : ele.d, cheia = !!ele, pronta = cheia && ele.sinc;
-      const am = alvo && turma.lista.find(a => a.k === alvo), na = am ? escapa(am.n || 'seu amigo') : '', esp = am ? recusa ? `${na} ${recusa}` : am.on ? `chamando ${na}…` : `${na} está fora do jogo` : 'esperando seu amigo entrar', forte = !am || recusa || !am.on;
-      t.innerHTML = `<h2>Sala da corrida</h2><p class="sub" style="margin:2px 0 6px">${faseN(l, d)}</p><div class="vs"><div class="on">${escapa(eu.nome)}<small>você</small></div><div class="${cheia ? 'on' : ''}">${cheia ? nome() : '…'}<small>${cheia ? 'na sala' : esp}</small></div></div><p id="amM" role="status"></p>
+      const cheia = !!ele, longe = cheia && (ele.sl < ultRod || ele.rod), pronta = podeLargar();
+      const am = alvo && turma.lista.find(a => a.k === alvo), na = am ? escapa(am.n || 'seu amigo') : '', espera = am ? recusa ? `${na} ${recusa}` : am.on ? `chamando ${na}…` : `${na} está fora do jogo` : 'esperando seu amigo entrar', forte = !am || recusa || !am.on, op = (l, v) => l.map(([i, n]) => `<option value="${i}"${i === v ? ' selected' : ''}>${escapa(n)}</option>`).join(''), gr = g.guardaRoupa();
+      const h = `<h2>Sala da corrida</h2><div class="vs"><div class="on">${escapa(eu.nome)}<small>você</small></div><div class="${cheia && !longe ? 'on' : ''}">${cheia ? nome() : '…'}<small>${cheia ? longe ? 'vendo o placar' : 'na sala' : espera}</small></div></div><p id="amM" role="status"></p>
+<div class="duo"><div><label for="amFase" style="margin-top:0">Fase</label><select id="amFase">${op(FASES.map(i => [i, `${i + 1} · ${LEVELS[i].name}`]), esc.l)}</select></div><div><label for="amDif" style="margin-top:0">Dificuldade</label><select id="amDif">${op(DIFS.map(k => [k, DIF[k].n]), esc.d)}</select></div></div><label class="marca"><input type="checkbox" id="amEq"${esc.eq ? ' checked' : ''}><span>Valer habilidades e acessórios de cada um</span></label>
 ${dono && !cheia ? `<button class="btn gr${forte ? '' : ' alt'}" id="amShare">${navigator.share ? 'Mandar convite' : 'Copiar convite'}</button><p class="nota">Deixe o jogo aberto. Seu amigo toca no link e entra.</p><details id="amD"${verCod ? ' open' : ''}><summary>Seu amigo não consegue abrir o link?</summary><p class="nota" style="margin:0">No jogo dele: Correr com amigo, Tenho um convite. O código é</p><div class="cod" aria-label="Código da sala">${cod}</div></details>` : ''}
-${dono ? cheia ? `<button class="btn gr" id="amLarga" ${pronta ? '' : 'disabled'}>${pronta ? 'Começar corrida' : 'Acertando os relógios…'}</button>` : '' : `<p class="sub">${nome()} vai começar a corrida.</p>`}${amizade()}<button class="btn alt" id="amSai" data-volta>Sair da sala</button>`;
-      recado(); ligarAmizade(); if ($('amShare')) $('amShare').onclick = () => { g.audio(); convidar(); }; if ($('amD')) $('amD').ontoggle = () => { verCod = $('amD').open; };
-      if ($('amLarga')) $('amLarga').onclick = () => { g.audio(); if (onde === 'sala' && ele && ele.sinc) { msg = copiado = ''; carregar(1, eu.l, eu.d); } };
+${cheia ? `<button class="btn gr" id="amLarga" ${pronta && !ini ? '' : 'disabled'}>${longe ? `Esperando ${nome()} voltar…` : ini ? 'Começando…' : pronta ? 'Começar corrida' : 'Acertando os relógios…'}</button><p class="nota">Os dois podem trocar a fase e começar.</p>` : ''}${amizade()}
+<details id="amPes"${verPes ? ' open' : ''}><summary>Meu personagem</summary><div class="duo" style="grid-template-columns:1fr 1fr"><div><label for="amP1" style="margin-top:0">Quem</label><select id="amP1">${op(gr.pessoa, eu.pes)}</select></div><div><label for="amP2" style="margin-top:0">Roupa</label><select id="amP2">${op(gr.traje, eu.tra)}</select></div></div></details><button class="btn alt" id="amSai" data-volta>Sair da sala</button>`;
+      if (t.dataset.h !== h || !$('amEq')) { const f = document.activeElement && document.activeElement.id; t.innerHTML = h; t.dataset.h = h; if (f && /^am/.test(f) && $(f) && matchMedia('(pointer:fine)').matches) $(f).focus({ preventScroll: true }); } recado(); ligarAmizade(); if ($('amShare')) $('amShare').onclick = () => { g.audio(); convidar(); }; if ($('amD')) $('amD').ontoggle = () => { verCod = $('amD').open; }; $('amPes').ontoggle = () => { verPes = $('amPes').open; };
+      const muda = () => { mexeu = Date.now(); const l = +$('amFase').value, d = $('amDif').value; if (!pode(l) || !DIFS.includes(d)) return; [l, d, $('amEq').checked].forEach((v, i) => { const k = ['l', 'd', 'eq'][i]; if (esc[k] !== v) { esc[k] = v; esc.n[i]++; } }); eu.l = l; eu.d = d; turma.grava({ l, d }); msg = copiado = ''; pressa = true; desenhar(); }; for (const i of ['amFase', 'amDif', 'amEq']) $(i).onchange = muda;
+      for (const i of ['amP1', 'amP2']) $(i).onchange = () => { mexeu = Date.now(); eu.pes = $('amP1').value; eu.tra = $('amP2').value; g.vestir(eu.pes, eu.tra); pressa = true; };
+      if ($('amLarga')) $('amLarga').onclick = () => { g.audio(); if (onde !== 'sala' || !podeLargar()) return; msg = copiado = ''; if (dono) carregar(ultRod + 1, esc.l, esc.d, esc.eq); else { ini = ultRod + 1; pressa = true; desenhar(); setTimeout(() => { if (onde === 'sala' && ini) { ini = 0; desenhar(); } }, 9000); } };
     } else if (onde === 'carrega') t.innerHTML = `<h2>Preparando a corrida</h2><p class="sub">${faseN(R.l, R.d)}</p><div class="vs"><div class="${R.pronto ? 'on' : ''}">${escapa(eu.nome)}<small>${R.pronto ? 'pronto' : 'carregando a fase…'}</small></div><div class="${ele && ele.pronto && ele.rod === R.rod ? 'on' : ''}">${nome()}<small>${ele && ele.pronto && ele.rod === R.rod ? 'pronto' : 'carregando a fase…'}</small></div></div><button class="btn alt" id="amSai" data-volta>Sair</button>`;
     else if (onde === 'fim' && $('amigo').classList.contains('on')) telaPlacar(t, faseN);
     if ($('amSai')) $('amSai').onclick = () => { g.audio(); limparLink(); sair(); g.menu(); };
@@ -308,10 +346,18 @@ ${dono ? cheia ? `<button class="btn gr" id="amLarga" ${pronta ? '' : 'disabled'
     const m = R.meu, q = dele(), fim = acabou(), v = fim ? placarDe(m, q) : 0, fora = R.saiu || R.sumiu; let tit, sub = '';
     if (!fim) { tit = m.t !== null ? 'Você chegou!' : 'Fim da sua corrida'; const z = R.vis ? clamp(Math.round((-1.5 - R.vis[2]) / (-1.5 - g.fimZ()) * 100), 0, 99) : 0; sub = `${nome()} ainda está correndo: ${z}% do percurso`; }
     else { tit = v > 0 ? 'Você venceu!' : v < 0 ? `${nome()} venceu!` : q && m.t !== null ? 'Empate!' : 'Ninguém chegou'; sub = q && q.t !== null && m.t !== null && v ? `por ${(Math.abs(q.t - m.t) / 1000).toFixed(2).replace('.', ',')} s` : !q ? `${nome()} ${R.saiu ? 'saiu da corrida' : 'ficou sem sinal'}` : ''; }
-    const cx = (n, r, w, cur) => `<div class="${w ? 'g' : ''}">${n}<b>${r ? r.t !== null ? tempo(r.t) : 'Não chegou' : cur}</b><small>${r && r.t === null ? `parou em ${r.p}% do percurso` : r ? 'tempo final' : ''}</small></div>`, queroR = R.rev > R.rod, ele2 = ele && ele.rev > R.rod;
-    const h = `<h2>${tit}</h2><p class="sub" style="margin:4px 0">${faseN(R.l, R.d)}</p><p class="sub" style="margin:4px 0">${sub}</p><div class="vs" id="amPl">${cx(escapa(eu.nome), m, fim && v > 0, '')}${cx(nome(), q, fim && v < 0, R.saiu ? 'Saiu' : R.sumiu ? 'Sem sinal' : 'Na pista')}</div><p id="amM" role="status" style="color:#8fe08a">${!fora && fim ? queroR ? `Esperando ${nome()} aceitar a revanche…` : ele2 ? `${nome()} quer revanche!` : '' : ''}</p>
-<button class="btn" id="amRev" ${fim && !fora && !queroR ? '' : 'disabled'}>Revanche</button>${amizade()}<button class="btn alt" id="amSai" data-volta>Sair da corrida</button>`;
-    if (t.dataset.h === h && $('amRev')) return; t.dataset.h = h; t.innerHTML = h; ligarAmizade(); $('amRev').onclick = () => { g.audio(); if (!acabou() || R.saiu || R.sumiu) return; R.rev = R.rod + 1; pressa = true; andar(); desenhar(); };
+    if (fim && !R.viu) R.viu = Date.now();
+    const cx = (n, r, w, cur) => `<div class="${w ? 'g' : ''}">${n}<b>${r ? r.t !== null ? tempo(r.t) : 'Não chegou' : cur}</b><small>${r && r.t === null ? `parou em ${r.p}% do percurso` : r ? 'tempo final' : ''}</small></div>`, prox = FASES[(FASES.indexOf(R.l) + 1) % FASES.length], livre2 = fim && !fora;
+    /* revanche e próxima fase valem quando os dois escolhem a mesma coisa */
+    const meuQ = R.rev > R.rod, eleQ = ele && ele.rev > R.rod, nq = (l, d) => l === R.l && d === R.d ? 'quer revanche' : `quer correr a fase ${l + 1}, ${escapa(LEVELS[l].name)}`, igual = meuQ && eleQ && ele.pl === R.pl && ele.pd === R.pd, q2 = pedeEle(), foiSala = fim && ele && ele.sl >= R.rod;
+    const rec = foiSala ? `${nome()} voltou para a sala.` : livre2 ? eleQ && !igual ? `${nome()} ${nq(ele.pl, ele.pd)}!` : meuQ ? `Esperando ${nome()} aceitar…` : '' : q2 ? `${nome()} ${QUER[q2]}.` : ped ? `Esperando ${nome()} aceitar…` : '', aceita = livre2 && !foiSala && eleQ && !igual || q2;
+    const bt = (id, l, tx, sub) => `<button class="btn" id="${id}" ${livre2 && !foiSala && !(meuQ && R.pl === l && R.pd === R.d) ? '' : 'disabled'}>${tx}${sub ? `<small>${sub}</small>` : ''}</button>`;
+    const h = `<h2>${tit}</h2><p class="sub" style="margin:4px 0">${faseN(R.l, R.d)}</p><p class="sub" style="margin:4px 0">${sub}</p><div class="vs" id="amPl">${cx(escapa(eu.nome), m, fim && v > 0, '')}${cx(nome(), q, fim && v < 0, R.saiu ? 'Saiu' : R.sumiu ? 'Sem sinal' : 'Na pista')}</div><p id="amM" role="status" style="color:#8fe08a">${rec}</p>${aceita ? '<button class="btn gr" id="amAc">Aceitar</button>' : ''}
+<div class="par">${bt('amRev', R.l, 'Revanche', 'mesma fase')}${bt('amProx', prox, prox > R.l ? 'Próxima fase' : 'Fase 1', escapa(LEVELS[prox].name))}</div>${!R.saiu || dono ? `<button class="btn alt" id="amTroca">${R.saiu ? 'Voltar para a sala' : ped === 2 ? 'Cancelar pedido' : 'Escolher outra fase'}</button>` : ''}${amizade()}<button class="btn alt" id="amSai" data-volta>Sair da corrida</button>`;
+    if (t.dataset.h === h && $('amRev')) return; t.dataset.h = h; t.innerHTML = h; ligarAmizade();
+    const propor = (l, d) => { g.audio(); if (!acabou() || R.saiu || R.sumiu) return; R.rev = R.rod + 1; R.pl = l; R.pd = d; pressa = true; andar(); desenhar(); }; $('amRev').onclick = () => propor(R.l, R.d); $('amProx').onclick = () => propor(prox, R.d);
+    if ($('amAc')) $('amAc').onclick = () => { if (acabou()) propor(ele.pl, ele.pd); else { g.audio(); pedir(ele.pq); } };
+    if ($('amTroca')) $('amTroca').onclick = () => { g.audio(); if (R.saiu) { lugar = ''; ele = null; zeraSala(); voltarSala('Seu amigo saiu. O convite continua valendo.'); } else if (acabou()) voltarSala(); else pedir(2); };
   }
   function placar() { if (onde !== 'fim') return; $('amT').dataset.h = ''; g.abrir('amigo'); desenhar(); }
   const limparLink = () => { if (/[?&]corrida=|#amigo=/.test(location.href)) try { history.replaceState(null, '', location.pathname); } catch (e) {} };
@@ -319,6 +365,6 @@ ${dono ? cheia ? `<button class="btn gr" id="amLarga" ${pronta ? '' : 'disabled'
   /* convite aberto por link: mostra um botão só, e nada conecta antes do toque. Quem já tem amigos na lista passa a ser visto por eles */
   function convite() { const q = lerConvite(location.href); if (q) { msg = copiado = ''; pedido = q.k ? q : null; ir('inicio', q.cod); } turma.vigiar(); }
   addEventListener('hashchange', () => { if (/#amigo=/.test(location.hash) && (onde === 'inicio' || onde === 'fora' && g.modo === 'menu')) convite(); });
-  return { quadro, passou, terminou, placar, sair, convite, rede, receber, get onde() { return onde; }, get R() { return R; }, get ele() { return ele; }, get rel() { return rel; }, get corpo() { return corpo; }, passado, bater, placarDe, lerEstado, lerConvite, turma, livre, vaiVolta: p => abrirPoses({ d: embrulha([p, p, p], escala()) })[1] };
+  return { quadro, passou, terminou, placar, sair, convite, rede, receber, get onde() { return onde; }, get esc() { return esc; }, get R() { return R; }, get ele() { return ele; }, get rel() { return rel; }, get corpo() { return corpo; }, passado, bater, placarDe, lerEstado, lerConvite, turma, livre, vaiVolta: p => abrirPoses({ d: embrulha([p, p, p], escala()) })[1] };
 };
 }
