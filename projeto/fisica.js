@@ -126,11 +126,11 @@ window.Fisica = function () {
     const v = P.v, p = P.p, vy = P.vy0; ladeiraAqui(); const l = Math.sqrt(1 + GR.x * GR.x + GR.z * GR.z), nx = -GR.x / l, ny = 1 / l, nz = -GR.z / l, vn = v.x * nx + vy * ny + v.z * nz, imp = Math.max(0, -vn), ar = P.airT, alt = P.tk.y - p.y, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), flip = P.flip, truq = P.truque;
     if (vn < 0) { const k = b0_() ? .55 : .8; v.x -= vn * nx * k; v.z -= vn * nz * k; } v.y = 0; P.vS = GR.x * v.x + GR.z * v.z; P.flip = -1; P.truque = null; P.solto = false; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = false; const absorve = P.rollBuf > 0 || P.slideBuf > 0; P.rollBuf = P.slideBuf = 0; const hs = Math.hypot(v.x, v.z), lim = 24.5 + (P.bici ? 3 : 0) + (absorve ? 8 : 0) + W.hab.pouso * 2 + (W.terr.folga || 0);
     emit('pouso', { fv: -imp, surf: P.surf, y: p.y }); let q = 'boa';
-    if (flip >= 0 && flip < .80 || truq && truq.t > .12 && truq.tot > .42) { q = 'ruim'; perdeEquilibrio(1, 'manobra'); }
+    if (flip >= 0 && flip < .80 || truqueAberto() || truq && truq.t > .12 && truq.tot > .42) { q = 'ruim'; perdeEquilibrio(1, 'manobra'); }
     else if (imp > lim && !(W.esc > 0 && escudar('queda'))) { q = 'ruim'; perdeEquilibrio(1, 'pancada'); }
     else if (imp > 15 && !absorve) { q = 'dura'; P.landed = 1; perdeEquilibrio(.14 + (imp - 15) * .06, 'pancada'); v.x *= .93; v.z *= .93; if (P.st !== 'rola') P.stumbleT = Math.max(P.stumbleT, .22); }
     else { P.landed = clamp((imp - 3) / 13, 0, 1); if (ar > .5 && (imp < 9 || absorve)) { q = 'perfeita'; P.eq = Math.min(1, P.eq + .22); P.flow = Math.min(1, P.flow + .12); const k = Math.min(1.8, .5 + ar * .5) * clamp((29 - hs) / 6, 0, 1); v.x += v.x / (hs || 1) * k; v.z += v.z / (hs || 1) * k; } }
-    if (flip >= .80) emit('mortal', {}); emit('aterrissa', { q, ar, alt, d, imp }); if (P.bici) P.bici.mola = P.landed; if (P.st !== 'rola' && !(!P.bici && I.slideHold && hs > 6 && go('desliza', { T: .3 }))) go('chao', { T: .3 });
+    fimTruque(); if (flip >= .80) emit('mortal', { gira: P.gira }); emit('aterrissa', { q, ar, alt, d, imp }); if (P.bici) P.bici.mola = P.landed; if (P.st !== 'rola' && !(!P.bici && I.slideHold && hs > 6 && go('desliza', { T: .3 }))) go('chao', { T: .3 });
   }
   /* parou com o corpo contra um tronco ou uma viga: passa por cima ou por baixo sem precisar de botão */
   function travou(dt, I, il) {
@@ -163,7 +163,7 @@ window.Fisica = function () {
       else if (P.buf > 0 && W.hab.duplo && !P.bici && !P.usouD && P.airT > .2 && P.flip < 0) { P.usouD = true; P.buf = 0; v.y = Math.max(v.y, 0) * .4 + 7.6; emit('duplo'); }
       if (il > .1) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cr = I.x / il * dz - I.z / il * dx, cs = I.x / il * dx + I.z / il * dz, a = clamp(Math.atan2(cr, cs), -1, 1) * 1.15 * dt, c = Math.cos(a), s = Math.sin(a), nx = dx * c + dz * s, nz = dz * c - dx * s, f = cs < -.4 ? -7 * dt : hs < 9 ? 5 * dt : 0; v.x = nx * Math.max(0, hs + f); v.z = nz * Math.max(0, hs + f); P.incl += (clamp(cr, -1, 1) * .55 - P.incl) * Math.min(1, dt * 5); } else P.incl *= 1 - Math.min(1, dt * 4);
       /* manobras: MORTAL gira (para trás com o comando para trás, parafuso para o lado); segurar DESLIZAR estica o corpo no voo */
-      if (I.flip && P.flip < 0 && P.airT > .06 && !P.truque) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cs = il > .3 ? I.x / il * dx + I.z / il * dz : 1, cr = il > .3 ? I.x / il * dz - I.z / il * dx : 0; P.gira = P.bici ? 'costas' : cs < -.45 ? 'costas' : Math.abs(cr) > .72 ? cr > 0 ? 'esq' : 'dir' : 'frente'; P.flip = 0; P.giros = 0; if (P.airT < .35) v.y = Math.max(v.y + 1.8, 3.4); emit('giro'); } /* o corpo que se fecha no começo do voo ganha um pouco de altura */
+      if (I.flip && P.flip < 0 && P.airT > .06 && !P.truque && !(P.bici && P.bici.tq)) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cs = il > .3 ? I.x / il * dx + I.z / il * dz : 1, cr = il > .3 ? I.x / il * dz - I.z / il * dx : 0; P.gira = P.bici ? giraBici(I, il) : cs < -.45 ? 'costas' : Math.abs(cr) > .72 ? cr > 0 ? 'esq' : 'dir' : 'frente'; P.flip = 0; P.giros = 0; if (P.airT < .35) v.y = Math.max(v.y + 1.8, 3.4); emit('giro'); } /* o corpo que se fecha no começo do voo ganha um pouco de altura */
       if (P.flip >= 0) { P.flip += dt / .56; if (P.flip >= 1) { P.flip = -1; emit('mortal', { gira: P.gira }); } }
       else if (!I.slideHold || P.bici) { P.solto = true; if (P.truque) { P.truque.t -= dt * 2.6; if (P.truque.t <= 0) { const t = P.truque.tot; P.truque = null; if (t > .3) emit('voo', { t }); } } } else if (P.solto && P.airT > .16) { if (!P.truque) { P.truque = { t: 0, tot: 0 }; emit('estica'); } P.truque.t = Math.min(.3, P.truque.t + dt * 1.6); P.truque.tot += dt; }
       { const k = 1 - .0030 * hs * dt; v.x *= k; v.z *= k; } grav(dt); integrar(dt); encarar(dt, 6); if (hit && P.pre > 9 && Math.hypot(v.x, v.z) < P.pre - 6 && !P.g) { emit('bateu', { perda: P.pre, b: hit.b }); perdeEquilibrio(.5, 'batida'); if (P.st === 'rola') return; }
@@ -654,7 +654,30 @@ window.Fisica = function () {
     if (P.biciCD > 0) return; if (P.bici) { if (P.bici.abaixa && any(P.p.x, P.p.y + .05, P.p.z, HS)) return; desmontar('comando'); return; }
     const por = P.ferido ? 'ferido' : !P.g || P.st !== 'chao' && P.st !== 'desliza' || any(P.p.x, P.p.y + .05, P.p.z, HS) || P.gbox && P.gbox.tobo ? 'chao' : null; if (por) { emit('semBici', { por }); return; }
     P.bici = { ped: 0, pe: 1, py: .30, pz: .02, gui: PEDAL, golpe: 0, inc: 0, pit: 0, bx: 0, mola: 0, t: 0, emp: 0, vS: 0, freia: false, abaixa: false, teto: false }; P.biciCD = .35; P.prepT = -1; P.balT = P.skid = 0; P.slideBuf = 0; if (P.st !== 'chao') go('chao'); emit('montou');
+    if (P.bici) Object.assign(P.bici, semTruque());
   }
+  /* ---------- manobras da bicicleta ----------
+     no ar, MORTAL gira para onde aponta o comando (frente, lado; solto ou para trás, de costas) e DESLIZAR segurado solta o corpo; no chão, MORTAL segurado empina.
+     ep: há quanto tempo o botão está preso; emT: tempo empinado; em: quanto a frente subiu; tq: 1 super-homem, 2 sem mãos, 3 sem pés; tt: quanto o corpo já se soltou; tot: tempo solto; sol: DESLIZAR já foi solto desde o chão */
+  const semTruque = () => ({ ep: 0, emT: 0, em: 0, tq: 0, tt: 0, tot: 0, sol: true }), EMPINA = 4;
+  function mira2(I, il) { const v = P.v, hs = Math.hypot(v.x, v.z), dx = hs > .4 ? v.x / hs : Math.sin(P.face), dz = hs > .4 ? v.z / hs : Math.cos(P.face); return il > .3 ? [I.x / il * dx + I.z / il * dz, I.x / il * dz - I.z / il * dx] : [0, 0]; }
+  function giraBici(I, il) { const [f, l] = mira2(I, il); return Math.abs(l) > .72 ? l > 0 ? 'esq' : 'dir' : f > .5 ? 'frente' : 'costas'; }
+  function truqueAberto() { const b = P.bici; return !!b && b.tq > 0 && b.tt > .4 && b.tot > .35; }
+  function fimTruque() { const b = P.bici; if (!b || !b.tq) return; const k = b.tq, t = b.tot; b.tq = b.tt = b.tot = 0; if (t > .28) emit('truque', { k, t }); }
+  function truqueNoAr(dt, I, il, teto) {
+    const b = P.bici; if (!I.slideHold) b.sol = true; const quer = I.slideHold && b.sol && !teto && P.flip < 0 && P.airT > .12;
+    if (quer && !b.tq && !any(P.p.x, P.p.y + .05, P.p.z, HS)) { const [f, l] = mira2(I, il); b.tq = Math.abs(l) > .72 ? 3 : f < -.45 ? 2 : 1; b.tt = b.tot = 0; emit('estica'); }
+    if (b.tq) { b.abaixa = false; if (quer) { b.tt = Math.min(1, b.tt + dt * 4.2); b.tot += dt; } else { b.tt -= dt * 5; if (b.tt <= 0) fimTruque(); } }
+  }
+  function fimEmpina() { const b = P.bici; if (!b) return; const t = b.emT; b.ep = b.emT = 0; if (t > .4) emit('empinou', { t }); }
+  /* devolve true quando foi só um toque: aí salta e já gira, como sempre */
+  function empinar(dt, I, teto) {
+    const b = P.bici; b.sol = !I.slideHold; if (b.tq) fimTruque(); if (I.flip && !b.ep && P.g && P.hs > 4 && !teto && P.stumbleT <= 0) b.ep = 1e-6; if (!b.ep) return false;
+    if (!I.flipHold) { const toque = b.ep <= .16; if (toque) { b.ep = 0; return P.g && !teto; } fimEmpina(); return false; }
+    b.ep += dt; if (b.ep <= .16) return false; if (teto || b.freia || P.hs < 2.5) { fimEmpina(); return false; } if (!b.emT) emit('empina'); b.emT += dt; b.abaixa = false; P.h = HS; if (b.emT > EMPINA) { const t = b.emT; b.ep = b.emT = 0; cairDeCostas(t); } return false;
+  }
+  function cairDeCostas(t) { emit('virou', { t }); if (W.terr) { perdeEquilibrio(1, 'empinada'); if (P.bici) desmontar('tombo'); return; } desmontar('tombo'); P.v.x *= .4; P.v.z *= .4; P.stumbleT = 1; P.landed = 1; P.flow = 0; emit('tropeco', { fv: 0 }); }
+  function animaTruque(dt) { const b = P.bici; b.em += ((b.emT > 0 ? .66 + .34 * Math.min(1, b.emT / EMPINA) ** 2 : 0) - b.em) * Math.min(1, dt * (b.emT > 0 ? 7 : 11)); if (b.em < .001) b.em = 0; }
   function desmontar(por) {
     const b = P.bici; if (!b) return; P.bici = null; P.biciCD = .35; P.flip = -1; P.h = HS; emit('desceu', { por, p: { ...P.p }, v: { ...P.v }, face: P.face, inc: b.inc, pit: b.pit, ped: b.ped }); if (P.st === 'chao' && any(P.p.x, P.p.y + .05, P.p.z, HS)) go('desliza', { T: .4 }); /* desceu embaixo de alguma coisa: segue agachado */
   }
@@ -684,7 +707,7 @@ window.Fisica = function () {
     const b = P.bici, fv = P.vy0, p = P.p, gb = P.gbox, ar = P.airT, novo = gb !== P.tkb, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), f = P.flip, ajuda = P.ajuda; P.flip = -1; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = P.jato = false;
     if (gb && gb.type === 'spring') { P.v.y = gb.forca || 17.5; P.g = false; P.gbox = null; P.airT = 0; P.cut = true; P.tk = { ...p }; P.tkb = gb; go('ar'); emit('mola'); return; }
     emit('pouso', { fv, surf: gb && gb.surf, y: p.y }); const cai = mt => { desmontar('tombo'); P.v.x *= .4; P.v.z *= .4; P.stumbleT = 1; P.landed = 1; P.flow = 0; go('chao'); emit('tropeco', { fv, mortal: mt }); };
-    if (f >= 0 && f < .80) { cai(true); return; } if (fv < -21 - W.hab.pouso * 4 && !(W.esc > 0 && escudar('queda'))) { cai(false); return; }
+    if (f >= 0 && f < .80 || truqueAberto()) { cai(true); return; } fimTruque(); if (fv < -21 - W.hab.pouso * 4 && !(W.esc > 0 && escudar('queda'))) { cai(false); return; }
     if (f >= .80) emit('mortal', { gira: P.gira }); if (novo && !ajuda && d > 8.5 && ar > .55) emit('longo', { d: d - 2.5 }); P.landed = clamp((-fv - 4) / 14, 0, 1); b.mola = P.landed; if (fv < -14) { P.v.x *= .9; P.v.z *= .9; } go('chao');
   }
   /* a pose acompanha: deita na curva, levanta o nariz na subida e no salto, fica em pé para dar força e no ar */
@@ -693,12 +716,14 @@ window.Fisica = function () {
     const dy = P.g ? (W.terr ? P.rampa : hs > .5 ? b.vS / hs : 0) : clamp(P.v.y / Math.max(6, hs), -.55, .7) * .75; b.pit += (Math.atan(clamp(dy, -1.1, 1.1)) - b.pit) * k(P.g ? 14 : 3.5);
     if (forca && hs < W.eq.bici * 1.12) b.ped = (b.ped + Math.min(12.5, 2 + hs * .95) * dt) % (Math.PI * 2); else { const d = Math.PI / 2 - b.ped, a = Math.atan2(Math.sin(d), Math.cos(d)); b.ped += clamp(a, -6 * dt, 6 * dt); } /* sem força, o pedivela para na horizontal */
     b.pe += ((!P.g || P.boostT > 0 || forca && hs < W.eq.bici * .82 || W.terr && hs > 9 ? 1 : .12) - b.pe) * k(5); b.bx += ((b.abaixa ? 1 : 0) - b.bx) * k(13); b.mola = Math.max(0, b.mola - dt * 3.2);
+    animaTruque(dt);
   }
   const PEDALA = {
     chao(dt, I, il) {
       const f0 = P.face, teto = abaixar(I), base = P.g || P.coyote > 0; if (P.gbox && P.gbox.tobo) { go('desliza', { T: .3 }); return; } /* fachada inclinada demais para rodar */
       if (P.buf > 0 && base && !teto) { P.h = HS; P.bici.abaixa = false; saltarBici(); integrar(dt); vestirPose(dt, il, f0); return; }
-      if (I.flip && P.g && P.hs > 4 && !teto && P.stumbleT <= 0) { saltarBici(); P.flip = 0; P.giros = 0; P.gira = 'costas'; P.v.y = Math.max(P.v.y, 9.6); emit('giro'); integrar(dt); vestirPose(dt, il, f0); return; } /* MORTAL no chão: salta e já gira */
+      const toque = empinar(dt, I, teto); if (!P.bici) return;
+      if (toque) { saltarBici(); P.flip = 0; P.giros = 0; P.gira = giraBici(I, il); P.v.y = Math.max(P.v.y, 9.6); emit('giro'); integrar(dt); vestirPose(dt, il, f0); return; } /* MORTAL no chão: salta e já gira */
       if (W.terr) {
         P.raspaT -= dt; soprar(dt); if (descerMorro(dt, I, il, P.bici.abaixa)) return; P.hs = Math.hypot(P.v.x, P.v.z); if (P.bici.freia && P.hs > 6) P.skid = Math.min(1, P.skid + dt * 12); else P.skid = Math.max(0, P.skid - dt * 5); const alto = P.h; if (seguirMorro(dt)) { P.h = alto; vestirPose(dt, il, f0); return; } if (!P.bici) return; if (P.st === 'chao' && travou(dt, I, il)) return; if (!P.bici) return; encarar(dt, 12); contatoChao(); vestirPose(dt, il, f0); return;
       }
@@ -709,10 +734,10 @@ window.Fisica = function () {
       if (!P.g && P.coyote <= 0) { P.tk = { ...P.p }; P.tkb = b0(); P.tkv = P.hs; P.cut = true; P.semPulo = true; P.flip = -1; go('ar'); }
     },
     ar(dt, I, il) {
-      const f0 = P.face, v = P.v; abaixar(I);
+      const f0 = P.face, v = P.v; { const teto = abaixar(I), b = P.bici; if (b.ep && !(I.flipHold && P.airT < .22)) fimEmpina(); truqueNoAr(dt, I, il, teto); }
       if (W.terr) { MORRO.ar(dt, I, il); if (P.bici) { P.h = P.bici.abaixa ? HB : HS; vestirPose(dt, il, f0); } return; }
       voar(dt, I, il); if (P.buf > 0 && P.coyote > 0) saltarBici(); if (!P.cut && !I.hold && P.airT > .07) { if (v.y > 3) v.y *= .6; P.cut = true; }
-      if (I.flip && P.flip < 0 && P.airT > .05) { P.flip = 0; P.gira = 'costas'; if (P.airT < .35) v.y = Math.max(v.y, 5); emit('giro'); } if (P.flip >= 0) { P.flip += dt / .58; if (P.flip >= 1) { P.flip = -1; emit('mortal', { gira: 'costas' }); } }
+      if (I.flip && P.flip < 0 && P.airT > .05 && !P.bici.tq) { P.flip = 0; P.gira = giraBici(I, il); if (P.airT < .35) v.y = Math.max(v.y, 5); emit('giro'); } if (P.flip >= 0) { P.flip += dt / .58; if (P.flip >= 1) { P.flip = -1; emit('mortal', { gira: P.gira }); } }
       if (I.eqP && abrir(I, il)) return; empuxo(dt, I, il); grav(dt); integrar(dt); encarar(dt, 5); vestirPose(dt, il, f0); if (P.g) { pousarBici(I, il); return; } if (pegar(il)) return;
       if (hit) { const h = hit, into = il > .1 ? I[h.ax] * h.s : 0, e = borda(h); if (e && into > .3 && P.v.y < 6.5 || P.pre > 5.5 && P.pre - P.hs > 3.2) { desmontar('parede'); contato(I, il); if (!NOAR[P.st]) return; } }
     },
