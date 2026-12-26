@@ -8,7 +8,8 @@ const lerpA = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.P
 
 /* ---------------- progresso salvo ---------------- */
 const prog = Progresso(); let save = prog.carregar();
-let deVerdade = null; /* na corrida com amigo o jogo usa uma cópia do progresso, e só o verdadeiro é gravado */ const persist = () => { if (!prog.gravar(deVerdade || save) && !persist.avisou) { persist.avisou = true; toast('Progresso não salvo', 'o navegador bloqueou o armazenamento'); } };
+let NUV = null; /* progresso na nuvem, em nuvem.js: null enquanto estiver desligado */
+let deVerdade = null; /* na corrida com amigo o jogo usa uma cópia do progresso, e só o verdadeiro é gravado */ const persist = () => { if (!prog.gravar(deVerdade || save) && !persist.avisou) { persist.avisou = true; toast('Progresso não salvo', 'o navegador bloqueou o armazenamento'); } if (NUV) NUV.mexeu(); };
 const cfg = () => save.cfg;
 /* o lugar dos botões na tela, escolhido em Ajustes */
 const BT = Botoes({ cfg: () => save.cfg, gravar: () => persist(), som: () => som.audio() });
@@ -679,6 +680,11 @@ const PRESENTES = { '9f3b9dcfadd0ea443f237c0b25375ed7196fe2a3': 1000 }; async fu
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('salto:' + c)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 40), v = PRESENTES[h]; if (!v) { som.ruim(); diz('Código não encontrado. Confira as letras.'); return; } if (save.pres[h]) { som.ruim(); diz('Você já usou este código.'); return; }
   save.pres[h] = 1; save.grana = Math.min(1e6, save.grana + v); persist(); INI.topo(); som.compra(); e.value = ''; e.blur(); diz(`+${v} moedas no seu saldo!`, true);
 }
+/* progresso na nuvem: só mexe no jogo parado no menu */
+function refazMenu(cara) { aplicarHab(); if (cara) aplicarVisual().catch(() => {}); renderMenu(); if ($('aces').classList.contains('on')) renderAces(); }
+NUV = Nuvem({ prog, AC, som, presentes: PRESENTES, save: () => deVerdade || save, conf: () => AMIGO.rede.conf(), parado: () => mode === 'menu' && !deVerdade, pronto: () => mode === 'menu' && !$('loading'), correndo: () => mode !== 'menu' && mode !== 'pause' && mode !== 'end',
+  grava() { const livre = mode === 'menu' && !deVerdade, s = deVerdade || save, q = s.traje + s.pessoa; prog.gravar(s, livre); if (livre && !$('loading') && prog.chegou()) refazMenu(q !== s.traje + s.pessoa); },
+  aplicou(cara) { const ok = prog.gravar(save); refazMenu(cara); return ok; } });
 $('bPr').onclick = () => { som.audio(); resgatar(); }; $('prCod').addEventListener('keydown', e => { if (e.key === 'Enter') resgatar(); });
 const abrirAjustes = de => { volta = de; msgAj = prog.aviso || ''; renderAjustes(); abrir('ajustes'); }; $('bAjM').onclick = $('bAjL').onclick = () => abrirAjustes('menu'); $('bAjP').onclick = () => abrirAjustes('pause'); $('bAjF').onclick = () => { ctl.cancelar(); if (volta === 'menu') renderMenu(); abrir(volta); };
 $('linhas').innerHTML = LINHAS.map(([n, , b, d]) => `<p><b>${n}</b> +${b}<br>${d}</p>`).join('');
