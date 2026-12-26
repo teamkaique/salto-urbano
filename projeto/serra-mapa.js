@@ -1,6 +1,6 @@
 /* Serra Abaixo: o que existe em cima do relevo. Checkpoints, moedas, atalhos, pontes, vila e tudo o que cai, rola e desmorona.
    Cada perigo começa quando a pessoa passa por um ponto da trilha (gat) e segue um tempo fixo, então é o mesmo em todo aparelho. */
-window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 330, serra: true, livre: true, semente: 17, build: B => B.serra() };
+window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 290, dia: .0125, serra: true, livre: true, semente: 17, build: B => B.serra() };
 window.Serra.mapa = function (T, q, SE, K) {
   const { L, D, M, box, cyl, put, addBox, trap, pt, world, city, RIT } = q, { clamp, mix, sm, rn } = K, { R0, RA, h, real } = SE, PI = Math.PI, tx = z => R0.x(z), ty = z => h(R0.x(z), z), V3 = T.Vector3;
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; }, foto = (n, t, o) => novo(n, () => real ? city.vis.foto(t, o) : new T.MeshBasicMaterial());
@@ -14,9 +14,9 @@ window.Serra.mapa = function (T, q, SE, K) {
   const ev = o => { o.t0 = -1; SE.din.push(o); o.tau = t => o.t0 === -1 ? -1 : t - o.t0; return o; };
   const reg = (z, n, s) => L.regioes.push({ z, n, s }), lama = (z, dx, w, c) => SE.lama.push({ z, x: tx(z) + dx, w, c }), dica = (z, tipo) => L.hints.push({ z, tipo });
   const cp = z => { const w = R0.w(z); q.cur = { x: tx(z), y: ty(z), z0: z + 2, z1: z - 2, w: w * 2 + 1.6, len: 4 }; q.B.cp(.5); }, moeda = (x, z, a = 1.05) => q.B.coin(x, h(x, z) + a, z);
-  const fila = (r, z0, z1, n, dx = 0, dx1 = dx) => { for (let i = 0; i < n; i++) { const k = i / Math.max(1, n - 1), z = mix(z0, z1, k); moeda(r.x(z) + mix(dx, dx1, k), z); } };
+  const fila = (r, z0, z1, n, dx = 0, dx1 = dx) => { n = Math.max(2, Math.round(n * .7)); for (let i = 0; i < n; i++) { const k = i / Math.max(1, n - 1), z = mix(z0, z1, k); moeda(r.x(z) + mix(dx, dx1, k), z); } };
   /* moedas no arco de quem sai da rampa embalado */
-  const arco = (r, z, v = 19, n = 4, vy = 3) => { const y0 = h(r.x(z + .3), z + .3); for (let i = 1; i <= n; i++) { const t = i * .2, zz = z - v * t; q.B.coin(r.x(zz), Math.max(y0 + vy * t - 12.5 * t * t + 1.1, h(r.x(zz), zz) + 1.05), zz); } };
+  const arco = (r, z, v = 19, n = 4, vy = 3) => { const y0 = h(r.x(z + .3), z + .3); n = Math.max(2, n - 1); for (let i = 1; i <= n; i++) { const t = i * .24, zz = z - v * t; q.B.coin(r.x(zz), Math.max(y0 + vy * t - 12.5 * t * t + 1.1, h(r.x(zz), zz) + 1.05), zz); } };
   const atalho = (i, zf, seg, dif) => { const r = RA[i], z = zf; q.B.ficha(r.x(z), h(r.x(z), z), z, r.nome, seg, dif); L.rotas.push({ nome: r.nome, dif, seg, de: 0, pts: [{ x: r.x(z), y: h(r.x(z), z), z }], ficha: L.fichas.length - 1, serra: i }); fila(r, r.z0 - 22, zf + 6, 5); fila(r, zf - 8, r.z1 + 12, 4); };
 
   /* ================= perigos ================= */
@@ -67,7 +67,7 @@ window.Serra.mapa = function (T, q, SE, K) {
   SE.anda = (t, p) => { for (const e of SE.din) { if (e.t0 === -1 && p.z < e.gat && e.tipo !== 'quebra') { e.t0 = t; e.novo = true; } const k = e.tau(t); if (e.b) e.b.off = !(k >= e.cai); if (e.bs) for (const [b, i] of e.bs) b.off = !(k >= i); } };
   SE.volta = z => { for (const e of SE.din) { if (e.z < z) { e.t0 = -1; e.feito = false; e.novo = false; } else if (e.tipo !== 'quebra') e.t0 = -999; } SE.anda(0, { z: 1e9 }); };
   /* o que vem atrás: a pedra, a terra, a água. Espera quem tropeçou, mas nunca para */
-  const FR = SE.frente = { z: 1e9, seg: null, passo(dt, p, caido) { if (!FR.seg) { for (const s of SE.segue) if (p.z < s.ini && p.z > s.fim + 6) { FR.seg = s; FR.z = Math.max(s.solta, p.z + s.folga); FR.t = 0; } if (!FR.seg) return false; } const s = FR.seg; FR.t += dt; FR.z = Math.min(FR.z - s.v * (caido ? .5 : FR.t < 2.6 ? .55 : 1) * dt, p.z + s.folga); if (p.z < s.fim) { FR.seg = null; FR.passou = s; FR.zp = FR.z; return false; } return FR.z < p.z + .9; }, volta() { FR.seg = null; FR.passou = null; FR.z = 1e9; } };
+  const FR = SE.frente = { z: 1e9, seg: null, passo(dt, p, caido) { if (!FR.seg) { for (const s of SE.segue) if (p.z < s.ini && p.z > s.fim + 6) { FR.seg = s; FR.z = Math.max(s.solta, p.z + s.folga); FR.t = 0; } if (!FR.seg) return false; } const s = FR.seg; FR.t += dt; FR.z = Math.min(FR.z - s.v * (caido ? .5 : FR.t < 4 ? .5 : 1) * dt, p.z + s.folga); if (p.z < s.fim) { FR.seg = null; FR.passou = s; FR.zp = FR.z; return false; } if (s.tipo === 'agua' && p.y > ty(p.z) + 3) { FR.z = Math.max(FR.z, p.z + 18); return false; } /* no alto da margem a água não chega */ return FR.z < p.z + .9; }, volta() { FR.seg = null; FR.passou = null; FR.z = 1e9; } };
   /* ================= montagem ================= */
   function serra() {
     q.y = L.y0; q.z = -2720; const N = [1, 1, 1];
@@ -82,7 +82,7 @@ window.Serra.mapa = function (T, q, SE, K) {
     arvoreCai(-803, 1, { alta: true }); arvoreCai(-826, -1); lama(-838, 1.2, 2.6, 4); fila(R0, -846, -872, 4); arvoreCai(-886, 1, { n: 1 }); cp(-896); arco(R0, -906, 20, 5); arvoreCai(-944, -1, { gat: 42 }); arvoreCai(-969, 1, { alta: true, gat: 44 }); fila(R0, -948, -982, 5); cp(-988);
     /* --- 3. desfiladeiro --- */
     reg(-998, 'Desfiladeiro', 'paredões, pontes e grandes quedas'); arco(R0, -1004, 20, 5, 1); dica(-990, 'absorve'); lasca(-1040, 1, -1.5, 2, 1); arco(R0, -1061, 19, 3); cp(-1080); dica(-1088, 'ponte'); ponte(); fila(R0, -1100, -1132, 5);
-    for (const [z, dx, w, dy] of [[-1102, 9.5, 5, .6], [-1111, 11.5, 4.4, 0], [-1120, 11, 4.4, -.6], [-1129.5, 9, 5, -1]]) pilar(tx(z) + dx, z, ty(-1095) + (z + 1095) * .22 + dy + .4, w * [1.2, 1, .9][D]); for (const p of SE.pilares) q.B.coin(p.x, p.y + 1.1, p.z); { const p = SE.pilares[2]; q.B.ficha(p.x, p.y, p.z, 'Pilares do abismo', false, 4); L.rotas.push({ nome: 'Pilares do abismo', dif: 4, seg: false, de: 0, pts: SE.pilares.map(p => ({ x: p.x, y: p.y, z: p.z })), ficha: L.fichas.length - 1 }); }
+    for (const [z, dx, w, dy] of [[-1101.5, 6.6, 5.4, .3], [-1111, 7.4, 4.8, -.1], [-1120, 7.4, 4.8, -.5], [-1129, 6.4, 5.4, -.7]]) pilar(tx(z) + dx, z, ty(-1095) + (z + 1095) * .22 + dy + .4, w * [1.2, 1, .9][D]); for (const p of SE.pilares) q.B.coin(p.x, p.y + 1.1, p.z); { const p = SE.pilares[2]; q.B.ficha(p.x, p.y + 1.1, p.z, 'Pilares do abismo', false, 4); L.rotas.push({ nome: 'Pilares do abismo', dif: 4, seg: false, de: 0, pts: SE.pilares.map(p => ({ x: p.x, y: p.y, z: p.z })), ficha: L.fichas.length - 1 }); }
     cp(-1144); atalho(2, -1252, true, 4); lasca(-1166, -1, 1.2, 2.2, 1); lasca(-1180, 1, -1.6, 2.1, .95, { n: 1 }); fila(R0, -1170, -1200, 4, -1.4, 1.4); arco(R0, -1212, 19, 5, 1); cp(-1238);
     desmonta(-1262, { forma: 'portico', gat: 36, w: 9, alt: 9, sobra: [[0, -.05, -3, 9.5, .8, .7, .95], [0, 1.24, -14, 10, .7, .7, 1.25]] }); dica(-1240, 'desaba'); arco(R0, -1299, 19, 4); dica(-1286, 'fenda'); cp(-1322); lasca(-1342, 1, 1.4, 2.3, 1); lasca(-1356, -1, -1.6, 2.2, 1, { n: 1 }); fila(R0, -1360, -1384, 4); arco(R0, -1392, 20, 5, 1); cp(-1420); rolante(-1434, 1, 1.2, 3.1, .4, { de: 22, ate: 22, dur: 1.9 }); arco(R0, -1452, 20, 5);
     /* --- 4. cachoeiras --- */

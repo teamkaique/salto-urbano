@@ -136,7 +136,7 @@ W.on = (id, d) => {
     case 'tombo': som.pancada(.8, true); som.tombo(1); som.rola(); fimCombo(); cam.soco(0, -1, .8); if (save.cfg.vibra && navigator.vibrate) try { navigator.vibrate(120); } catch (e) {} toast('Perdeu o equilíbrio', { manobra: 'termine a manobra antes de tocar o chão', pancada: 'caia numa ladeira ou aperte deslizar no pouso', batida: 'desvie ou pule antes de bater', piso: 'segure menos a curva em piso solto' }[d.por] || 'levanta e segue'); break;
     case 'levantou': case 'estica': case 'troncoP': break; case 'raspou': som.toca('raspa', .5, .8, 0, 2200); som.ruim(); if (!calmo) cam.shake = Math.max(cam.shake, .15); break; case 'bateu': som.pancada(.5 + Math.min(.5, d.perda / 20), d.perda > 9); som.choque(); cam.soco(P.v.x * .1, P.v.z * .1, .7); break;
     case 'voo': manobra('voo', Math.round(d.t * 160)); break;
-    case 'aterrissa': if (d.q === 'perfeita') { manobra('pousoS', Math.round(d.ar * 60)); som.perfeito(); } if (d.ar > .95 && d.q !== 'ruim') manobra('salto', Math.round(d.d * 5)); if (d.q === 'dura') som.ruim(); break;
+    case 'aterrissa': if (d.q === 'perfeita' && d.ar > .7) { manobra('pousoS', Math.round(d.ar * 60)); som.perfeito(); } if (d.ar > .95 && d.q !== 'ruim') manobra('salto', Math.round(d.d * 5)); if (d.q === 'dura') som.ruim(); break;
     case 'pulo': som.pulo(P.tkb && P.tkb.surf); burst(p.x, p.y + .1, p.z, 4, 0xe8dccb, 2, .4, .6); break;
     case 'pouso': if (d.fv < -5) { som.pouso(d.surf, d.fv); burst(p.x, p.y + .05, p.z, 6, 0xe8dccb, 2.2, .45, .5); } if (d.fv < -8) fx.impact(p.x, p.y, p.z, Math.min(1.6, -d.fv / 13)); if (d.fv < -18 && !calmo) cam.shake = Math.min(.3, -d.fv / 90); break;
     case 'vault': if (d.k !== 'barreira') som.mao(); som.tecido(); manobra(d.k); break;
@@ -186,7 +186,7 @@ const DICAS = {
 const FEITA = { speed: ['speed', 'dash', 'lateral'], kong: ['kong'], porbaixo: ['porbaixo'], sobe: ['sobe'], subiu: ['subiu'], parede: ['wallrun', 'wallrunL'], zigue: [], poco: [], rola: ['rolP'] };
 function dica(id, vezes = [4, 2, 0][DIF[save.dif].k]) { if (treino || hintT > 1.2 || (save.dicas['d_' + id] || 0) >= vezes || (FEITA[id] || []).some(k => save.dicas[k])) return; save.dicas['d_' + id] = (save.dicas['d_' + id] || 0) + 1; $('hint').innerHTML = txt(DICAS[id]); $('hint').classList.add('on'); hintT = 5; }
 let olhaT = 0;
-function ensinar(dt) {
+function ensinar(dt) { if (W.terr) { for (const h of L.hints) if (!h.shown && P.p.z < h.z) { h.shown = true; if (P.p.z > h.z - 20) dica(h.tipo); } return; }
   for (const h of L.hints) if (!h.shown && P.p.z < h.z) { h.shown = true; dica(h.tipo); }
   if (tri) return; olhaT -= dt; if (olhaT > 0) return; olhaT = .12;
   if (P.st === 'queda' && P.v.y < -13) { const a = fis.prever(); if (a && P.p.y - a.y > 1.5) dica('rola'); }
@@ -254,7 +254,7 @@ function comecar(i, desafio, c) {
   if (LEVELS[i].aventura) return comecarAv(); if (LEVELS[i].hotel && !aventura.turma.length) return comecarHotel(i, c); if (LEVELS[i].serra && !Serra.im) return comecarSerra(i, desafio, c);
   des = desafio || null; document.body.classList.toggle('des', !!des);
   save.hist[i] = 1;
-  som.audio(); treino = false; document.body.classList.remove('tn'); escala = 1; lvl = i; carregar(LEVELS[i]); retomada = !!c && reporCorrida(c); if (!retomada) largarCorrida(); save.last = i; persist(); inteiro(); $('lvName').textContent = `Fase ${i + 1} · ${def.name}`; abrir(null); mode = 'play'; if (!def.hotel && !def.serra) heli.comecar(P.p); inicio = clock; cam.atualizar(0, true); iniciarFitas(); if (retomada) toast('Continuando', `fase ${i + 1}, do checkpoint em ${c.p}% do percurso`); else { toast(des ? 'Desafio do dia' : def.name, des ? des.texto : def.lema); if (!tri) dica('correr', 1); }
+  som.audio(); treino = false; document.body.classList.remove('tn'); escala = 1; lvl = i; carregar(LEVELS[i]); retomada = !!c && reporCorrida(c); if (!retomada) largarCorrida(); save.last = i; persist(); inteiro(); $('lvName').textContent = `Fase ${i + 1} · ${def.name}`; abrir(null); mode = 'play'; if (!def.hotel && !def.serra) heli.comecar(P.p); inicio = clock; cam.atualizar(0, true); iniciarFitas(); if (retomada) toast('Continuando', `fase ${i + 1}, do checkpoint em ${c.p}% do percurso`); else { toast(des ? 'Desafio do dia' : def.name, des ? des.texto : def.lema); if (!tri && !def.serra) dica('correr', 1); }
 }
 /* ---------------- aventura ---------------- */
 let abrindo = false;
@@ -681,7 +681,7 @@ const AMIGO = Amigo(T, {
     for (const k of ['hab', 'habOff', 'ac', 'eqp']) save[k] = eq ? JSON.parse(JSON.stringify(deVerdade[k] || {})) : {}; aplicarHab();
     save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); carregar(LEVELS[l]); if (def.aventura) { aventura.comecar(); timeLeft = limit = 1500; /* folga: a luta não tem relógio na tela */ } $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
   },
-  largada() { soltar(); mode = 'largada'; if (!def.aventura) heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; if (def.aventura) W.t = 0; if (def.rival) chamarRival(); toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
+  largada() { soltar(); mode = 'largada'; if (!def.aventura && !def.serra) heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; if (def.aventura) W.t = 0; if (def.rival) chamarRival(); toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
   repor() { if (!deVerdade) return; const { fp: f, vol, volMus } = save; save = deVerdade; deVerdade = null; save.fp = f; if (vol !== undefined) save.vol = vol; if (volMus !== undefined) save.volMus = volMus; aplicarHab(); document.body.classList.remove('amigo'); $('bMenu').textContent = 'Fases'; persist(); },
 });
 function fimAmigo(ok) { const q = progress(); mode = 'end'; if (ok) som.venceu(); else som.ruim(); if (document.exitPointerLock) document.exitPointerLock(); cenaFinal(ok ? 'vitoria' : 'derrota', 2.2); AMIGO.terminou(ok, q); }
