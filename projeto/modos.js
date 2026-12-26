@@ -43,7 +43,7 @@ window.Modos = function (T) {
     { id: 'intocavel', n: 'Intocável', d: 'Complete uma fase no difícil sem cair', traje: 'rubro', v: s => [E(s).intocavel ? 1 : 0, 1] },
     { id: 'rival', n: 'Acerto de contas', d: 'Alcance o rival na fase 10', traje: 'seguranca', v: s => [E(s).rival ? 1 : 0, 1] },
     { id: 'torre', n: 'Por cima da poeira', d: 'Complete A queda da torre', p: 80, v: s => [Object.keys(s.feito[10] || {}).length ? 1 : 0, 1] },
-    { id: 'hotel', n: 'Punhos da cidade', d: 'Vença a turma do Hotel Maré Alta', p: 80, v: s => [Object.keys(s.feito[11] || {}).length ? 1 : 0, 1] },
+    { id: 'hotel', n: 'Sem olhar para trás', d: 'Escape do Hotel Inferno', p: 80, v: s => [Object.keys(s.feito[11] || {}).length ? 1 : 0, 1] },
     { id: 'submundo', n: 'Luz no fim do túnel', d: 'Escape do Submundo', p: 80, v: s => [Object.keys(s.feito[15] || {}).length ? 1 : 0, 1] },
     { id: 'fantasma', n: 'Melhor que ontem', d: 'Vença o seu fantasma 5 vezes', p: 60, v: s => [E(s).fantasma || 0, 5] },
     { id: 'explorador', n: 'Explorador', d: 'Ache todas as rotas de uma fase', p: 60, v: (s, R) => [Math.max(0, ...R.map((t, i) => t && Object.keys(s.fichas[i] || {}).length >= t ? 1 : 0)), 1] },

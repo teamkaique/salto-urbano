@@ -109,4 +109,4 @@ window.Hotel.mapa2 = function (T, q, K) {
   return { cobertura, vizinho, ginasio, corredorEscola, refeitorio, biblioteca, campo, onibus };
 };
 window.Hotel.dentro = L => (x, z) => L.hotel.ambs.some(a => z < a.z0 + 4 && z > a.z1 - 4 && Math.abs(x - a.x) < a.hw + 1.6 && (a.y < -40 || a.poco));
-window.Hotel.FASE = { name: 'Hotel Inferno', lema: 'não olhe para trás', hab: 'Fogo que persegue, luta correndo, quinze destruições e fuga de bicicletas', time: 1800, hour: 22.4, ceu: 'limpo', semente: 91, livre: true, hotel: true, previa: true, build: B => B.inferno() };
+window.Hotel.FASE = { name: 'Hotel Inferno', lema: 'não olhe para trás', hab: 'Fogo que persegue, luta correndo, quinze destruições e fuga de bicicletas', time: 1800, hour: 22.4, ceu: 'limpo', semente: 91, livre: true, hotel: true, build: B => B.inferno() };

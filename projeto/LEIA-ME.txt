@@ -19,7 +19,9 @@ Pendurado numa borda: esquerda e direita andam pela borda, pular junto com um la
 
 Habilidades: compradas com moedas no menu. Tempo lento: tecla T, direcional para cima no controle ou botao LENTO na tela.
 Segundo impulso: apertar pular de novo no ar.
-A fase 12 e a de luta (Hotel Mare Alta) e fica aberta desde o comeco.
+Hotel Inferno (fase 12): botao vermelho e laranja no menu, aberta desde o comeco. Fuga de 1,7 km por um hotel em chamas e uma escola.
+  O fogo e a gangue vem atras; nao ha relogio na tela. GOLPE correndo derruba o guarda e da impulso; DEFESA na hora do aviso vira contra-ataque.
+  Agarrado: aperte GOLPE para se soltar. O chefe da cobertura pode ser vencido ou deixado para tras.
 
 Ascensao (fase 13): botao no topo do menu. Corrida unica de 1,6 km, do chao da avenida ao topo do arranha-ceu, 215 m acima.
   Oito destruicoes mudam o caminho. Fica aberta desde o comeco.
@@ -48,7 +50,7 @@ Nunca coloque ali a chave secret nem a service_role. Sem configuracao, o botao a
 rede.js cuida da conexao, amigo.js cuida da sala, da corrida e do placar, turma.js cuida da lista de amigos, e a ponte com o jogo fica no fim de jogo.js.
 Sala: os dois podem trocar a fase, a dificuldade e o proprio personagem, ligar habilidades e acessorios e comecar a corrida. A sala nao se desfaz entre as corridas.
 Depois da corrida: Revanche, Proxima fase ou Escolher outra fase. Na pausa: Recomecar os dois ou Trocar de fase, que so valem se o outro aceitar.
-Todas as 16 fases entram. Na 10, cada um persegue o seu Saulo; na 12, cada um enfrenta os seus guardas. Vence quem termina antes.
+Todas as 16 fases entram. Na 10, cada um persegue o seu Saulo; na 12, cada um foge do seu fogo e dos seus guardas. Vence quem termina antes.
 Convite: "Convidar amigo" cria a sala e abre o compartilhar com o link. Quem recebe toca no link e em "Entrar na corrida".
 O codigo de 5 letras continua existindo, so como reserva, em "Seu amigo nao consegue abrir o link?".
 Amigos: a lista fica guardada no aparelho, sem conta e sem tabela no Supabase. Cada amizade usa um canal com nome sorteado.

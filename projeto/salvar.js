@@ -20,8 +20,11 @@ window.Progresso = function () {
     4: s => ({ ...s, antigo4: { best: s.best, rank: s.rank }, best: {}, rank: {}, amigos: [] }), // os desastres mudaram o percurso das fases: mesma regra
   };
   function atualizar(s) { let v = Number.isInteger(s.v) && s.v >= 0 && s.v <= VERSAO ? s.v : 2; while (v < VERSAO) { s = DEGRAU[v](s); v++; } s.v = VERSAO; return s; }
+  /* a fase 12 virou o Hotel Inferno: só o tempo, os pontos e a corrida parada dela recomeçam; estrelas, vitória e moedas ficam. É uma marca, e não uma versão nova,
+     para o progresso continuar valendo se um aparelho ainda abrir o jogo anterior */
+  function fase12(s) { if (s.hotel === 1) return s; const e = (o, dela) => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => /^11_/.test(k) === dela)); return { ...s, hotel: 1, antigo5: { best: e(s.best, true), rank: e(s.rank, true) }, best: e(s.best, false), rank: e(s.rank, false), amigos: (Array.isArray(s.amigos) ? s.amigos : []).filter(a => obj(a).l !== 11), corrida: obj(s.corrida).l === 11 ? null : s.corrida }; }
   function validar(bruto) {
-    const s = atualizar({ ...obj(bruto) }), o = { ...s }; o.unlocked = Math.round(num(s.unlocked, 1, FASES, 1)); o.grana = Math.round(num(s.grana, 0, 1e6, -1));
+    const s = fase12(atualizar({ ...obj(bruto) })), o = { ...s }; o.unlocked = Math.round(num(s.unlocked, 1, FASES, 1)); o.grana = Math.round(num(s.grana, 0, 1e6, -1));
     o.best = {}; for (const [k, e] of Object.entries(obj(s.best))) { const m = COM.exec(k), b = obj(e); if (m && DIFS.includes(m[2])) o.best[k] = { stars: Math.round(num(b.stars, 0, 3, 0)), score: Math.round(num(b.score, 0, 1e7, 0)), time: num(b.time, 0, 3600, 0), combo: Math.round(num(b.combo, 0, 999, 0)) }; }
     o.rank = {}; for (const [k, l] of Object.entries(obj(s.rank))) if (COM.test(k) && DIFS.includes(COM.exec(k)[2]) && Array.isArray(l)) o.rank[k] = l.map(obj).filter(q => num(q.s, 0, 1e7, -1) >= 0 && num(q.t, 0, 3600, -1) >= 0).slice(0, 5).map(q => ({ s: Math.round(q.s), t: q.t, c: num(q.c, 0, 999, 0) | 0, f: num(q.f, 0, 99, 0) | 0 }));
     o.estrelas = {}; for (const [k, v] of Object.entries(obj(s.estrelas))) if (SO.test(k)) o.estrelas[k] = Math.round(num(v, 0, 3, 0));
@@ -46,7 +49,7 @@ window.Progresso = function () {
   function abrirEspaco() { try { let m = null, n = -1; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(FANTASMA)) { const l = localStorage.getItem(k).length; if (l > n) { n = l; m = k; } } } if (!m) return false; localStorage.removeItem(m); return true; } catch (e) { return false; } }
   let falhou = false; function gravar(s) { const t = JSON.stringify(s); for (;;) { try { localStorage.setItem(CHAVE, t); falhou = false; return true; } catch (e) { if (!abrirEspaco()) { falhou = true; return false; } } } }
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-  function exportar(s) { const { antigo, antigo3, antigo4, corrida, ...q } = s, b = btoa(unescape(encodeURIComponent(JSON.stringify(q)))); return `SALTO5-${soma(b)}-${b}`; }
+  function exportar(s) { const { antigo, antigo3, antigo4, antigo5, corrida, ...q } = s, b = btoa(unescape(encodeURIComponent(JSON.stringify(q)))); return `SALTO5-${soma(b)}-${b}`; }
   function importar(t) { const m = /SALTO5-([0-9a-z]+)-([A-Za-z0-9+/=]+)/.exec(String(t || '').replace(/\s/g, '')); if (!m || soma(m[2]) !== m[1]) return null; try { const s = JSON.parse(decodeURIComponent(escape(atob(m[2])))); return s && s.best ? validar(s) : null; } catch (e) { return null; } }
   return { carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; } };
 };

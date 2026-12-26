@@ -307,7 +307,7 @@ window.Fases = function (T, city) {
       L.quedaEm = v => { const m = baixo(v); return m < -58 ? -90 : Math.max(m - 16, -57.4); }; L.perfil = v => { let a = 0; for (const k of [-70, -35, 0, 35, 70]) a += baixo(v + k); return a / 5; }; if (def.desce) { const p = L.perfil; L.perfil = v => Math.max(-59.7, Math.min(24, p(v) - 46)); } // na descida o prédio é o mais alto em volta
       const t = R.filter(r => r.y > 80)[0], u = L.finish; if (!def.desce && t && u && window.Ascensao.farol && world.isObject3D && city.predios) L.sempre.push(window.Ascensao.farol(T, world, city, u.z + 30, u.y)); }
     if (def.submundo) { L.quedaEm = L.esgoto.quedaEm; L.perfil = () => -33; }
-    if (def.hotel) { const R = L.roofs, baixo = v => { let m = 1e9; for (const r of R) if (r.z0 + 7 > v && r.z1 - 7 < v && r.y < m) m = r.y; return m > 1e8 ? -59 : m; }; /* cair num rombo já conta uns metros abaixo do piso */ L.quedaEm = v => baixo(v) - (v < L.hotel.salto.z + 3 && v > L.hotel.salto.z - 175 ? 16 : 4.6); L.perfil = v => v > L.hotel.poco.z0 ? -40 : v > L.hotel.salto.z - 60 ? -14 : -50; }
+    if (def.hotel) { const R = L.roofs, rampas = L.boxes.filter(b => b.sl), baixo = v => { let m = 1e9; for (const r of R) if (r.z0 + 7 > v && r.z1 - 7 < v && r.y < m) m = r.y; for (const b of rampas) if (b.maxz + 7 > v && b.minz - 7 < v) m = Math.min(m, b.sl.a, b.sl.b); return m > 1e8 ? -59 : m; }; /* cair num rombo já conta uns metros abaixo do piso; em escada e rampa vale o degrau mais baixo: contando pelo de cima, quem subia andando morria no meio */ L.quedaEm = v => baixo(v) - (v < L.hotel.salto.z + 3 && v > L.hotel.salto.z - 175 ? 16 : 4.6); L.perfil = v => v > L.hotel.poco.z0 ? -40 : v > L.hotel.salto.z - 60 ? -14 : -50; }
     return L;
   }
 

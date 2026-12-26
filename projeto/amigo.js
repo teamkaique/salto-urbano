@@ -35,7 +35,7 @@ document.body.insertBefore(cria('div', '', document.body, 'amN'), document.getEl
 /* g: o que o modo precisa do jogo (a ponte fica no fim de jogo.js) */
 window.Amigo = function (T, g) {
   const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rede = Rede(), { MOD, LEVELS, DIF, LOJA, escapa, camera, P } = g, DIFS = Object.keys(DIF);
-  const pode = l => Number.isInteger(l) && l >= 0 && l < LEVELS.length && !LEVELS[l].previa /* todas: na 10 cada um persegue o seu Saulo, na 12 cada um enfrenta os seus guardas; vence quem termina antes */, FASES = LEVELS.map((f, i) => i).filter(pode), JOGO = 'saltoUrbano_amigo';
+  const pode = l => Number.isInteger(l) && l >= 0 && l < LEVELS.length /* todas: na 10 cada um persegue o seu Saulo, na 12 cada um enfrenta os seus guardas; vence quem termina antes */, FASES = LEVELS.map((f, i) => i).filter(pode), JOGO = 'saltoUrbano_amigo';
   const nomeOk = s => String(s || '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), tempo = ms => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(2).padStart(5, '0').replace('.', ',')}`;
   { const h = $('hudC'); cria('div', '', h, 'amH'); cria('i', '', $('prog'), 'amP'); const p = cria('p', '', $('pause').firstElementChild, 'pAmigo'); p.className = 'sub'; $('bResume').before(p); $('bResume').after(cria('div', '', $('pause').firstElementChild, 'pAmB')); }
 

@@ -3,7 +3,7 @@
  "private": true,
  "scripts": {
   "fisica": "node fisica.test.js && node acessorios.test.js && node asc_solido.js",
-  "navegador": "node navegador.test.js && node offline.test.js && node modos.test.js && node queda.test.js && node desastres.test.js && node habilidades.test.js && node lados.test.js && node chao.test.js && node joelho.test.js 0,9,10 x && node equipar.test.js && node ascensao.test.js && node missoes.test.js && node submundo.test.js && node fechar.test.js .. rapido",
+  "navegador": "node navegador.test.js && node offline.test.js && node modos.test.js && node queda.test.js && node desastres.test.js && node habilidades.test.js && node lados.test.js && node chao.test.js && node joelho.test.js 0,9,10 x && node equipar.test.js && node ascensao.test.js && node missoes.test.js && node submundo.test.js && node hotel.test.js && node fechar.test.js .. rapido",
   "rotas": "node todas.js",
   "amigo": "node amigo.test.js",
   "test": "npm run fisica && npm run navegador"

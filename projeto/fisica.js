@@ -56,7 +56,9 @@ window.Fisica = function () {
       const tp = topo(b, p.x, p.z);
       if (ax === 'y') { if ((d < 0 ? tp - p0 > .75 : p0 + P.h - b.miny > .12) && expulsa(b)) { if (P.v.y > 0) P.v.y = 0; continue; } if (d < 0) { p.y = tp; P.v.y = 0; P.g = true; P.gbox = b; } else { p.y = b.miny - P.h - .001; P.v.y = 0; } continue; }
       const step = tp - p.y;
-      if (b.sl && step > 0 && step < (ax === b.sl.ax ? .7 : DEGRAU + .06) && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; }
+      if (b.sl && step > 0 && step < (ax === b.sl.ax ? .7 : DEGRAU + .06)) { const q = any(p.x, tp + .01, p.z, P.h); if (!q) { p.y = tp + .001; continue; }
+        /* fim da rampa encostado no piso de cima: o corpo toca o piso antes de chegar à altura dele. Sobe o degrau que falta, em vez de travar até a pessoa pular */
+        if (q !== b && q.type === 'solid' && !q.sl && P.g && P.v.y <= .1) { const t = q.maxy; if (t - p.y <= DEGRAU && !any(p.x, t + .01, p.z, P.h)) { p.y = t + .001; continue; } } }
       if ((P.g || P.coyote > .08) && P.v.y <= .1 && step > 0 && step <= DEGRAU && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; }
       if ((P.st === 'ar' || P.st === 'queda') && P.v.y <= 3.5 && step > 0 && step <= (W.trilho ? .85 : .36) && b.type !== 'spring' && !any(p.x, tp + .01, p.z, P.h)) { p.y = tp + .001; continue; } // a ponta do pé passa por cima da quina em vez de o corpo travar nela
       const mn = b['min' + ax], mx = b['max' + ax];
