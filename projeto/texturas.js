@@ -36,5 +36,10 @@ window.Texturas = function (T, renderer, low) {
     const N = o.n, a = alvo(N, true, low ? 2 : 6), b = alvo(N, false, low ? 2 : 4), faz = () => { const [c, h] = pinta().map(q => imagem(q)); Object.assign(suja.uniforms.c, { value: c }); suja.uniforms.d.value = o.dirt; suja.uniforms.g.value = o.grain; desenha(suja, a); const q = inclina.uniforms; q.h.value = h; q.px.value = 1 / N; q.f.value = o.normal * N / 512; q.b.value = o.bump; desenha(inclina, b); c.dispose(); h.dispose(); };
     faz(); refazer.push(faz); return [a.texture, b.texture];
   }
-  return { foto, assa, ruido, trama, S, refaz() { for (const f of refazer) f(); } };
+  /* material desenhado aqui dentro (tapete, armário, forro...): f pinta a cor e o relevo, e passa pelo mesmo cálculo das fotos. g dá as fotos originais para serem recortadas */
+  function desenho(n, f, de, lado = S) {
+    if (feitas[n]) return feitas[n]; const cv = () => { const c = document.createElement('canvas'); c.width = c.height = lado; return c; }, a = cv(), b = cv(), ca = a.getContext('2d'), cb = b.getContext('2d'); cb.fillStyle = '#808080'; cb.fillRect(0, 0, lado, lado); f(ca, cb, lado, k => im[`tx_${k}.webp`], k => im[`tx_${k}_h.webp`]);
+    const cor = imagem(a, { anisotropy: an, encoding: T.sRGBEncoding }), rt = alvo(lado, false), [f1, r0, rh, rc, ao] = de; const faz = () => { const h = imagem(b), q = relevo.uniforms; Object.assign(q.h, { value: h }); q.c.value = cor; q.px.value = 1 / lado; q.f.value = f1 * lado / 512; q.r0.value = r0; q.rh.value = rh; q.rc.value = rc; q.ao.value = ao; desenha(relevo, rt); h.dispose(); }; faz(); refazer.push(faz); return feitas[n] = { cor, nra: rt.texture };
+  }
+  return { foto, desenho, assa, ruido, trama, S, refaz() { for (const f of refazer) f(); } };
 };
