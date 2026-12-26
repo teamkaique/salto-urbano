@@ -139,7 +139,7 @@ window.Amigo = function (T, g) {
   }
   /* segundos de verdade desde a última chamada: pausa, tela bloqueada e aparelho lento não param o relógio da corrida */
   function passou() { const e = passado(), d = Math.max(0, e - R.ultP); R.ultP = Math.max(e, R.ultP); return d; }
-  function terminou(ok, p) { if (!R || R.meu) return; mexeu = Date.now(); R.meuEm = Date.now(); R.meu = { r: R.rod, t: ok ? Math.max(1000, Math.round(passado() * 1000)) : null, p: ok ? 100 : clamp(Math.floor(p * 100), 0, 99) }; onde = 'fim'; pressa = true; mandar(); fechar(); }
+  function terminou(ok, p, ganho) { if (!R || R.meu) return; R.ganho = ganho; /* só para a própria tela: não vai para a rede */ mexeu = Date.now(); R.meuEm = Date.now(); R.meu = { r: R.rod, t: ok ? Math.max(1000, Math.round(passado() * 1000)) : null, p: ok ? 100 : clamp(Math.floor(p * 100), 0, 99) }; onde = 'fim'; pressa = true; mandar(); fechar(); }
   const dele = () => R && R.dele, acabou = () => !!(R && R.meu && (dele() || R.saiu || R.sumiu));
   /* o dono guarda uma linha por corrida, sem nomes */
   function fechar() { if (!dono || !acabou() || R.gravou) return; R.gravou = true; const q = dele(); rede.gravar({ fase: R.l + 1, dificuldade: R.d, tempo_a_ms: R.meu.t, tempo_b_ms: q ? q.t : null }).catch(e => console.warn('corrida com amigo:', e.message)); }
@@ -343,6 +343,7 @@ ${cheia ? `<button class="btn gr" id="amLarga" ${pronta && !ini ? '' : 'disabled
   }
   /* o mesmo cálculo nos dois aparelhos: menor tempo vence; quem não chegou perde; se ninguém chegou, ninguém vence */
   function placarDe(a, b) { if (!b || a.t === null && b.t === null) return a.t !== null ? 1 : 0; if (a.t === null) return -1; if (b.t === null) return 1; return Math.sign(b.t - a.t); }
+  const moedas = (m, k) => !k || !k.de && !k.ganho ? '' : `<p class="sub" id="amMo" style="margin:4px 0;color:#ffd23f">${m.t !== null ? `+${k.ganho} moedas no seu saldo <small>(${k.got} de ${k.de} na pista)</small>` : `Sem moedas: elas só contam para quem chega ao fim`}${k.fichas ? `<br>+${k.fichas} ${k.fichas > 1 ? 'fichas novas' : 'ficha nova'} para a loja` : ''}</p>`;
   function telaPlacar(t, faseN) {
     const m = R.meu, q = dele(), fim = acabou(), v = fim ? placarDe(m, q) : 0, fora = R.saiu || R.sumiu; let tit, sub = '';
     if (!fim) { tit = m.t !== null ? 'Você chegou!' : 'Fim da sua corrida'; const z = R.vis ? clamp(Math.round((-1.5 - R.vis[2]) / (-1.5 - g.fimZ()) * 100), 0, 99) : 0; sub = `${nome()} ainda está correndo: ${z}% do percurso`; }
@@ -353,7 +354,7 @@ ${cheia ? `<button class="btn gr" id="amLarga" ${pronta && !ini ? '' : 'disabled
     const meuQ = R.rev > R.rod, eleQ = ele && ele.rev > R.rod, nq = (l, d) => l === R.l && d === R.d ? 'quer revanche' : `quer correr a fase ${l + 1}, ${escapa(LEVELS[l].name)}`, igual = meuQ && eleQ && ele.pl === R.pl && ele.pd === R.pd, q2 = pedeEle(), foiSala = fim && ele && ele.sl >= R.rod;
     const rec = foiSala ? `${nome()} voltou para a sala.` : livre2 ? eleQ && !igual ? `${nome()} ${nq(ele.pl, ele.pd)}!` : meuQ ? `Esperando ${nome()} aceitar…` : '' : q2 ? `${nome()} ${QUER[q2]}.` : ped ? `Esperando ${nome()} aceitar…` : '', aceita = livre2 && !foiSala && eleQ && !igual || q2;
     const bt = (id, l, tx, sub) => `<button class="btn" id="${id}" ${livre2 && !foiSala && !(meuQ && R.pl === l && R.pd === R.d) ? '' : 'disabled'}>${tx}${sub ? `<small>${sub}</small>` : ''}</button>`;
-    const h = `<h2>${tit}</h2><p class="sub" style="margin:4px 0">${faseN(R.l, R.d)}</p><p class="sub" style="margin:4px 0">${sub}</p><div class="vs" id="amPl">${cx(escapa(eu.nome), m, fim && v > 0, '')}${cx(nome(), q, fim && v < 0, R.saiu ? 'Saiu' : R.sumiu ? 'Sem sinal' : 'Na pista')}</div><p id="amM" role="status" style="color:#8fe08a">${rec}</p>${aceita ? '<button class="btn gr" id="amAc">Aceitar</button>' : ''}
+    const h = `<h2>${tit}</h2><p class="sub" style="margin:4px 0">${faseN(R.l, R.d)}</p><p class="sub" style="margin:4px 0">${sub}</p><div class="vs" id="amPl">${cx(escapa(eu.nome), m, fim && v > 0, '')}${cx(nome(), q, fim && v < 0, R.saiu ? 'Saiu' : R.sumiu ? 'Sem sinal' : 'Na pista')}</div>${moedas(m, R.ganho)}<p id="amM" role="status" style="color:#8fe08a">${rec}</p>${aceita ? '<button class="btn gr" id="amAc">Aceitar</button>' : ''}
 <div class="par">${bt('amRev', R.l, 'Revanche', 'mesma fase')}${bt('amProx', prox, prox > R.l ? 'Próxima fase' : 'Fase 1', escapa(LEVELS[prox].name))}</div>${!R.saiu || dono ? `<button class="btn alt" id="amTroca">${R.saiu ? 'Voltar para a sala' : ped === 2 ? 'Cancelar pedido' : 'Escolher outra fase'}</button>` : ''}${amizade()}<button class="btn alt" id="amSai" data-volta>Sair da corrida</button>`;
     if (t.dataset.h === h && $('amRev')) return; t.dataset.h = h; t.innerHTML = h; ligarAmizade();
     const propor = (l, d) => { g.audio(); if (!acabou() || R.saiu || R.sumiu) return; R.rev = R.rod + 1; R.pl = l; R.pd = d; pressa = true; andar(); desenhar(); }; $('amRev').onclick = () => propor(R.l, R.d); $('amProx').onclick = () => propor(prox, R.d);
