@@ -40,6 +40,7 @@ window.Progresso = function () {
     o.amigos = (Array.isArray(s.amigos) ? s.amigos : []).map(obj).filter(a => typeof a.n === 'string' && num(a.l, 0, FASES - 1, -1) >= 0 && DIFS.includes(a.d) && num(a.s, 0, 1e7, -1) >= 0 && num(a.t, 0, 3600, -1) > 0).slice(-60);
     { const a = obj(s.av), h = obj(a.feito); o.av = { feito: {}, tempo: a.tempo > 0 ? num(a.tempo, 1, 36000, 0) : 0 }; for (const k of DIFS) if (h[k]) { o.av.feito[k] = 1; (o.feito[11] ||= {})[k] = 1; o.estrelas[11] = Math.max(1, o.estrelas[11] || 0); } } /* o hotel virou a fase 12: quem já venceu continua com ele vencido */
     o.hab = {}; o.habOff = {}; for (const [k, v] of Object.entries(obj(s.hab)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.hab[k] = Math.round(num(v, 0, 9, 0)); for (const k of Object.keys(obj(s.habOff)).slice(0, 40)) if (o.hab[k]) o.habOff[k] = 1; o.ac = {}; o.eqp = {}; for (const [k, v] of Object.entries(obj(s.ac)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.ac[k] = Math.round(num(v, 0, 9, 0)); for (const e of ['costas', 'maos', 'corpo', 'bolso', 'veiculo']) { const q = obj(s.eqp)[e]; if (typeof q === 'string' && o.ac[q]) o.eqp[e] = q; } /* acessórios: níveis comprados e o que está em cada espaço */
+    o.rev = Math.round(num(s.rev, 0, 1e9, 0)); // número da gravação: diz qual das cópias é a mais nova
     o.pres = {}; for (const k of Object.keys(obj(s.pres)).slice(0, 60)) if (/^[0-9a-f]{40}$/.test(k)) o.pres[k] = 1; // códigos de presente já usados
     o.corrida = corrida(s.corrida);
     if (o.grana < 0) o.grana = 20 * Object.values(o.estrelas).reduce((a, b) => a + b, 0); o.cfg = config(s.cfg); if (s.vol !== undefined) o.vol = num(s.vol, 0, 1, 1); if (s.volMus !== undefined) o.volMus = num(s.volMus, 0, 1, .6); return o;
@@ -48,12 +49,38 @@ window.Progresso = function () {
   let aviso = '';
   /* até 25/12/2026 a fase 13 era apagada ao reabrir; se a cópia de segurança ainda tiver a vitória, ela volta */
   function resgatar(a) { const c = ler(COPIA); if (c) for (const k of ['best', 'rank', 'estrelas', 'feito', 'fichas']) for (const [q, v] of Object.entries(obj(c[k]))) if (/^12(_|$)/.test(q) && obj(a[k])[q] === undefined) a[k] = { ...obj(a[k]), [q]: v }; }
-  function carregar() { const a = ler(CHAVE); if (a) { resgatar(a); const v = validar(a); try { localStorage.setItem(COPIA, JSON.stringify(a)); } catch (e) {} return v; } const b = ler(COPIA); if (b) { aviso = 'O progresso estava danificado. Usei a cópia de segurança.'; return validar(b); } return validar({ best: {}, v: VERSAO, grana: 0 }); }
+  /* O jogo pode estar aberto em duas abas. Cada uma tem o progresso na memória, e a que gravasse por último apagava o que a outra ganhou: uma aba esquecida, ao fechar,
+     devolvia o saldo antigo. Agora cada gravação leva só o que mudou nesta aba (visto: como a memória estava na última vez) para cima do que está gravado.
+     Moedas e contadores somam a diferença; estrelas, níveis e recordes ficam com o melhor; ajuste e corrida parada só mudam se foi esta aba que mexeu */
+  const SOMA = /^(grana|fxG\.\w|est\.(mortal|barreira|fantasma|dias|km))$/, MENOR = /^(best\..+\.time|av\.tempo)$/, MEU = new Set(['cfg', 'corrida', 'eqp', 'habOff', 'treino', 'dif', 'hora', 'modo', 'pessoa', 'traje', 'rastro', 'apelido', 'vol', 'volMus', 'mudo', 'last', 'fp']);
+  const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v)), igual = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b), mapa = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  function junta(v, o, t, k = '', soma = true) {
+    if (igual(o, t) && !(soma && /^(?:$|grana$|fxG|est)/.test(k)) || igual(t, v)) return o; /* as duas somaram o mesmo tanto: ainda assim são dois ganhos */ if (igual(o, v)) return t; const raiz = k.split('.')[0];
+    if (mapa(o) && mapa(t) && raiz !== 'corrida') { const r = {}; for (const q of new Set([...Object.keys(t), ...Object.keys(o)])) { const x = junta(mapa(v) ? v[q] : undefined, o[q], t[q], k ? k + '.' + q : q, soma); if (x !== undefined) r[q] = x; } return r; }
+    if (MEU.has(raiz)) return o; if (o === undefined) return t; if (t === undefined) return o;
+    if (Array.isArray(o) && Array.isArray(t)) { const l = [...new Map([...t, ...o].map(q => [JSON.stringify(q), q])).values()]; return raiz === 'rank' ? l.sort((a, b) => b.s - a.s).slice(0, 5) : l.slice(-60); }
+    if (typeof o === 'number' && typeof t === 'number') { if (SOMA.test(k)) return soma ? Math.max(0, t + o - (typeof v === 'number' ? v : 0)) : o; if (MENOR.test(k)) return Math.min(o || t, t || o); return Math.max(o, t); }
+    return o;
+  }
+  function poe(a, n) { for (const k of Object.keys(a)) if (n[k] === undefined) delete a[k]; for (const k of Object.keys(n)) if (mapa(a[k]) && mapa(n[k])) poe(a[k], n[k]); else if (!igual(a[k], n[k])) a[k] = clone(n[k]); }
+  const cru = () => { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }; let visto = null, ultimo = null, rev = 0, limpo = true, veio = false;
+  function carregar() {
+    const a = ler(CHAVE), c = ler(COPIA), nr = s => Number.isInteger(obj(s).rev) ? s.rev : 0; let v; ultimo = cru(); limpo = true;
+    /* cópia mais nova que o progresso: uma aba do jogo antigo, sem a regra acima, gravou por cima. Vale a cópia, mais o que a aba antiga tiver vencido */
+    if (a && c && nr(c) > nr(a)) v = validar(junta({}, validar(c), validar(a), '', false)); else if (a) { resgatar(a); v = validar(a); try { localStorage.setItem(COPIA, JSON.stringify(a)); } catch (e) {} } else if (c) { aviso = 'O progresso estava danificado. Usei a cópia de segurança.'; v = validar(c); } else v = validar({ best: {}, v: VERSAO, grana: 0 });
+    visto = clone(v); rev = v.rev; return v;
+  }
   /* sem espaço no navegador, as gravações dos fantasmas saem primeiro, da maior para a menor: o progresso vale mais que elas */
   function abrirEspaco() { try { let m = null, n = -1; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(FANTASMA)) { const l = localStorage.getItem(k).length; if (l > n) { n = l; m = k; } } } if (!m) return false; localStorage.removeItem(m); return true; } catch (e) { return false; } }
-  let falhou = false; function gravar(s) { const t = JSON.stringify(s); for (;;) { try { localStorage.setItem(CHAVE, t); falhou = false; return true; } catch (e) { if (!abrirEspaco()) { falhou = true; return false; } } } }
+  /* tudo: a aba voltou para a frente parada no menu, então também recebe os ajustes, a roupa e a corrida parada que a outra deixou */
+  let falhou = false; function gravar(s, tudo) {
+    if (!Number.isFinite(s.grana)) s.grana = visto && visto.grana || 0; let r = s; const c = cru(), e = c === ultimo && limpo ? null : ler(CHAVE); veio = veio || c !== ultimo;
+    if (e && visto) { const t = validar(e), velha = t.rev < rev; r = velha ? junta({}, s, t, '', false) : junta(visto, s, t); rev = Math.max(rev, t.rev); const m = {}; for (const k of new Set([...Object.keys(s), ...Object.keys(r)])) m[k] = !tudo && MEU.has(k) ? s[k] : r[k]; poe(s, m); }
+    s.rev = ++rev; r.rev = rev; const x = JSON.stringify(r); visto = clone(s); limpo = r === s || igual(clone(r), visto); const ok = escreve(x); if (ok) { ultimo = x; try { localStorage.setItem(COPIA, x); } catch (e) {} } return ok;
+  }
+  function escreve(t) { for (;;) { try { localStorage.setItem(CHAVE, t); falhou = false; return true; } catch (e) { if (!abrirEspaco()) { falhou = true; return false; } } } }
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   function exportar(s) { const { antigo, antigo3, antigo4, antigo5, corrida, ...q } = s, b = btoa(unescape(encodeURIComponent(JSON.stringify(q)))); return `SALTO5-${soma(b)}-${b}`; }
   function importar(t) { const m = /SALTO5-([0-9a-z]+)-([A-Za-z0-9+/=]+)/.exec(String(t || '').replace(/\s/g, '')); if (!m || soma(m[2]) !== m[1]) return null; try { const s = JSON.parse(decodeURIComponent(escape(atob(m[2])))); return s && s.best ? validar(s) : null; } catch (e) { return null; } }
-  return { carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; } };
+  return { carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; }, /* chegou coisa de outra aba desde a última pergunta? */ chegou() { const v = veio; veio = false; return v; } };
 };
