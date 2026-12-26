@@ -51,7 +51,7 @@ window.Vida = function (T, scene, low) {
     for (const g of j.gente) { if (low && LEVE.has(g.n)) continue; const d = assa(g, poses, j.nq, bin), mt = material(atlas, masc, d.tP, d.tN, d.nv, j.nq); tipos.push({ n: g.n, med: g.med, d, perto: malha(g, d, 0, g.n1, FUNCAO[g.n] ? 6 : 8, mt), longe: malha(g, d, g.n1, g.n0, FUNCAO[g.n] ? 10 : 30, mt), lp: [], ll: [] }); await new Promise(r => setTimeout(r, 0)); }
     objetos(); pronta = true; if (ultimo) povoar(...ultimo);
   }
-  const pronto = carregar().catch(e => { falhou = true; console.warn('público não carregou', e); });
+  const pronto = Carga.fim.then(carregar).catch(e => { falhou = true; console.warn('público não carregou', e); });
 
   /* ---------- objetos: celular, câmera de ombro, microfone e a sombra no pé ---------- */
   let fone, cam, mic, somb; const caps = low ? 14 : 34;
