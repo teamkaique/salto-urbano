@@ -50,7 +50,7 @@ Nunca coloque ali a chave secret nem a service_role. Sem configuracao, o botao a
 rede.js cuida da conexao, amigo.js cuida da sala, da corrida e do placar, turma.js cuida da lista de amigos, e a ponte com o jogo fica no fim de jogo.js.
 Sala: os dois podem trocar a fase, a dificuldade e o proprio personagem, ligar habilidades e acessorios e comecar a corrida. A sala nao se desfaz entre as corridas.
 Depois da corrida: Revanche, Proxima fase ou Escolher outra fase. Na pausa: Recomecar os dois ou Trocar de fase, que so valem se o outro aceitar.
-Todas as 16 fases entram. Na 10, cada um persegue o seu Saulo; na 12, cada um foge do seu fogo e dos seus guardas. Vence quem termina antes.
+Todas as 17 fases entram. Na 10, cada um persegue o seu Saulo; na 12, cada um foge do seu fogo e dos seus guardas. Vence quem termina antes.
 Convite: "Convidar amigo" cria a sala e abre o compartilhar com o link. Quem recebe toca no link e em "Entrar na corrida".
 O codigo de 5 letras continua existindo, so como reserva, em "Seu amigo nao consegue abrir o link?".
 Amigos: a lista fica guardada no aparelho, sem conta e sem tabela no Supabase. Cada amizade usa um canal com nome sorteado.

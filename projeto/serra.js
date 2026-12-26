@@ -51,9 +51,11 @@ window.Serra = function (T, q) {
   /* ================= encostas: o que há de cada lado da trilha em cada altura da serra ================= */
   const EN = [[60, -.6, 2, -1.2, 260, -.6, 2, -1.3, 420], [0, -.5, 2, -1.3, 260, -.5, 2, -1.45, 420], [-300, -.4, 2, -1.1, 200, -.45, 2, -1.25, 350], [-425, .15, 4, .32, 90, -.25, 4, -.5, 300], [-560, .20, 4, .5, 130, -.16, 4, -.42, 280], [-950, .24, 4, .6, 150, -.18, 4, -.5, 230], [-1030, .7, 1.4, 2.5, 110, -.7, 1.4, -2.3, 95], [-1440, .6, 1.5, 2.2, 120, -.6, 1.6, -1.7, 90], [-1530, .4, 3, .75, 110, .34, 3, .5, 40], [-1900, .34, 3, .62, 90, .22, 3, .26, 20], [-1990, .12, 5, .34, 90, -.06, 5, -.28, 60], [-2340, .10, 7, .25, 60, -.05, 7, -.2, 40], [-2500, .06, 9, .12, 26, 0, 9, -.08, 16], [-2650, 0, 9, .004, 1, 0, 9, -.004, 1], [-2900, 0, 9, .004, 1, 0, 9, -.004, 1]];
   const EV = new Float64Array(9); let evZ = 1e9; const enc = z => { if (z === evZ) return EV; evZ = z; let i = 0; while (i < EN.length - 2 && z < EN[i + 1][0]) i++; const a = EN[i], b = EN[i + 1], t = clamp((z - a[0]) / (b[0] - a[0]), 0, 1); for (let k = 1; k < 9; k++) EV[k] = a[k] + (b[k] - a[k]) * t; return EV; };
-  const TR = [0, 0, 0, 0, 0, 0].map(() => ({ on: false, x: 0, y: 0, w: 0, b: 0 })); let trZ = 1e9; const trilhas = z => { if (z === trZ) return TR; trZ = z; for (let i = 0; i < RT.length; i++) { const r = RT[i], o = TR[i]; o.on = z <= r.z0 && z >= r.z1; if (!o.on && i) continue; o.x = r.x(z); o.y = r.y(z); o.w = r.w(z); o.b = clamp(-r.curva(z) * 13, -.36, .36) * (i ? .7 : 1) * sm(-2470, -2400, z) * sm(-6, -40, z); } return TR; };
+  const TR = [0, 0, 0, 0, 0, 0].map(() => ({ on: false, x: 0, y: 0, w: 0, b: 0 })); let trZ = 1e9; const trilhas = z => { if (z === trZ) return TR; trZ = z; for (let i = 0; i < RT.length; i++) { const r = RT[i], o = TR[i]; o.on = z <= r.z0 && z >= r.z1; if (!o.on && i) continue; o.x = r.x(z); o.y = r.y(z); o.w = r.w(z); o.b = clamp(-r.curva(z) * 13, -.36, .36) * (i ? .7 : 1) * (1 - .6 * sm(-1480, -1510, z) * sm(-1980, -1950, z)) * sm(-2470, -2400, z) * sm(-6, -40, z); } return TR; };
+  /* o rio: um leito raso que cruza a trilha de um lado para o outro */
+  const rio = z => z < -1486 && z > -1972 ? R0.x(z) + 3.1 * Math.tanh(2.4 * Math.sin(z * .021)) : 1e9; SE.rio = rio; const largRio = z => (1.7 + .9 * vn(z * .06, 3) + 3.4 * Math.max(sm(-1590, -1600, z) * sm(-1622, -1608, z), sm(-1776, -1786, z) * sm(-1812, -1796, z))) * sm(-1486, -1498, z) * sm(-1972, -1960, z); SE.largRio = largRio; const LEITO = .46;
   const inf = { e: 0, r: 0, d: 0, lado: 1 }; /* o que a última conta descobriu: distância da borda da trilha mais perto, qual trilha, distância do meio */
-  function altura(x, z, fino = true) {
+  function altura(x, z, fino = true, cheio = false) {
     const R = trilhas(z), E = enc(z), pico = sm(-440, -330, z), can = sm(-1000, -1040, z) * sm(-1490, -1440, z), cid = sm(-2560, -2650, z); let num = 0, den = 0, me = 1e9;
     for (let i = 0; i < R.length; i++) {
       const r = R[i]; if (!r.on && i) continue; const d = x - r.x, ad = Math.abs(d), e = Math.max(0, ad - r.w), s = d < 0 ? 1 : 5, m1 = E[s], e1 = E[s + 1], m2 = E[s + 2], A = E[s + 3]; if (e < me) { me = e; inf.e = e; inf.r = i; inf.d = d; inf.lado = d < 0 ? -1 : 1; }
@@ -61,10 +63,11 @@ window.Serra = function (T, q) {
       const w = 1 / ((e + .35) * (e + .35)); num += h * w; den += w;
     }
     let h = num / den; const e = me, fora = sm(0, 5, e), lon = sm(3, 40, e);
-    if (e > .4) h += (fb(x * .045, z * .045, fino ? 4 : 2) * (1.2 + 8 * lon) + fb(x * .0085 + 7, z * .0085, 3) * 46 * sm(30, 220, e)) * fora * (1 - cid) + (pico + can) * (cris(x * .06, z * .06, fino ? 4 : 2) - .55) * (1.6 + 7 * lon) * fora;
+    if (e > .4) h += (fb(x * .045, z * .045, fino ? 4 : 2) * (1.2 + 8 * lon) + fb(x * .0085 + 7, z * .0085, 3) * 46 * sm(30, 220, e)) * fora * (1 - cid) + (pico + can) * (cris(x * .06, z * .06, fino ? 4 : 2) - .55) * (2.6 + 8 * lon) * fora;
+    if (fino && !cheio && z < -1486 && z > -1972) h -= LEITO * sm(.7, -.7, Math.abs(x - rio(z)) - largRio(z));
     if (fino) h += fb(x * .55 + 3, z * .55, 2) * mix(.10 + .10 * pico + .05 * can, .35, fora) * sm(-2420, -2370, z);
     for (const [a, b, f, al] of FE) if (z < a + 3 && z > b - 3) { const k = (z <= a ? 1 : z > a ? 1 - (z - a) / 1.1 : 1), k2 = z >= b ? 1 : 1 - (b - z) / 1.1, g = Math.max(0, Math.min(k, k2, 1)); if (g > 0) h -= g * f * (1 - sm(al * .6, al, Math.abs(x - R[0].x))) * (.72 + .28 * sm(0, .4, Math.min(a - z, z - b) / (a - b))); }
-    return Math.max(h, x > 60 ? -66 : -61.5);
+    h -= sm(-2636, -2650, z) * sm(.2, 1.2, e) * 1.6; return Math.max(h, x > 60 ? -66 : -61.5);
   }
   /* ================= malha guardada de metro em metro: é nela que se pisa e é ela que se vê ================= */
   const NX = XM * 2 + 1, NZ = Z0 - Z1 + 1, G = new Float32Array(NX * NZ), B0 = new Uint8Array(NX * NZ), BE = new Float32Array(NX * NZ); SE.G = G;
@@ -76,10 +79,9 @@ window.Serra = function (T, q) {
   /* pisos: a mesma conta serve ao pé, ao som e à pintura do chão. Pesos: rocha, cascalho, terra, mato, folhas, lama, seixos, musgo */
   const NOMES = ['rocha', 'cascalho', 'terra', 'mato', 'folhas', 'lama', 'seixos', 'rocha'], PE = new Float32Array(8);
   const poca = (x, z) => { let m = 0; for (const l of SE.lama) { const dz = Math.abs(z - l.z) / l.c, dx = Math.abs(x - l.x) / l.w; if (dz < 1.2 && dx < 1.2) m = Math.max(m, sm(1.05, .7, Math.hypot(dx, dz) + (vn(x * .7, z * .7) - .5) * .35)); } return m; };
-  const rio = z => z < -1486 && z > -1972 ? R0.x(z) + 3.1 * Math.tanh(2.4 * Math.sin(z * .021)) : 1e9; SE.rio = rio; const largRio = z => 1.7 + .9 * vn(z * .06, 3) + 5.5 * Math.max(sm(-1590, -1600, z) * sm(-1622, -1608, z), sm(-1776, -1786, z) * sm(-1812, -1796, z)); SE.largRio = largRio;
   function pesos(x, z, e, incl, y) {
     const w = PE; w.fill(0); const n = vn(x * .23, z * .23), n2 = vn(x * .05 + 9, z * .05), tr = 1 - sm(-.3, 1.5, e + (n - .5) * 1.6), ing = sm(.75, 1.25, incl + (n - .5) * .4), pico = sm(-455, -390, z), flo = sm(-420, -470, z) * sm(-1010, -970, z), can = sm(-975, -1020, z) * sm(-1500, -1470, z), cac = sm(-1470, -1500, z) * sm(-1985, -1950, z), vil = sm(-1950, -1985, z);
-    w[1] = tr * (pico * .9 + can * .5); w[0] = tr * (pico * .35 * sm(.45, .7, n2) + can * .5 + cac * .25); w[2] = tr * (flo + vil + .15 * can + .15 * cac); w[6] = tr * cac * .8;
+    w[1] = tr * (pico * .9 + can * .5); w[0] = tr * (pico * .35 * sm(.45, .7, n2) + can * .5 + cac * .25); for (const c of SE.casc || []) if (Math.abs(z - c[0]) < c[4] * 1.5 + 3 && (x - c[5]) * c[1] > c[2] - 4) { const k = sm(c[4] * 1.5 + 3, c[4] * .8, Math.abs(z - c[0]) + (n - .5) * 4) * sm(c[2] - 4, c[2] - 1, (x - c[5]) * c[1]) * (1 - tr); w[7] += k * 3; w[0] += k * 2; } w[2] = tr * (flo + vil + .15 * can + .15 * cac); w[6] = tr * cac * .8;
     const f = 1 - tr, ve = f * (1 - ing); w[0] += f * ing * (pico + can * .8 + (flo + cac) * .35) + ve * pico * .35; w[7] += f * ing * (flo * .65 + cac * .65 + can * .2 + vil) + ve * (pico * .25 + can * .75); w[1] += ve * pico * .4 * n; w[4] += ve * (flo * mix(.95, .4, n2) + cac * .35); w[3] += ve * (flo * mix(.05, .6, n2) + cac * .65 + vil * 1 + pico * .25 * sm(.5, .7, n2) + can * .25);
     const lm = poca(x, z); if (lm > 0) { for (let i = 0; i < 8; i++) w[i] *= 1 - lm; w[5] += lm; } const rx = rio(z); if (rx < 1e8) { const d = Math.abs(x - rx) - largRio(z), k = sm(1.3, -.2, d + (n - .5)); if (k > 0) { for (let i = 0; i < 8; i++) w[i] *= 1 - k; w[6] += k; } }
     if (y < -57 && x > 50) { const k = sm(-57, -58.6, y); for (let i = 0; i < 8; i++) w[i] *= 1 - k; w[6] += k; } return w;

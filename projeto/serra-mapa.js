@@ -1,11 +1,13 @@
 /* Serra Abaixo: o que existe em cima do relevo. Checkpoints, moedas, atalhos, pontes, vila e tudo o que cai, rola e desmorona.
    Cada perigo começa quando a pessoa passa por um ponto da trilha (gat) e segue um tempo fixo, então é o mesmo em todo aparelho. */
-window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 8.4, ceu: 'serra', time: 330, serra: true, livre: true, semente: 17, build: B => B.serra() };
+window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 330, serra: true, livre: true, semente: 17, build: B => B.serra() };
 window.Serra.mapa = function (T, q, SE, K) {
   const { L, D, M, box, cyl, put, addBox, trap, pt, world, city, RIT } = q, { clamp, mix, sm, rn } = K, { R0, RA, h, real } = SE, PI = Math.PI, tx = z => R0.x(z), ty = z => h(R0.x(z), z), V3 = T.Vector3;
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; }, foto = (n, t, o) => novo(n, () => real ? city.vis.foto(t, o) : new T.MeshBasicMaterial());
   foto('srMad', 'madeira', { esc: .7, livre: true, cor: '#b99a78' }); foto('srTab', 'madeira', { esc: .55, livre: true, cor: '#8d7257' }); foto('srCal', 'reboco', { esc: .5, cor: '#f1ebdf' }); foto('srOcre', 'reboco', { esc: .5, cor: '#e2b878' }); foto('srAzul', 'reboco', { esc: .5, cor: '#a9c3cf' }); foto('srRosa', 'reboco', { esc: .5, cor: '#d9a08a' }); foto('srPedra', 'concretov', { esc: .8, cor: '#a79c8c', livre: true });
   const lisa = (n, c, o = {}) => novo(n, () => new T.MeshStandardMaterial({ color: city.C(c), roughness: .85, ...o })); lisa('srCorda', '#a58a5e'); lisa('srJan', '#26424f'); lisa('srPorta', '#54301c'); lisa('srPano', '#c9482f', { side: T.DoubleSide }); lisa('srPano2', '#e9dfc8', { side: T.DoubleSide }); lisa('srPano3', '#2f7f86', { side: T.DoubleSide });
+  /* cascatas nos barrancos: [z, lado, distância da trilha, altura, largura] */
+  SE.casc = [[-1160, -1, 9, 46, 3], [-1282, -1, 9, 50, 3.4], [-1512, -1, 9, 44, 5], [-1545, 1, 10, 24, 4], [-1612, -1, 10, 40, 6], [-1655, 1, 10, 26, 5], [-1690, -1, 13, 40, 7], [-1748, -1, 10, 38, 5], [-1800, 1, 12, 28, 7], [-1815, -1, 11, 46, 9], [-1868, -1, 9, 34, 5], [-1905, 1, 9, 20, 4]].map(c => [...c, tx(c[0])]);
   /* lugares que não recebem árvore nem pedra */
   const ocupa = []; SE.livre = (x, z, f) => { for (const o of ocupa) if (x > o[0] - f && x < o[1] + f && z > o[2] - f && z < o[3] + f) return true; return false; }; const guarda = (x, z, w, d) => ocupa.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
   /* um acontecimento: gat = onde a pessoa o dispara, z = onde ele acontece */
@@ -37,9 +39,9 @@ window.Serra.mapa = function (T, q, SE, K) {
   function lasca(z, s, dx, w, a, o = {}) { if (D < (o.n || 0)) return; const x = tx(z) + dx, y = h(x, z), e = ev({ tipo: 'lasca', z, gat: z + (o.gat || 38), s, x, y, w, a, cai: 1.15 }), b = addBox(x - w / 2, y - .5, z - .8, x + w / 2, y + a, z + .8, null, { surf: 'rocha', grab: true }); b.off = true; e.b = b; const c = [x - w / 2 - .2, y, z - 1.1, x + w / 2 + .2, y + 3, z + 1.1]; trap('pedra', z, 2.4, t => { const k = e.tau(t); return k > e.cai - .22 && k < e.cai; }, () => c, { vx: -s }); guarda(x, z, w + 1, 3); return e; }
 
   /* ================= madeira ================= */
-  const viga = (x0, y0, z0, x1, y1, z1, r = .13, mat = M.srMad) => { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dy, dz), g = box(r * 2, l, r * 2, 1.6), m = new T.Matrix4().compose(new V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), new V3(dx / l, dy / l, dz / l)), new V3(1, 1, 1)); if (real) { g.applyMatrix4(m); put(mat, g, 0, 0, 0); } };
+  const viga = (x0, y0, z0, x1, y1, z1, r = .13, mat = M.srMad) => { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dy, dz), g = box(r * 2, l, r * 2, 1.6), m = new T.Matrix4().compose(new V3(0, 0, 0), new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), new V3(dx / l, dy / l, dz / l)), new V3(1, 1, 1)); if (real) { g.applyMatrix4(m); put(mat, g, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); } };
   /* tábuas pregadas em cima da rampa de terra */
-  function tabuas(r, z, c, lw) { if (!real) return; const n = Math.round(c / .42); for (let i = 0; i < n; i++) { const za = z + c - i * .42, zb = za - .38, xm = r.x(za), ya = h(xm, za), yb = h(xm, zb); put(M.srTab, box(lw * 2, .07, Math.hypot(.38, ya - yb), 1.3), xm + rn(-.06, .06), (ya + yb) / 2 + .035, (za + zb) / 2, { rx: Math.atan2(yb - ya, .38) * -1 * -1, ry: rn(-.012, .012) }); } for (const e of [-1, 1]) { const x = r.x(z) + e * (lw + .05); viga(x, h(x, z + .4) + .15, z + .4, x, h(x, z + c) + .15, z + c, .1); for (let k = 0; k < 3; k++) { const zz = z + .5 + k * c * .3; viga(x, h(x, zz) - .8, zz, x, h(x, zz) + .5, zz, .09); } } }
+  function tabuas(r, z, c, lw) { if (!real) return; const n = Math.round(c / .42); for (let i = 0; i < n; i++) { const za = z + c - i * .42, zb = za - .38, xm = r.x(za), ya = h(xm, za), yb = h(xm, zb); put(M.srTab, box(lw * 2, .07, Math.hypot(.38, ya - yb), 1.3), xm + rn(-.06, .06), (ya + yb) / 2 + .06, (za + zb) / 2, { rx: Math.atan2(yb - ya, .38), ry: rn(-.012, .012), rz: Math.atan2(h(xm + lw, za) - h(xm - lw, za), lw * 2) }); } for (const e of [-1, 1]) { const x = r.x(z) + e * (lw + .05); viga(x, h(x, z + .4) + .15, z + .4, x, h(x, z + c) + .15, z + c, .1); for (let k = 0; k < 3; k++) { const zz = z + .5 + k * c * .3; viga(x, h(x, zz) - .8, zz, x, h(x, zz) + .5, zz, .09); } } }
 
   /* ================= casas da vila ================= */
   const CORES = ['srCal', 'srCal', 'srOcre', 'srAzul', 'srRosa'];
@@ -98,7 +100,7 @@ window.Serra.mapa = function (T, q, SE, K) {
     q.cur = { x: 0, y: SE.RUA, z0: -2712, z1: -2790, w: 15, len: 78, semMirante: true }; L.roofs.push(q.cur); q.B.finish((2768 - 2712) / 78); L.finish.y = h(0, SE.FIM); L.fimZ = SE.FIM;
     /* a linha por onde o robô, o helicóptero e o drone se guiam */
     const f = L.pontos.pop(); L.pontos.length = 0; for (let z = -4; z > SE.FIM + 6; z -= 9) pt(tx(z), ty(z), z); L.pontos.push(f);
-    SE.ver(); if (real) vista(); return q.B;
+    for (const c of SE.casc) for (let k = 0; k < 9; k++) guarda(c[5] + c[1] * (c[2] + k * 6), c[0], 6, c[4] * 1.3); SE.ver(); if (real) vista(); return q.B;
   }
   /* ================= o que só enfeita ================= */
   function vista() {
@@ -107,12 +109,11 @@ window.Serra.mapa = function (T, q, SE, K) {
     { const r = SE.rampaV, n = 26; for (let i = 0; i < n; i++) { const k = i / n, z = mix(r.z0, r.z1, k + .5 / n), y = mix(r.y0, r.y1, k + .5 / n), l = (r.z0 - r.z1) / n; put(M.srTab, box(3, .07, l * 1.02, 1.3), r.x, y - .035, z, { rx: Math.atan2(r.y1 - r.y0, r.z0 - r.z1) }); } for (const e of [-1, 1]) { viga(r.x + e * 1.4, r.y0 - .1, r.z0, r.x + e * 1.4, r.y1 - .1, r.z1, .09); for (const k of [.35, .65, .95]) { const z = mix(r.z0, r.z1, k), y = mix(r.y0, r.y1, k) - .1; viga(r.x + e * 1.4, h(r.x, z) - .5, z, r.x + e * 1.4, y, z, .09); } } }
     /* grandes quedas d'água */
     const Q = SE.queda, qz = (z, w, av = 1.6) => { const x = SE.rio(z), y0 = h(x, z + 1) + .2, y1 = ty(z - 3); Q(x, y0, y1 - .3, z + .3, w, 0, av); }; qz(-1594, 9, 1.1); qz(-1779, 11, 1.3);
-    for (const [z, s, d, a, w] of [[-1540, -1, 20, 46, 7], [-1612, 1, 17, 34, 6], [-1660, -1, 22, 52, 9], [-1800, 1, 20, 44, 8], [-1812, -1, 21, 58, 10], [-1880, -1, 24, 40, 6], [-1160, 1, 13, 48, 3.4], [-1270, -1, 14, 52, 4]]) { const x = tx(z) + s * d, y = h(x, z); Q(x, y + a, y - .5, z, w, -s * PI / 2, 1.4); if (z < -1480) SE.pedra('c', x + s * 3, y + a * .5, z, w * 2.4, a * 1.05, 9, -s * PI / 2, 0, 0, .8); }
+    for (const [z, s, d, a, w] of SE.casc) SE.cascata(z, s, d, a, w);
     /* muros de pedra e postes na vila; bandeirinhas; barreiras na avenida */
     for (let z = -1990; z > -2380; z -= 26) for (const s of [-1, 1]) { const x = tx(z) + s * (R0.w(z) + 1.1); if (SE.livre(x, z, .3) || SE.borda(x, z) < .5) continue; put(M.srMad, cyl(.09, 5, 8), x, h(x, z) + 2.4, z); }
     for (const z of [-2020, -2110, -2150, -2206, -2246, -2300]) { const w = R0.w(z) + 2.2, y = ty(z) + 4.9, n = 18; for (let i = 0; i < n; i++) { const k = i / (n - 1) * 2 - 1, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.16, 0, 0, .16, 0, 0, 0, -.42, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, .5, 1], 2)); g.setIndex([0, 2, 1]); put([M.srPano, M.srPano2, M.srPano3][i % 3], g, tx(z) + k * w, y - (1 - k * k) * .9, z, { cast: false }); } viga(tx(z) - w, y, z, tx(z), y - .9, z, .012, M.srCorda); viga(tx(z), y - .9, z, tx(z) + w, y, z, .012, M.srCorda); }
     for (let z = -2396; z > -2700; z -= 3) for (const s of [-1, 1]) { const x = s * 0 + tx(z) + s * (R0.w(z) + .55), y = h(x, z); if (z > -2640) { put(M.steel, cyl(.05, 1, 6), x, y + .3, z); viga(x, y + .72, z, tx(z - 3) + s * (R0.w(z - 3) + .55), h(tx(z - 3) + s * (R0.w(z - 3) + .55), z - 3) + .72, z - 3, .11, M.steel); } }
-    for (let z = -2396; z > SE.CID; z -= 7) { const x = tx(z), y = ty(z), y2 = ty(z - 3); if (SE.formas.some(f => f.r === R0 && z < f.z0 + 1 && z > f.z1 - 4)) continue; put(M.srFaixa || lisa('srFaixa', '#d9c06a'), box(.16, .02, Math.hypot(3, y - y2)), x, (y + y2) / 2 + .03, z - 1.5, { rx: Math.atan2(y2 - y, 3) * 1, cast: false }); }
     for (const [z, w] of [[-2452, 1], [-2540, 2], [-2626, 3]]) for (const s of [-1, 1]) { const x = tx(z) + s * 8, y = h(x, z); viga(x, y - 1, z, x, y + 5.4, z, .14, M.steel); if (s > 0) put(M.check, box(16, .9, .08), tx(z), y + 5.2, z); }
     SE.fechaPedras();
   }
