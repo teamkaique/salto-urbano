@@ -49,12 +49,16 @@ Tela inicial: inicio.js (dados, destaques, desafios, fases e giro do personagem)
   capa_1.webp a capa_17.webp sao as fotos das fases (460 KB ao todo, cada uma baixada so quando aparece).
 Fichas: cada rota achada pela primeira vez vale uma ficha (azul 25, laranja 50, roxa 75 moedas de desconto), ate metade do preco
   de item epico ou lendario. A lista de cores esta em acessorios.js (ROTA); o gasto fica em save.fxG. Fase nova com rotas precisa entrar na lista.
-Acessorios: barra de baixo, Loja, aba Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
+Acessorios: barra de baixo, Loja, aba Acessorios. Sao cinco espacos (costas, maos, corpo, bolso e veiculo), um item em cada.
   Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
   Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
   Relogio de foco: o mesmo comando do tempo lento (T).
+  Bicicleta: tecla B, direcional para a esquerda no controle ou botao BICI. O mesmo comando monta e desce, so no chao. PULAR salta, DESLIZAR segurado
+    abaixa sobre o guidao, o comando para tras freia e MORTAL gira com ela. Bateu ou caiu de muito alto: cai da bicicleta, sem morrer.
+    bicicleta.js: o modelo (o mesmo do hotel) e como ela se prende ao corpo; fisica.js (PEDALA): a conducao; preco e niveis em acessorios.js.
+    No fantasma, no replay e na corrida com amigo ela sai da posicao das maos e dos pes: nada a mais e gravado nem enviado.
   Ima, detector, botas, luvas e escudo funcionam sozinhos.
-No hotel (fase 12) e no metro (fase 15), o item das costas e o gancho ficam guardados.
+No hotel (fase 12) e no metro (fase 15), o item das costas, o gancho e a bicicleta ficam guardados. No treino, so a bicicleta.
 
 ATENCAO: Ctrl junto com W fecha a aba em varios navegadores. O jogo pede confirmacao, mas C e mais seguro para deslizar.
 
