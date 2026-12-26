@@ -1,4 +1,4 @@
-SALTO URBANO 15
+SALTO URBANO 17
 
 COMO ABRIR
 Clicar duas vezes no index.html nao funciona: o jogo carrega varios arquivos e precisa de um servidor.
@@ -35,6 +35,12 @@ Submundo (fase 16): botao verde no menu. Fuga do esgoto, de 36 m abaixo da rua a
   Gas verde: a barra "Gas" conta o folego; atravesse sem parar. Gas amarelo, na altura do peito: passe deslizando por baixo.
   Fogo no chao: pule. Cano que solta fogo na altura do peito: deslize ou espere apagar. Gas inflamavel: pega fogo atras de voce.
   Depois da comporta do Reservatorio 3, a agua persegue ate a rua.
+Serra Abaixo (fase 17): botao verde e marrom no menu. Descida de 2,8 km, do pico a 650 m ate a avenida, em seis regioes.
+  A ladeira faz a velocidade. DESLIZAR segurado embala mais; o comando para tras freia; vire cedo, porque rapido se vira menos.
+  A rampa lanca sozinha e PULAR na borda leva mais longe. No ar, MORTAL gira (para tras ou para os lados com o comando) e DESLIZAR
+  estica o corpo: termine antes de tocar o chao. Queda grande: DESLIZAR pouco antes do chao absorve a pancada.
+  A barra "equilibrio" cai com batida, pouso ruim e curva forcada; vazia, a pessoa rola e levanta.
+  Pedra, deslizamento, enxurrada e avalanche vem atras em quatro trechos. As fotos da fase (3,4 MB) so sao baixadas quando ela e aberta.
 Acessorios: aba Loja, botao Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
   Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
   Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
