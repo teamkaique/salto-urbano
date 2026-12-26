@@ -54,11 +54,18 @@ window.Bicicleta = function (T) {
      Quando a física manda, o giro vem dela (inc: inclinação na curva; pit: nariz para cima; flip: mortal). Numa pose gravada (fantasma, replay, amigo) só há as juntas:
      os dois pés estão nos pedais e as duas mãos no guidão, e daí saem o lugar, a inclinação e a volta do pedivela, sem gravar nem transmitir nada a mais */
   const qa = new T.Quaternion(), qb = new T.Quaternion(), va = new V3(), vb = new V3(), vc = new V3(), PES = new V3(0, .40, -.03), MAOS = [.628, .235], F0 = Math.atan2(MAOS[1], MAOS[0]), GIRO = .80, PESM = new V3(0, .46, -.07), F0M = Math.atan2(.255, .648); /* o mesmo, com as medidas da moto */
-  function giro(b, flip, gira, Q, P) { Q.setFromAxisAngle(EZ, b.inc).multiply(qa.setFromAxisAngle(EX, -b.pit)); P.set(0, 0, 0); if (flip > 0) { qa.setFromAxisAngle(EX, flip * 2 * PI * (gira === 'frente' ? 1 : -1)); Q.premultiply(qa); P.set(0, -GIRO, 0).applyQuaternion(qa); P.y += GIRO; } return Q; }
+  /* empinar gira em volta de onde a roda de trás toca o chão; o giro 360 vai no corpo inteiro (corredor.js), não aqui */
+  const TRAS = new V3(0, RT[1], RT[2]); function ergue(b, Q, P) { const a = (b.em || 0) * .95; if (a < .002) return; vb.copy(TRAS).applyQuaternion(Q); Q.multiply(qb.setFromAxisAngle(EX, -a)); va.copy(TRAS).applyQuaternion(Q); P.add(vb).sub(va); }
+  function giro(b, flip, gira, Q, P) { Q.setFromAxisAngle(EZ, b.inc).multiply(qa.setFromAxisAngle(EX, -b.pit)); P.set(0, 0, 0); ergue(b, Q, P); if (flip > 0 && gira !== 'esq' && gira !== 'dir') { qa.setFromAxisAngle(EX, flip * 2 * PI * (gira === 'frente' ? 1 : -1)); Q.premultiply(qa); P.set(0, -GIRO, 0).applyQuaternion(qa); P.y += GIRO; } return Q; }
   function poe(G, Q, P, ped, rola, k = 1) { G.visible = true; G.position.copy(P); G.quaternion.copy(Q); G.scale.setScalar(k); for (const r of G.rodas) r.rotation.x += rola / .32; G.ped.rotation.x = ped; }
   let incA = 0; function daPose(G, peL, peR, maoL, maoR, rola) {
     va.addVectors(maoL, maoR).multiplyScalar(.5); vb.addVectors(peL, peR).multiplyScalar(.5); va.sub(vb); const s = va.y < 0 ? -1 : 1, y = Math.hypot(va.x, va.y) * s; if (Math.abs(y) > .18) incA = clamp(Math.atan2(-va.x * s, va.y * s), -.8, .8);
     qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, Math.atan2(va.z, y) - (G.moto ? F0M : F0))); vc.copy(G.moto ? PESM : PES).applyQuaternion(qb); vb.sub(vc); va.subVectors(peL, peR).applyQuaternion(qa.copy(qb).conjugate()); poe(G, qb, vb, G.moto ? 0 : Math.atan2(va.z, va.y), rola);
   }
-  return { modelo, minha, tomba, giro, poe, daPose };
+  /* pose gravada de uma manobra em que as mãos ou os pés estão fora: sobra um par no lugar dele. A inclinação de lado sai das mãos; a da frente, da direção do voo (sobe: metros subidos por metro andado) */
+  const MAOJ = new V3(0, 1.028, .205), MAOJM = new V3(0, 1.108, .185); let pitA = 0; function daManobra(G, peL, peR, maoL, maoR, semMaos, sobe, rola) {
+    if (sobe !== null) pitA += (Math.atan(clamp(sobe, -.55, .7) * .75) - pitA) * .25; if (!semMaos) incA = clamp(Math.atan2(maoL.y - maoR.y, Math.max(.1, maoL.x - maoR.x)), -.8, .8); else incA *= .9;
+    qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, -pitA)); if (semMaos) { vb.addVectors(peL, peR).multiplyScalar(.5); vc.copy(G.moto ? PESM : PES); } else { vb.addVectors(maoL, maoR).multiplyScalar(.5); vc.copy(G.moto ? MAOJM : MAOJ); } vb.sub(vc.applyQuaternion(qb)); poe(G, qb, vb, G.moto ? 0 : PI / 2, rola);
+  }
+  return { modelo, minha, tomba, giro, poe, daPose, daManobra };
 };
