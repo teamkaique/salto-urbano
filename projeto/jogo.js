@@ -589,7 +589,7 @@ function quality(ms) {
   if (mode === 'teste' || !perfil().fx) return; if (RT.pula > 0) { RT.pula--; qSum = qN = 0; return; } /* os primeiros quadros depois de uma troca não contam */ qSum += Math.min(ms, 80); if (++qN < 45 && (qSum < 700 || qN < 10)) return; /* pesado, decide em menos de um segundo */ const avg = qSum / qN; qSum = qN = 0; ritmo(avg);
 }
 /* 60 quadros em qualquer perfil: quando o aparelho não acompanha, a cena é desenhada um pouco menor e ampliada no último passo; se ainda faltar, saem os efeitos mais caros e o fundo distante. Com folga, tudo volta */
-const DEGRAUS = [[1], [.9], [.8], [.72], [.72, 1], [.72, 1, 330], [.62, 1, 330], [.54, 1, 280]], TETO = () => fraco ? perfil().n > 1 ? 1.2e6 : .95e6 : perfil().n > 2 ? 5e6 : perfil().n > 1 ? 2.6e6 : 1.9e6, RT = { d: 0, bom: 0, pula: 1, antes: 0, trava: 0, alto: -1, ini: 0, limite: 0, ruim: 0, s: 0 };
+const DEGRAUS = [[1], [.9], [.8], [.72], [.72, 1], [.72, 1, 330], [.62, 1, 330], [.54, 1, 280]], TETO = () => fraco ? perfil().n > 1 ? 1.05e6 : .9e6 : perfil().n > 2 ? 5e6 : perfil().n > 1 ? 2.6e6 : 1.9e6, RT = { d: 0, bom: 0, pula: 1, antes: 0, trava: 0, alto: -1, ini: 0, limite: 0, ruim: 0, s: 0 };
 /* sombra de perto: no celular, 2048 pontos em 40 m já dão 2 cm por ponto; 4096 custa quatro vezes mais em todo quadro e não aparece na tela */
 function sombraTam() { const s = perfil().s, n = fraco && s > 2048 ? 2048 : s; if (n !== RT.s) city.sombra(RT.s = n); }
 function degrau(d) {
