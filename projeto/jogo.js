@@ -15,7 +15,7 @@ const cfg = () => save.cfg;
 const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window, fraco = matchMedia('(pointer:coarse)').matches, ultra = save.cfg.qual === 'ultra', low = save.cfg.qual === 'baixo' || save.cfg.qual !== 'alto' && !ultra && fraco, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const renderer = new T.WebGLRenderer({ antialias: save.cfg.qual === 'baixo', powerPreference: 'high-performance' });
 /* perfis gráficos: resolução, sombra, efeitos de imagem, alcance da cidade e quarteirões de cada lado */
-const PERFIL = { baixo: { r: .85, s: 0, fx: false, longe: 210, ruas: 2 }, medio: { r: 1.2, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 }, alto: { r: fraco ? 1.75 : 2, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 }, ultra: { r: 2, s: 4096, fx: true, longe: 760, ruas: 4, n: 3 } }, AUTO = fraco ? { r: 1.4, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 } : { r: 1.75, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 };
+const PERFIL = { baixo: { r: .85, s: 0, fx: false, longe: 210, ruas: 2 }, medio: { r: 1.2, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 }, alto: { r: fraco ? 1.75 : 2, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 }, ultra: { r: 2, s: 4096, fx: true, longe: fraco ? 620 : 760, ruas: 4, n: 3 } }, AUTO = fraco ? { r: 1.4, s: 1024, fx: true, longe: 330, ruas: 3, n: 1 } : { r: 1.75, s: 2048, fx: true, longe: 560, ruas: 4, n: 2 };
 const perfil = () => PERFIL[save.cfg.qual] || AUTO; let ratio = Math.min(devicePixelRatio, perfil().r);
 renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); renderer.outputEncoding = T.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
 $('game').appendChild(renderer.domElement);
@@ -590,8 +590,8 @@ function quality(ms) {
 }
 /* 60 quadros em qualquer perfil: quando o aparelho não acompanha, a cena é desenhada um pouco menor e ampliada no último passo; se ainda faltar, saem os efeitos mais caros e o fundo distante. Com folga, tudo volta */
 const DEGRAUS = [[1], [.9], [.8], [.72], [.72, 1], [.72, 1, 330], [.62, 1, 330], [.54, 1, 280]], TETO = () => fraco ? perfil().n > 1 ? 1.2e6 : .95e6 : perfil().n > 2 ? 5e6 : perfil().n > 1 ? 2.6e6 : 1.9e6, RT = { d: 0, bom: 0, pula: 1, antes: 0, trava: 0, alto: -1, ini: 0, limite: 0, ruim: 0, s: 0 };
-/* sombra de perto: no celular, 4096 pontos só enquanto sobra força e fora da serra, onde a mata inteira é desenhada nela de novo a cada quadro */
-function sombraTam() { const s = perfil().s, n = fraco && s > 2048 && (RT.d > 1 || L && L.serra) ? 2048 : s; if (n !== RT.s) city.sombra(RT.s = n); }
+/* sombra de perto: no celular, 2048 pontos em 40 m já dão 2 cm por ponto; 4096 custa quatro vezes mais em todo quadro e não aparece na tela */
+function sombraTam() { const s = perfil().s, n = fraco && s > 2048 ? 2048 : s; if (n !== RT.s) city.sombra(RT.s = n); }
 function degrau(d) {
   RT.d = clamp(d, 0, DEGRAUS.length - 1); const p = perfil(), [e, n = 9, l = 9999] = DEGRAUS[RT.d]; if (!fx.imagem || !p.fx) return; const px = innerWidth * innerHeight * ratio * ratio; fx.imagem.escala = Math.min(1, Math.sqrt(TETO() / px)) * e;
   const nv = Math.min(p.n || 1, n); fx.imagem.nivel = nv; city.sonda.ligada = nv > 1 && !low; city.alcance(Math.min(p.longe, l)); sombraTam(); RT.pula = 6; try { localStorage.setItem('saltoUrbano_ritmo', save.cfg.qual + ':' + RT.d); } catch (e) {}

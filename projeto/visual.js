@@ -5,6 +5,8 @@
    - imagem em alta faixa de luz: oclusão, neblina com sol, raios, brilho, tom de filme e suavização */
 window.Visual = function (T, renderer, low, ultra) {
   const SC = T.ShaderChunk, toque = matchMedia('(pointer:coarse)').matches;
+  /* superfície fosca (reboco, concreto, asfalto) não mostra reflexo: usa a luz do céu que já foi lida, em vez de buscar o reflexo ponto a ponto. Vidro, metal e piso molhado continuam refletindo */
+  { const a = 'radiance += getLightProbeIndirectRadiance( /*specularLightProbe,*/ geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel );'; if (SC.lights_fragment_maps.includes(a)) SC.lights_fragment_maps = SC.lights_fragment_maps.replace(a, `#if defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectDiffuse )\n\t{ float fosco = smoothstep( .62, .78, material.specularRoughness ); if ( fosco < 1. ) radiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel ) * ( 1. - fosco ); radiance += iblIrradiance * RECIPROCAL_PI * fosco; }\n\t#else\n\t${a}\n\t#endif`); else console.warn('reflexo fosco indisponível'); }
   /* rugosidade e metal vêm da mesma imagem: lê uma vez só. Se algum material usar imagens diferentes, a leitura separada continua valendo */
   SC.metalnessmap_fragment = 'float metalnessFactor = metalness;\n#ifdef USE_METALNESSMAP\n#if defined( USE_ROUGHNESSMAP ) && ! defined( METAL_SEPARADO )\nmetalnessFactor *= texelRoughness.b;\n#else\nmetalnessFactor *= texture2D( metalnessMap, vUv ).b;\n#endif\n#endif';
   /* perto do objeto a borda é nítida; longe dele, larga. Primeiro acha a altura de quem faz a sombra, depois abre o filtro na mesma medida */
@@ -15,18 +17,24 @@ window.Visual = function (T, renderer, low, ultra) {
       co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
       float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, s = 0.; for ( int i = 0; i < 3; i ++ ) { float a = g + float( i ) * 2.0944; s += step( co.z, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * raio / tam ) ) ); } return s / 3.;
     }
-    #endif`);
+    #endif
+    /* sombra de longe no celular: quatro leituras com transição suave, no lugar de vinte e uma */
+    float sombraLonge( sampler2D mapa, vec2 tam, float vies, vec4 co ) {
+      co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
+      vec2 p = co.xy * tam - .5, f = fract( p ), t = 1. / tam, b = ( floor( p ) + .5 ) * t; f = f * f * ( 3. - 2. * f );
+      return mix( mix( step( co.z, unpackRGBAToDepth( texture2D( mapa, b ) ) ), step( co.z, unpackRGBAToDepth( texture2D( mapa, b + vec2( t.x, 0. ) ) ) ), f.x ), mix( step( co.z, unpackRGBAToDepth( texture2D( mapa, b + vec2( 0., t.y ) ) ) ), step( co.z, unpackRGBAToDepth( texture2D( mapa, b + t ) ) ), f.x ), f.y );
+    }`);
   if (!low) SC.shadowmap_pars_fragment = SC.shadowmap_pars_fragment.replace('#ifdef USE_SHADOWMAP', `#ifdef USE_SHADOWMAP
     float sombraMacia( sampler2D mapa, vec2 tam, float vies, vec4 co, float luz ) {
       co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
       vec2 t = 1. / tam; float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, soma = 0., n = 0.;
       /* primeiro bem em volta: a sombra do pé e do corpo fica firme. Só se não houver nada, procura longe, por prédio ou viga lá em cima */
-      for ( int i = 0; i < 6; i ++ ) { float r = 2.4 * sqrt( ( float( i ) + .5 ) / 6. ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 1.6e-4 ) { soma += d; n += 1.; } }
-      if ( n < .5 ) for ( int i = 0; i < 8; i ++ ) { float r = mix( 4., luz, ( float( i ) + .5 ) / 8. ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 2.2e-4 ) { soma += d; n += 1.; } }
+      for ( int i = 0; i < ${toque ? 5 : 6}; i ++ ) { float r = 2.4 * sqrt( ( float( i ) + .5 ) / ${toque ? '5.' : '6.'} ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 1.6e-4 ) { soma += d; n += 1.; } }
+      if ( n < .5 ) for ( int i = 0; i < ${toque ? 6 : 8}; i ++ ) { float r = mix( 4., luz, ( float( i ) + .5 ) / ${toque ? '6.' : '8.'} ), a = g + float( i ) * 2.399963; float d = unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t ) ); if ( d < co.z - r * 2.2e-4 ) { soma += d; n += 1.; } }
       if ( n < .5 ) return 1.; float ab = clamp( ( co.z - soma / n ) * luz * 3.4, 1.25, luz ), s = 0.;
       for ( int i = 0; i < SOMBRAS; i ++ ) { float r = sqrt( ( float( i ) + .5 ) / float( SOMBRAS ) ), a = g + float( i ) * 2.399963; s += step( co.z - r * ab * 1.8e-4, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t * ab ) ) ); }
       return s / float( SOMBRAS );
-    }`).replace('#ifdef USE_SHADOWMAP', `#ifndef SOMBRAS\n#define SOMBRAS ${ultra ? 26 : 14}\n#endif\n#ifdef USE_SHADOWMAP`);
+    }`).replace('#ifdef USE_SHADOWMAP', `#ifndef SOMBRAS\n#define SOMBRAS ${toque ? ultra ? 14 : 10 : ultra ? 26 : 14}\n#endif\n#ifdef USE_SHADOWMAP`);
   { // sombra em duas distâncias: luz 0 desenha perto, luz 1 (apagada) só empresta a sombra de longe
     const a = SC.lights_fragment_begin, i = a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), j = a.indexOf('#endif', a.indexOf('#pragma unroll_loop_end', i)) + 6;
     if (i < 0) console.warn('sombra distante indisponível'); else SC.lights_fragment_begin = a.slice(0, i).replace(/RE_Direct\( directLight, geometry, material, reflectedLight \);/g, 'if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
@@ -44,7 +52,7 @@ window.Visual = function (T, renderer, low, ultra) {
         #else
         if ( sk < 1. ) sh = ${low ? 'getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] )' : 'sombraMacia( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], 26. )'}; // directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
         #if NUM_DIR_LIGHT_SHADOWS > 1
-        if ( sk > 0. ) sh = mix( sh, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), sk );
+        if ( sk > 0. ) sh = mix( sh, ${toque ? 'sombraLonge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] )' : 'getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] )'}, sk );
         #endif
         #endif
         directLight.color *= sh;
@@ -57,7 +65,7 @@ window.Visual = function (T, renderer, low, ultra) {
   /* ---------- materiais que conhecem a posição no mundo ---------- */
   const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
-  const NL = low ? 5 : ultra ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
+  const NL = low ? 5 : ultra && !toque ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
   const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
     {vec3 nW=normalize((vec4(geometry.normal,0.)*viewMatrix).xyz),vW=normalize(cameraPosition-vWP),so=vec3(0.),sp=vec3(0.);float gl=max(roughnessFactor*roughnessFactor,.012),br=2./(gl*gl)-2.;
       for(int i=0;i<${NL};i++){vec3 d=uLamP[i].xyz-vWP;float r=length(d),a=1.-r/uLamP[i].w;if(a>0.){d/=r;a=pow(a,1.6)*max(dot(nW,d),0.);so+=uLamC[i]*a;vec3 h=normalize(d+vW);sp+=uLamC[i]*a*pow(max(dot(nW,h),1e-3),br)*(br+8.)*.039;}}
@@ -227,7 +235,7 @@ window.Visual = function (T, renderer, low, ultra) {
   /* ---------- imagem final ---------- */
   function Imagem(scene, camera, city) {
     const HF = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter }, SD = { ...HF, depthBuffer: false }, size = new T.Vector2(), gl2 = renderer.capabilities.isWebGL2;
-    const main = gl2 ? new T.WebGLMultisampleRenderTarget(4, 4, HF) : new T.WebGLRenderTarget(4, 4, HF); if (gl2) main.samples = ultra ? 4 : low || toque || devicePixelRatio > 1.4 ? 2 : 4; /* telas densas já escondem o serrilhado: duas amostras bastam e custam bem menos memória de vídeo */ main.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
+    const main = gl2 ? new T.WebGLMultisampleRenderTarget(4, 4, HF) : new T.WebGLRenderTarget(4, 4, HF); if (gl2) main.samples = low || toque || !ultra && devicePixelRatio > 1.4 ? 2 : 4; /* telas densas já escondem o serrilhado: duas amostras bastam e custam bem menos memória de vídeo */ main.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
     const rt = o => new T.WebGLRenderTarget(4, 4, o), aoA = rt({ ...SD, type: T.UnsignedByteType }), aoB = rt({ ...SD, type: T.UnsignedByteType }), raio = rt(SD), refl = rt(SD), meio = rt(SD), olho = [rt({ ...SD, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), rt({ ...SD, minFilter: T.NearestFilter, magFilter: T.NearestFilter })], ldr = rt({ ...SD, type: T.UnsignedByteType }), B = Array.from({ length: low ? 4 : 6 }, () => rt(SD));
     const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
     const pass = (fs, u, o = {}) => new T.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, ...o, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;' + fs }), v = value => ({ value });
@@ -284,7 +292,7 @@ window.Visual = function (T, renderer, low, ultra) {
       iP.value.copy(camera.projectionMatrixInverse); PM.value.copy(camera.projectionMatrix); iV.value.copy(camera.matrixWorld); const F = fim.uniforms;
       if (nivel > 1) { ao.uniforms.gi.value = nivel > 2 && !low ? 2.4 : 0; draw(ao, aoA); draw(aoBl, aoB); } F.aoF.value = nivel > 1 ? .92 : 0;
       const e = city.U.sd.value; vs.copy(e).multiplyScalar(500).add(camera.position).project(camera); const fr = camera.getWorldDirection(new T.Vector3()).dot(e), rf = nivel > 1 && fr > .1 && e.y > -.03 ? Math.min(1, (fr - .1) * 2) * city.raios * (1 - br * .7) : 0; F.ryF.value = rf; if (rf > .01) { rays.uniforms.sol.value.set(vs.x * .5 + .5, vs.y * .5 + .5); draw(rays, raio); }
-      /* água e poças */ const temE = nivel > 1 && !low && (G.uMol.value > .05 || espelho.uniforms.nAg.value > .5); F.rfF.value = temE ? 1 : 0; if (temE) { espelho.uniforms.passos.value = nivel > 2 ? 48 : 28; draw(espelho, refl); }
+      /* água e poças */ const temE = nivel > 1 && !low && (G.uMol.value > .05 || espelho.uniforms.nAg.value > .5); F.rfF.value = temE ? 1 : 0; if (temE) { espelho.uniforms.passos.value = nivel > 2 && !toque ? 48 : 28; draw(espelho, refl); }
       /* movimento da câmera desde o quadro anterior; se ela pulou de lugar, não há borrão */ if (camA.distanceTo(camera.position) > 2.2) temPA = false; camA.copy(camera.position); const agoraT = performance.now(), dtR = Math.min(.1, (agoraT - (render.t || agoraT)) / 1000); render.t = agoraT; F.mb.value = temPA && nivel > 1 && !render.parado ? (render.mov ?? 1) * .55 : 0; vA.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!temPA) PA.value.copy(vA);
       F.fF.value = nivel > 1 ? render.foco || 0 : 0; if (F.fF.value > .001) draw(reduz, meio);
       corta.uniforms.th.value = 1.5 - .75 * night; draw(corta, B[0]); for (let i = 1; i < B.length; i++) { desce.uniforms.t.value = B[i - 1].texture; desce.uniforms.px.value.set(1 / B[i - 1].width, 1 / B[i - 1].height); draw(desce, B[i]); }
