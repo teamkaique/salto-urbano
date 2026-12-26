@@ -8,6 +8,14 @@ window.Visual = function (T, renderer, low, ultra) {
   /* rugosidade e metal vêm da mesma imagem: lê uma vez só. Se algum material usar imagens diferentes, a leitura separada continua valendo */
   SC.metalnessmap_fragment = 'float metalnessFactor = metalness;\n#ifdef USE_METALNESSMAP\n#if defined( USE_ROUGHNESSMAP ) && ! defined( METAL_SEPARADO )\nmetalnessFactor *= texelRoughness.b;\n#else\nmetalnessFactor *= texture2D( metalnessMap, vUv ).b;\n#endif\n#endif';
   /* perto do objeto a borda é nítida; longe dele, larga. Primeiro acha a altura de quem faz a sombra, depois abre o filtro na mesma medida */
+  /* versão leve, para folhagem: três leituras em vez de quarenta. Quem quer usa #define SOMBRA_LEVE no material */
+  SC.shadowmap_pars_fragment = SC.shadowmap_pars_fragment.replace('#ifdef USE_SHADOWMAP', `#ifdef USE_SHADOWMAP
+    #ifdef SOMBRA_LEVE
+    float sombraLeve( sampler2D mapa, vec2 tam, float vies, vec4 co, float raio ) {
+      co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
+      float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2832, s = 0.; for ( int i = 0; i < 3; i ++ ) { float a = g + float( i ) * 2.0944; s += step( co.z, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * raio / tam ) ) ); } return s / 3.;
+    }
+    #endif`);
   if (!low) SC.shadowmap_pars_fragment = SC.shadowmap_pars_fragment.replace('#ifdef USE_SHADOWMAP', `#ifdef USE_SHADOWMAP
     float sombraMacia( sampler2D mapa, vec2 tam, float vies, vec4 co, float luz ) {
       co.xyz /= co.w; co.z += vies; if ( co.z > 1. || any( lessThan( co.xy, vec2( 0. ) ) ) || any( greaterThan( co.xy, vec2( 1. ) ) ) ) return 1.;
@@ -18,7 +26,7 @@ window.Visual = function (T, renderer, low, ultra) {
       if ( n < .5 ) return 1.; float ab = clamp( ( co.z - soma / n ) * luz * 3.4, 1.25, luz ), s = 0.;
       for ( int i = 0; i < SOMBRAS; i ++ ) { float r = sqrt( ( float( i ) + .5 ) / float( SOMBRAS ) ), a = g + float( i ) * 2.399963; s += step( co.z - r * ab * 1.8e-4, unpackRGBAToDepth( texture2D( mapa, co.xy + vec2( cos( a ), sin( a ) ) * r * t * ab ) ) ); }
       return s / float( SOMBRAS );
-    }`).replace('#ifdef USE_SHADOWMAP', `#define SOMBRAS ${ultra ? 26 : 14}\n#ifdef USE_SHADOWMAP`);
+    }`).replace('#ifdef USE_SHADOWMAP', `#ifndef SOMBRAS\n#define SOMBRAS ${ultra ? 26 : 14}\n#endif\n#ifdef USE_SHADOWMAP`);
   { // sombra em duas distâncias: luz 0 desenha perto, luz 1 (apagada) só empresta a sombra de longe
     const a = SC.lights_fragment_begin, i = a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), j = a.indexOf('#endif', a.indexOf('#pragma unroll_loop_end', i)) + 6;
     if (i < 0) console.warn('sombra distante indisponível'); else SC.lights_fragment_begin = a.slice(0, i).replace(/RE_Direct\( directLight, geometry, material, reflectedLight \);/g, 'if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
@@ -28,9 +36,16 @@ window.Visual = function (T, renderer, low, ultra) {
       if ( directLight.visible && receiveShadow ) {
         vec3 sq = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w; vec2 sb = abs( sq.xy - .5 ) * 2.;
         float sk = max( smoothstep( .80, .97, max( sb.x, sb.y ) ), step( .985, sq.z ) ), sh = 1.;
+        #ifdef SOMBRA_LEVE
+        if ( sk < 1. ) sh = sombraLeve( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], 3.5 );
+        #if NUM_DIR_LIGHT_SHADOWS > 1
+        if ( sk > 0. ) sh = mix( sh, sombraLeve( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ], 1.2 ), sk );
+        #endif
+        #else
         if ( sk < 1. ) sh = ${low ? 'getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] )' : 'sombraMacia( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], 26. )'}; // directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
         #if NUM_DIR_LIGHT_SHADOWS > 1
         if ( sk > 0. ) sh = mix( sh, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), sk );
+        #endif
         #endif
         directLight.color *= sh;
       }
