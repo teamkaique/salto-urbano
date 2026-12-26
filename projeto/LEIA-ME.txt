@@ -36,6 +36,8 @@ Submundo (fase 16): botao verde no menu. Fuga do esgoto, de 36 m abaixo da rua a
   Fogo no chao: pule. Cano que solta fogo na altura do peito: deslize ou espere apagar. Gas inflamavel: pega fogo atras de voce.
   Depois da comporta do Reservatorio 3, a agua persegue ate a rua.
 Serra Abaixo (fase 17): botao verde e marrom no menu. Descida de 2,8 km, do pico a 650 m ate a avenida, em seis regioes.
+  Na ladeira forte o corpo desce no mesmo deslize das outras fases (estado 'desliza', sd.solo). Vento do tornado: W.terr.vento, em fisica.js.
+  Tornado: serra-tornado.js desenha; o caminho dele (TP), o que ele joga na trilha (arremesso) e a forca do vento ficam em serra-mapa.js.
   A ladeira faz a velocidade. DESLIZAR segurado embala mais; o comando para tras freia; vire cedo, porque rapido se vira menos.
   A rampa lanca sozinha e PULAR na borda leva mais longe. No ar, MORTAL gira (para tras ou para os lados com o comando) e DESLIZAR
   estica o corpo: termine antes de tocar o chao. Queda grande: DESLIZAR pouco antes do chao absorve a pancada.

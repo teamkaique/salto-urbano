@@ -154,7 +154,7 @@ window.Visual = function (T, renderer, low, ultra) {
   }
 
   /* ---------- céu ---------- */
-  const CEU = `varying vec3 d;uniform vec3 sd,md,hz,zen,hor,glow;uniform float env,t,nt,ld,cob;
+  const CEU = `varying vec3 d;uniform vec3 sd,md,hz,zen,hor,glow;uniform float env,t,nt,ld,cob,tm;
     float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.62,1.18,-1.18,1.62)*p+7.1;a*=.5;}return s;}
@@ -170,6 +170,7 @@ window.Visual = function (T, renderer, low, ultra) {
       c+=vec3(1.,.90,.74)*smoothstep(.99955,.99985,s)*step(0.,sd.y+.03)*(env>.5?10.:38.)*(1.-cl*.9);
       c+=vec3(.85,.9,1.)*smoothstep(.99955,.9997,m)*nt*(1.-cl*.8)*(.75+.35*n(v.xy*160.))*1.6;
       if(env>.5)c=mix(c,hor*.24+vec3(.16,.125,.115)*nt,smoothstep(.0,-.12,v.y));else c=mix(c,hor,smoothstep(.03,.0,v.y)*.9);
+      c*=mix(vec3(1.),vec3(.34,.37,.40)+.16*smoothstep(.25,.0,v.y),tm);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
