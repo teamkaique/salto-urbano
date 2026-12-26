@@ -1,4 +1,4 @@
-SALTO URBANO 14
+SALTO URBANO 15
 
 COMO ABRIR
 Clicar duas vezes no index.html nao funciona: o jogo carrega varios arquivos e precisa de um servidor.
@@ -29,6 +29,10 @@ Ultimo Metro (fase 15): botao roxo no menu. A corrida e automatica, em tres linh
   Toque     deslize o dedo: lados trocam de linha, para cima pula, para baixo desliza
   Teclado   A e D ou setas trocam de linha, Espaco ou W pula, C ou S desliza
   O primeiro tropeco traz o guarda para perto; outro logo depois, e ele agarra. Sinal vermelho: vem trem por aquela linha.
+Submundo (fase 16): botao verde no menu. Fuga do esgoto, de 36 m abaixo da rua ate a luz, em cinco trechos.
+  Gas verde: a barra "Gas" conta o folego; atravesse sem parar. Gas amarelo, na altura do peito: passe deslizando por baixo.
+  Fogo no chao: pule. Cano que solta fogo na altura do peito: deslize ou espere apagar. Gas inflamavel: pega fogo atras de voce.
+  Depois da comporta do Reservatorio 3, a agua persegue ate a rua.
 Acessorios: aba Loja, botao Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
   Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
   Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
@@ -59,12 +63,17 @@ TESTES (precisa de Node.js)
       npm run amigo         corrida com amigo, lista de amigos e gasto: ate quatro navegadores e um servidor local que imita o Supabase
       node travamentos.js   procura lugares onde o jogador fica preso
       node missoes.test.js  joga as fases 14 e 15 inteiras no navegador
+      node submundo.test.js joga a fase 16 inteira no navegador e confere agua, gas, fogo e escuridao
+      node movimento.js     mede o corpo do corredor: pe que escorrega, pe abaixo do piso, trancos
       node linhas.js 1      prova que da para terminar o metro sem tropecar (0 facil, 1 normal, 2 dificil)
       node fechar.test.js   fecha e abre o navegador e confere se o progresso continua
       node unico.test.js <index.html>    abre o arquivo unico sozinho e joga
 
 SE MUDAR ALGUM ARQUIVO
 Rode "node testes/gera-sw.js ." nesta pasta. Sem isso, quem ja abriu o site continua vendo a versao antiga.
+
+TEXTURAS
+As fotos de asfalto, tijolo, madeira, concreto, chapa e ferrugem (tx_*.webp) sao montadas por testes/gera-texturas.py, e as roupas e rostos dos corredores por testes/gera-corredores.py. So precisa rodar de novo para trocar as imagens.
 
 O ranking online so funciona dentro do Claude. Fora dele, use a aba Amigos.
 Mantenha creditos.txt e as licencas da pasta lib junto do jogo.

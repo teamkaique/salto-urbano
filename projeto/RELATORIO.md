@@ -585,3 +585,87 @@ Quem não aparece na tela do outro manda só a posição, e ela chega até uns 2
 Corrigido junto: o relógio da corrida aparecia atrás dos menus.
 
 **Não testado:** celulares de verdade; a lista de amigos no Supabase de verdade; o compartilhar do Android e do iPhone, que aqui foi imitado. A física não mudou, por isso o robô das rotas não foi repetido.
+
+## Versão 15: gráficos, movimento e a fase 16, Submundo (25 de dezembro de 2026)
+
+### Diagnóstico antes de mexer
+
+| Área | Problema encontrado |
+|---|---|
+| Materiais | Texturas pintadas ponto a ponto em 512, sem relevo nem aspereza próprios; asfalto, tijolo e concreto se pareciam |
+| Luz | Sombra de borda igual perto e longe; exposição fixa; reflexo de um ponto só, no infinito |
+| Arquitetura | Seis fachadas para a cidade toda; telhados vizinhos quase vazios |
+| Corredores | Imagens reduzidas para 1024, com pele, cabelo e tecido no mesmo material |
+| Movimento | Pé que escorregava até 2,9 m/s nas trocas de direção, sola até 6,9 cm abaixo do piso, trancos de até 57 rad/s nas juntas |
+| Noite | Defeito antigo: a lista de lâmpadas das fases era apagada ao montar as ruas, e nenhum poste iluminava de verdade |
+
+### Gráficos
+
+- **Materiais com foto e relevo** (`texturas.js`, `testes/gera-texturas.py`): dez materiais, cada um com cor, direção da luz, aspereza e sombra dos vãos.
+- **Sombra** larga longe do objeto e firme no pé; **reflexo** que respeita a posição das paredes; poças e água com reflexo do que está na tela; luz que volta colorida das superfícies nos níveis Alto e Ultra.
+- **Olho que se adapta** ao claro e ao escuro, borrão de movimento só no cenário, foco de câmera nas cenas de vitória e replay.
+- **Fachadas:** cinco tipos novos (onze no total), ruas com calçada e remendo, telhados com caixas, dutos e antenas.
+- **Corredores** com as imagens originais em 2048 (1024 no celular), pele, cabelo e tecido separados.
+- **Vapor** rasgado pelo ruído no lugar do cone, em todas as fases.
+- **Nível Ultra** em Ajustes. No celular as imagens ficam em tamanho menor.
+
+### Movimento
+
+A captura de movimento continua sendo a base. Por cima dela entrou uma camada de física: mola no quadril ao pousar, embalo dos braços e do tronco, passo de ajuste quando o corpo gira parado, sola que acompanha o terreno, mão que procura a parede e um limite de aceleração em cada junta.
+
+| Medida (`node movimento.js`) | Antes | Agora |
+|---|---|---|
+| Escorregão do pé na corrida | 0,26 m/s | 0,06 m/s |
+| Escorregão ao parar e voltar a andar | 1,62 m/s | 0,34 m/s |
+| Escorregão na meia-volta | 2,09 m/s | 0,62 m/s |
+| Escorregão correndo de lado e de costas | 2,94 m/s | 1,1 m/s |
+| Pé abaixo do piso, pior caso | 6,9 cm | 0,5 cm |
+| Tranco na pior junta | 57 rad/s | 16 rad/s |
+| Pico no pouso parado | 74 g | 43 g |
+
+### Fase 16: Submundo (`submundo.js`)
+
+Cerca de 800 m, de 36 m abaixo da rua até a avenida, num mapa único: Profundezas, Galerias, Poço de manutenção, Inundação e Superfície. Seis rotas alternativas, 143 moedas, 18 checkpoints.
+
+- **Gás tóxico:** conta o fôlego pela altura da cabeça. O verde enche o túnel; o amarelo flutua e passa-se por baixo deslizando.
+- **Fogo:** óleo no chão (pular), cano rompido que solta chama no peito (deslizar ou esperar), bueiro com labareda e um bolsão de gás que explode atrás de quem corre. O fogo ilumina as paredes e a água.
+- **Inundação:** a comporta incha e cede quando a pessoa passa; a onda ocupa o túnel, apaga as lâmpadas e persegue até a rua.
+- **Luz:** embaixo o céu não ilumina nada. Quem ilumina são as lâmpadas, e as mais próximas clareiam parede e água com brilho no molhado.
+- Integrada a menu, história, ranking, conquista, salvamento, equipamentos e corrida com amigo. Quem para na corrida com amigo também é alcançado pela própria água.
+
+Os 14 mapas de corrida antigos foram comparados com a versão anterior nas três dificuldades: caixas, moedas, armadilhas e tamanho idênticos.
+
+### Testes desta versão
+
+| Teste | Resultado |
+|---|---|
+| Física, acessórios e solidez da Ascensão | 39, 45 e 5, sem falhas |
+| Navegador: telas, salvamento, modos, queda, desastres, habilidades, lados, chão visível, joelho, equipamentos, Ascensão, missões, fechar e reabrir, offline | sem falhas (dois testes esperavam 15 fases e passaram a esperar 16) |
+| Fase 16 no navegador (`submundo.test.js`) | 18 de 18, na pasta e no arquivo único |
+| Robô na fase 16: caminho principal e 6 rotas, nas três dificuldades | 21 de 21 |
+| Robô nas fases antigas, dificuldade normal | 82 de 82 caminhos |
+| Corrida com amigo: mapas iguais, conexão boa, falhas, lista, gasto e passagem | sem falhas |
+| Corrida com amigo nas fases 14, 15 e 16 | 21 de 21 |
+| Corrida com amigo em rede muito ruim (300 ms, 10% de perda) | instável: nas três rodadas, uma passou inteira e duas tiveram 1 falha em 17. A versão anterior também falhou 1 vez em 2 rodadas |
+| Mapa da fase 16 em Baixo, Médio, Alto e Ultra, celular e computador | idêntico |
+| Arquivo único e instalação como aplicativo | sem falhas |
+
+### Peso
+
+Tempo de um quadro num computador sem placa de vídeo, em ms. Serve para comparar versões, não para prever quadros por segundo.
+
+| Qualidade | Fase 1 | Fase 7 | Fase 13 | Fase 16 |
+|---|---|---|---|---|
+| Baixo, antes → agora | 281 → 287 | 381 → 320 | 169 → 155 | 230 |
+| Médio | 446 → 422 | 513 → 555 | 307 → 243 | 346 |
+| Alto | 929 → 1075 | 1216 → 1134 | 640 → 843 | 829 |
+| Ultra | 1169 | 1353 | 975 | 883 |
+
+O `index.html` único passou de 12,8 MB para 18,6 MB, por causa das texturas.
+
+### Limites
+
+- Nada foi medido em celular ou placa de vídeo de verdade. Se o Alto pesar no aparelho, o jogo baixa a resolução sozinho no modo automático.
+- A luz indireta é aproximada: vem da cidade fotografada em volta e da cor das superfícies na tela, não de traçado de raios.
+- As armadilhas da fase 16 foram vencidas pelo robô e por corridas gravadas. A dificuldade para uma pessoa ainda precisa de teste com o dedo na tela.
+- O robô das fases antigas foi repetido só no normal; nas três dificuldades os mapas são idênticos aos anteriores.

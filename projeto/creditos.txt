@@ -51,3 +51,8 @@ Rocketbox e do CMU Graphics Lab Motion Capture Database. O helicoptero, a torre,
 feitos para este jogo.
 
 Corrida com amigo: biblioteca supabase-js 2.121.0, licenca MIT (lib/supabase-LICENSE.txt).
+
+Versao 15, texturas (tx_*.webp): asfalto feito a partir de asphalt_02, Poly Haven, CC0; tijolo e madeira feitos a partir das
+imagens brick_diffuse e hardwood2 dos exemplos do three.js, licenca MIT; concreto, reboco, cobertura, chapa, ferrugem, calcada
+e ruido gerados para este jogo. Roupas e rostos dos corredores: imagens originais da Microsoft Rocketbox Avatar Library (MIT),
+em resolucao maior, com brilho e relevo recalculados. O esgoto, a agua, o gas e o fogo da fase 16 foram feitos para este jogo.
