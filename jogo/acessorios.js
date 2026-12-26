@@ -1,9 +1,10 @@
-/* Acessórios: equipamentos comprados com moedas, evoluídos por nível e colocados em quatro espaços do corpo.
+/* Acessórios: equipamentos comprados com moedas, evoluídos por nível e colocados em cinco espaços.
    É uma categoria separada das habilidades: tem lista, compra e gravação próprias (save.ac e save.eqp) e só divide com elas o saldo de moedas.
+   A bicicleta tem um espaço só dela: quem a compra não precisa abrir mão do jetpack nem das botas.
    Cada espaço leva um item por vez, então a combinação é uma escolha. Sem nada equipado, todos os valores são neutros e o jogo é o de antes. */
 window.Acessorios = function () {
   const n1 = v => String(v).replace('.', ','), pc = v => Math.round(v * 100) + '%';
-  const ESPACOS = [['costas', 'Costas', 'jetpack, paraquedas ou asa-delta'], ['maos', 'Mãos', 'gancho ou luvas magnéticas'], ['corpo', 'Corpo', 'botas ou escudo'], ['bolso', 'Bolso', 'ímã, detector ou relógio']];
+  const ESPACOS = [['costas', 'Costas', 'jetpack, paraquedas ou asa-delta'], ['maos', 'Mãos', 'gancho ou luvas magnéticas'], ['corpo', 'Corpo', 'botas ou escudo'], ['bolso', 'Bolso', 'ímã, detector ou relógio'], ['veiculo', 'Veículo', 'bicicleta']];
   const RARO = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
   /* p = preço de cada nível; v = o que o nível entrega; d = o que muda para quem joga; u = como usar */
   const LISTA = [
@@ -15,6 +16,7 @@ window.Acessorios = function () {
     { id: 'escudo', n: 'Escudo', e: 'corpo', r: 'epico', p: [240, 380, 560], v: [{ cargas: 1, volta: 60 }, { cargas: 1, volta: 38 }, { cargas: 2, volta: 28 }], d: v => `Segura ${v.cargas > 1 ? 'dois impactos' : 'um impacto'}: armadilha, golpe, drone ou queda dura. Recarrega em ${v.volta} s.`, u: 'Funciona sozinho.' },
     { id: 'relogio', n: 'Relógio de foco', e: 'bolso', r: 'epico', p: [260, 400, 600], v: [{ dura: 2.5, volta: 16 }, { dura: 3.5, volta: 14 }, { dura: 5, volta: 11 }], d: v => `Tudo fica lento por ${n1(v.dura)} s. Recarrega em ${v.volta} s.`, u: '{lento} liga.' },
     { id: 'gancho', n: 'Gancho', e: 'maos', r: 'epico', p: [320, 480, 700], v: [{ alcance: 17 }, { alcance: 23 }, { alcance: 30 }], d: v => `Puxa você até argolas de aço a até ${v.alcance} m.`, u: '{gancho} com a argola acesa; {pular} solta.' },
+    { id: 'bici', n: 'Bicicleta', e: 'veiculo', r: 'epico', p: [360, 540, 780], v: [{ vel: 11.4, pulo: .86 }, { vel: 12.8, pulo: .94 }, { vel: 14.2, pulo: 1.02 }], d: v => `Pedala a até ${Math.round(v.vel * 3.6)} km/h, contra 30 km/h correndo, e salta ${n1(((11.4 * v.pulo) ** 2 / 60).toFixed(1))} m de altura.`, u: '{bicicleta} monta e desce. {pular} salta, {deslizar} abaixa, comando para trás freia.' },
     { id: 'asa', n: 'Asa-delta', e: 'costas', r: 'lendario', p: [450, 650, 900], v: [{ desce: 2.9 }, { desce: 2.3 }, { desce: 1.75 }], d: v => `Plana para a frente perdendo só ${n1(v.desce)} m de altura por segundo.`, u: '{equipamento} abre no ar. Para a frente mergulha, para trás segura.' },
     { id: 'jato', n: 'Jetpack', e: 'costas', r: 'lendario', p: [500, 750, 1000], v: [{ dura: .75, volta: 3 }, { dura: 1.05, volta: 2.6 }, { dura: 1.45, volta: 2.2 }], d: v => `${n1(v.dura)} s de empuxo para cima ou para a frente. No chão, enche em ${n1(v.volta)} s.`, u: 'Segure {equipamento}. Com o direcional, empurra para a frente.' },
   ];
