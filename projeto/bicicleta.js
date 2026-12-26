@@ -20,6 +20,18 @@ window.Bicicleta = function (T) {
     const gs = l.map(([, m, , g]) => [m, g.toNonIndexed()]), n = gs.reduce((s, [, g]) => s + g.attributes.position.count, 0), o = new T.BufferGeometry(); for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n * t); let i = 0; for (const [, g] of gs) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } o.setAttribute(k, new T.BufferAttribute(a, t)); }
     if (tinta) { const a = new Float32Array(n * 3); let i = 0; for (const [m, g] of gs) { const c = tinta[m]; for (let k = g.attributes.position.count; k--; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } } o.setAttribute('color', new T.BufferAttribute(a, 3)); } o.computeBoundingSphere(); return o;
   }
+  /* ---------- moto de trilha: três malhas e um material. Mesmas partes da bicicleta (q, rodas, ped), para o resto do jogo tratar as duas igual ---------- */
+  const MT = { r: .34, RT: [0, .34, -.66], RF: [0, .34, .74], CORES: { ac: '#1f6fe0', pr: '#15171b', al: '#aab3ba', br: '#f2f4f6', am: '#ffb21a' } };
+  function pecasMoto() {
+    const l = [], poe = (parte, m, g, mt) => { if (mt) g.applyMatrix4(mt); l.push([parte, m, true, g]); }, tubo = (a, b, r, m, r2 = r) => { const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), c = A.clone().add(B).multiplyScalar(.5); poe('q', m, new T.CylinderGeometry(r2, r, d.length(), 9), new M4().compose(c, new T.Quaternion().setFromUnitVectors(EY, d.normalize()), new V3(1, 1, 1))); }, bloco = (m, w, h, p, x, y, z, rx = 0) => poe('q', m, new T.BoxGeometry(w, h, p), new M4().makeRotationX(rx).premultiply(new M4().makeTranslation(x, y, z))), bola = (m, sx, sy, sz, x, y, z, rx = 0) => poe('q', m, new T.SphereGeometry(1, 14, 9), new M4().makeScale(sx, sy, sz).premultiply(new M4().makeRotationX(rx)).premultiply(new M4().makeTranslation(x, y, z)));
+    /* motor, quadro e balança */ bloco('al', .20, .22, .26, 0, .44, .02); bloco('pr', .26, .14, .20, 0, .36, -.02); tubo([0, .54, .04], [0, .70, .12], .075, 'al', .065); for (let i = 0; i < 4; i++) bloco('pr', .17, .012, .17, 0, .56 + i * .034, .06 + i * .016, -.4); tubo([0, .34, .20], [0, .86, .34], .026, 'ac'); tubo([0, .86, .34], [0, .74, -.20], .028, 'ac'); tubo([0, .74, -.20], [0, .36, -.10], .026, 'ac'); for (const e of [-1, 1]) { tubo([e * .09, .38, -.08], [e * .09, .34, -.66], .022, 'al'); tubo([e * .085, .92, .39], [e * .085, .34, .74], .026, 'al', .032); tubo([e * .06, .92, .39], [e * .36, 1.06, .26], .013, 'pr'); tubo([e * .27, 1.045, .28], [e * .39, 1.065, .25], .019, 'pr'); tubo([e * .08, .36, -.02], [e * .24, .36, -.02], .014, 'al'); bloco('ac', .02, .17, .34, e * .115, .66, .22, -.35); bloco('br', .018, .15, .26, e * .10, .72, -.42, .22); }
+    tubo([0, .40, -.12], [0, .66, -.26], .035, 'am'); /* tanque, banco, para-lamas e placa */ bola('ac', .125, .105, .22, 0, .84, .16, .30); bloco('pr', .15, .075, .56, 0, .865, -.26, .05); bola('pr', .075, .045, .10, 0, .885, -.02); bloco('br', .13, .022, .46, 0, .86, -.66, .30); bloco('ac', .12, .022, .50, 0, .80, .80, .16); bloco('br', .17, .20, .03, 0, .98, .47, -.28); /* escape */ tubo([.10, .62, .10], [.13, .44, .20], .022, 'al'); tubo([.13, .44, .20], [.14, .52, -.20], .024, 'al'); tubo([.14, .52, -.20], [.14, .74, -.58], .045, 'pr', .05);
+    for (const r of ['r0', 'r1']) { const gy = new M4().makeRotationY(PI / 2); poe(r, 'pr', new T.TorusGeometry(MT.r - .062, .062, 9, 26), gy); for (let i = 0; i < 26; i++) for (const e of [-.032, .032]) poe(r, 'pr', new T.BoxGeometry(.036, .022, .034), new M4().makeTranslation(e, MT.r - .004, 0).premultiply(new M4().makeRotationX((i + (e > 0 ? .5 : 0)) * PI / 13))); poe(r, 'am', new T.TorusGeometry(MT.r - .12, .016, 6, 24), gy); poe(r, 'al', new T.CylinderGeometry(.045, .045, .15, 10), new M4().makeRotationZ(PI / 2)); poe(r, 'al', new T.CylinderGeometry(.11, .11, .006, 18), new M4().makeRotationZ(PI / 2).premultiply(new M4().makeTranslation(-.075, 0, 0))); for (let i = 0; i < 9; i++) poe(r, 'al', new T.CylinderGeometry(.004, .004, (MT.r - .11) * 2, 4), new M4().makeRotationX(i * PI / 9)); } return l;
+  }
+  function minhaMoto() {
+    if (!C.moto) { const t = {}, l = pecasMoto(); for (const k in MT.CORES) t[k] = cor(MT.CORES[k]); C.moto = {}; for (const p of ['q', 'r0', 'r1']) C.moto[p] = junta(l.filter(x => x[0] === p), t); C.motoM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .30 }); }
+    const m = [], G = new T.Group(), q = new T.Group(), rodas = [MT.RT, MT.RF].map(r => { const w = new T.Group(); w.position.set(...r); q.add(w); return w; }), g = { q, r0: rodas[0], r1: rodas[1] }; G.add(q); for (const p in C.moto) { const k = new T.Mesh(C.moto[p], C.motoM); k.castShadow = true; g[p].add(k); m.push(k); } G.q = q; G.rodas = rodas; G.ped = new T.Group(); q.add(G.ped); G.visible = false; G.malhas = m; G.mat = C.motoM; G.moto = true; return G;
+  }
   function montar(faz) { const G = new T.Group(), q = new T.Group(), rodas = [RT, RF].map(r => { const w = new T.Group(); w.position.set(...r); q.add(w); return w; }), ped = new T.Group(); ped.position.set(...MV); q.add(ped); G.add(q); faz({ q, r0: rodas[0], r1: rodas[1], ped }); G.q = q; G.rodas = rodas; G.ped = ped; G.visible = false; return G; }
   const B = window.Bicicleta, C = B.feito ||= {}; /* as geometrias são feitas uma vez e servem a todas */
   /* com os materiais de quem chama: { ac, pr, al } */
@@ -28,7 +40,8 @@ window.Bicicleta = function (T) {
     return montar(g => { for (const { parte, m, s, g: ge } of C.sep) { const k = new T.Mesh(ge.clone(), mats[m]); k.castShadow = s; g[parte].add(k); } });
   }
   /* a de quem comprou: quatro malhas e um material só */
-  function minha() {
+  function minha(moto) {
+    if (moto) return minhaMoto();
     if (!C.uni) { const t = { ac: cor(CORES.ac), pr: cor(CORES.pr), al: cor(CORES.al) }, l = pecas(); C.uni = {}; for (const p of ['q', 'r0', 'r1', 'ped']) C.uni[p] = junta(l.filter(x => x[0] === p), t); C.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .38 }); }
     const m = []; const G = montar(g => { for (const p in C.uni) { const k = new T.Mesh(C.uni[p], C.mat); k.castShadow = true; g[p].add(k); m.push(k); } }); G.malhas = m; G.mat = C.mat; return G;
   }
@@ -40,12 +53,12 @@ window.Bicicleta = function (T) {
   /* ---------- presa ao corpo ----------
      Quando a física manda, o giro vem dela (inc: inclinação na curva; pit: nariz para cima; flip: mortal). Numa pose gravada (fantasma, replay, amigo) só há as juntas:
      os dois pés estão nos pedais e as duas mãos no guidão, e daí saem o lugar, a inclinação e a volta do pedivela, sem gravar nem transmitir nada a mais */
-  const qa = new T.Quaternion(), qb = new T.Quaternion(), va = new V3(), vb = new V3(), vc = new V3(), PES = new V3(0, .40, -.03), MAOS = [.628, .235], F0 = Math.atan2(MAOS[1], MAOS[0]), GIRO = .80;
+  const qa = new T.Quaternion(), qb = new T.Quaternion(), va = new V3(), vb = new V3(), vc = new V3(), PES = new V3(0, .40, -.03), MAOS = [.628, .235], F0 = Math.atan2(MAOS[1], MAOS[0]), GIRO = .80, PESM = new V3(0, .46, -.07), F0M = Math.atan2(.255, .648); /* o mesmo, com as medidas da moto */
   function giro(b, flip, gira, Q, P) { Q.setFromAxisAngle(EZ, b.inc).multiply(qa.setFromAxisAngle(EX, -b.pit)); P.set(0, 0, 0); if (flip > 0) { qa.setFromAxisAngle(EX, flip * 2 * PI * (gira === 'frente' ? 1 : -1)); Q.premultiply(qa); P.set(0, -GIRO, 0).applyQuaternion(qa); P.y += GIRO; } return Q; }
   function poe(G, Q, P, ped, rola, k = 1) { G.visible = true; G.position.copy(P); G.quaternion.copy(Q); G.scale.setScalar(k); for (const r of G.rodas) r.rotation.x += rola / .32; G.ped.rotation.x = ped; }
   let incA = 0; function daPose(G, peL, peR, maoL, maoR, rola) {
     va.addVectors(maoL, maoR).multiplyScalar(.5); vb.addVectors(peL, peR).multiplyScalar(.5); va.sub(vb); const s = va.y < 0 ? -1 : 1, y = Math.hypot(va.x, va.y) * s; if (Math.abs(y) > .18) incA = clamp(Math.atan2(-va.x * s, va.y * s), -.8, .8);
-    qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, Math.atan2(va.z, y) - F0)); vc.copy(PES).applyQuaternion(qb); vb.sub(vc); va.subVectors(peL, peR).applyQuaternion(qa.copy(qb).conjugate()); poe(G, qb, vb, Math.atan2(va.z, va.y), rola);
+    qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, Math.atan2(va.z, y) - (G.moto ? F0M : F0))); vc.copy(G.moto ? PESM : PES).applyQuaternion(qb); vb.sub(vc); va.subVectors(peL, peR).applyQuaternion(qa.copy(qb).conjugate()); poe(G, qb, vb, G.moto ? 0 : Math.atan2(va.z, va.y), rola);
   }
   return { modelo, minha, tomba, giro, poe, daPose };
 };

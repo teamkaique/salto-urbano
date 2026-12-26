@@ -6,7 +6,7 @@ window.Fisica = function () {
   function modo(av) { W.av = !!av; /* 'livre' é a cidade aberta: os apoios da aventura com o fôlego das corridas */ [G, RUN, JUMP, J0, KJ] = av === 'desce' ? [25, 8.6, 9.6, 8.6, .95] : av === 'livre' ? [27, 8.1, 10.9, 10.1, .96] : av ? [25, 7.2, 9.9, 9.2, .91] : [30, 8.3, 11.4, 10.7, 1]; W.fluxo = false; if (av === 'desce') { W.av = false; av = false; } W.terr = null; if (!av) { W.foco = null; W.guarda = false; } }
   const HAB0 = { folego: 0, duplo: 0, maos: 0, pouso: 0, colete: 0 };
   /* acessórios equipados: tudo zero quando não há nenhum. ader = quanto a mais a parede de metal ou vidro segura; par e asa = descida por segundo; jato = segundos de empuxo; gancho = alcance */
-  const EQ0 = { salto: 0, ader: 0, par: 0, asa: 0, jato: 0, jatoV: 3, gancho: 0, cargas: 0, escV: 60, bici: 0, biciP: 1 };
+  const EQ0 = { salto: 0, ader: 0, par: 0, asa: 0, jato: 0, jatoV: 3, gancho: 0, cargas: 0, escV: 60, bici: 0, biciP: 1, moto: 0 };
   const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, ancoras: [], correntes: [], mira: null, trilho: null, dupla: false, coletes: 0, av: false, fluxo: false, terr: null, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
   const P = {};
   const emit = (id, d) => { if (!W.mute) W.on(id, d || {}); };
@@ -95,12 +95,12 @@ window.Fisica = function () {
     const p = P.p, v = P.v, bk = P.bici, g = ladeiraAqui(), chao = PISO[P.surf] || PISO.terra, freia = W.terr.freio ? W.terr.freio(p.x, p.z) : 0; let hs = Math.hypot(v.x, v.z), dx = hs > .3 ? v.x / hs : Math.sin(P.face), dz = hs > .3 ? v.z / hs : Math.cos(P.face);
     const m = g.x * dx + g.z * dz, lat = -(g.x * dz - g.z * dx), inc = Math.sqrt(1 + m * m); /* m < 0 desce; lat: para que lado o chão tomba */
     /* gravidade ao longo da linha e de lado */
-    let a = -PUXA * m / inc - chao[0] * PUXA * (baixo ? .55 : 1) * (bk ? .62 : 1) * Math.min(1, hs / 3) - (baixo ? .0058 : bk ? .0070 : .0076) * hs * hs * (1 + freia * 1.6); v.x -= g.x / inc * PUXA * .10 * dt; v.z -= g.z / inc * PUXA * .10 * dt;
+    let a = -PUXA * m / inc - chao[0] * PUXA * (baixo ? .55 : 1) * (bk ? .62 : 1) * Math.min(1, hs / 3) - (baixo ? .0058 : bk ? bk.moto ? .0074 : .0070 : .0076) * hs * hs * (1 + freia * 1.6); v.x -= g.x / inc * PUXA * .10 * dt; v.z -= g.z / inc * PUXA * .10 * dt;
     const ix = il > .1 ? I.x / il : dx, iz = il > .1 ? I.z / il : dz, cs = ix * dx + iz * dz, cr = ix * dz - iz * dx, alvo = Math.atan2(cr, cs), contra = il > .3 && cs < -.35; let giro = 0;
     const RUNv = (bk ? W.eq.bici : RUN) * (1 + W.hab.folego) * (I.walk ? .45 : 1) * (P.stumbleT > 0 ? .5 : 1) * il;
-    if (contra) { a -= (bk ? 17 : 15) * Math.min(1, chao[1] / 20); if (bk) bk.freia = true; } else if (il < .1) a -= hs > 1 ? 3.2 : hs / dt * .2; else if (hs < RUNv && !baixo) a += Math.min(bk ? 7.5 : 16, (RUNv - hs) / dt) * Math.max(.25, cs); /* a perna só ajuda até a velocidade de corrida; dali para cima é o morro */
+    if (contra) { a -= (bk ? bk.moto ? 20 : 17 : 15) * Math.min(1, chao[1] / 20); if (bk) bk.freia = true; } else if (il < .1) a -= hs > 1 ? 3.2 : hs / dt * .2; else if (hs < RUNv && !baixo) a += Math.min(bk ? bk.moto ? 13 : 7.5 : 16, (RUNv - hs) / dt) * Math.max(.25, cs); /* a perna só ajuda até a velocidade de corrida; dali para cima é o morro */
     if (P.boostT > 0) a += 9;
-    if (il > .1 && !contra) { const lim = Math.min(6.5, (chao[1] * (baixo ? .72 : 1) * (.7 + .3 * P.eq) + Math.max(0, Math.sign(alvo) * -lat * 16)) / Math.max(2.2, hs)) * dt; giro = clamp(alvo * Math.min(1, dt * 9), -lim, lim); if (hs < 1.2) giro = alvo * Math.min(1, dt * 12); const quer = Math.abs(alvo) * hs; if (quer > 9 && Math.abs(giro) >= lim * .98 && hs > 11) { a -= 2.4; P.derrapa = Math.min(1, P.derrapa + dt * 5); if (hs > 17 && Math.abs(alvo) > .5) P.eq = Math.max(.12, P.eq - dt * .16); } }
+    if (il > .1 && !contra) { const lim = Math.min(6.5, (chao[1] * (baixo ? .72 : 1) * (bk && bk.moto ? .92 : 1) * (.7 + .3 * P.eq) + Math.max(0, Math.sign(alvo) * -lat * 16)) / Math.max(2.2, hs)) * dt; giro = clamp(alvo * Math.min(1, dt * 9), -lim, lim); if (hs < 1.2) giro = alvo * Math.min(1, dt * 12); const quer = Math.abs(alvo) * hs; if (quer > 9 && Math.abs(giro) >= lim * .98 && hs > 11) { a -= 2.4; P.derrapa = Math.min(1, P.derrapa + dt * 5); if (hs > 17 && Math.abs(alvo) > .5) P.eq = Math.max(.12, P.eq - dt * .16); } }
     P.derrapa = Math.max(0, P.derrapa - dt * 2.2); hs = Math.max(0, hs + a * dt); const c = Math.cos(giro), s = Math.sin(giro), nx = dx * c + dz * s, nz = dz * c - dx * s; const vx = v.x - dx * Math.hypot(v.x, v.z), vz = v.z - dz * Math.hypot(v.x, v.z); v.x = nx * hs + vx; v.z = nz * hs + vz;
     P.incl += (clamp(giro / dt * hs / 21, -1.25, 1.25) - P.incl) * Math.min(1, dt * 8); P.rampa += (m - P.rampa) * Math.min(1, dt * 9);
     if (il < .1 && hs < .25) { v.x = v.z = 0; }
@@ -124,7 +124,7 @@ window.Fisica = function () {
   /* pouso: conta só a pancada contra o chão, não a queda. Cair numa ladeira que acompanha o voo quase não bate, e a queda vira velocidade */
   function pousarMorro(I, il) {
     const v = P.v, p = P.p, vy = P.vy0; ladeiraAqui(); const l = Math.sqrt(1 + GR.x * GR.x + GR.z * GR.z), nx = -GR.x / l, ny = 1 / l, nz = -GR.z / l, vn = v.x * nx + vy * ny + v.z * nz, imp = Math.max(0, -vn), ar = P.airT, alt = P.tk.y - p.y, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), flip = P.flip, truq = P.truque;
-    if (vn < 0) { const k = b0_() ? .55 : .8; v.x -= vn * nx * k; v.z -= vn * nz * k; } v.y = 0; P.vS = GR.x * v.x + GR.z * v.z; P.flip = -1; P.truque = null; P.solto = false; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = false; const absorve = P.rollBuf > 0 || P.slideBuf > 0; P.rollBuf = P.slideBuf = 0; const hs = Math.hypot(v.x, v.z), lim = 24.5 + (P.bici ? 3 : 0) + (absorve ? 8 : 0) + W.hab.pouso * 2 + (W.terr.folga || 0);
+    if (vn < 0) { const k = b0_() ? .55 : .8; v.x -= vn * nx * k; v.z -= vn * nz * k; } v.y = 0; P.vS = GR.x * v.x + GR.z * v.z; P.flip = -1; P.truque = null; P.solto = false; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = false; const absorve = P.rollBuf > 0 || P.slideBuf > 0; P.rollBuf = P.slideBuf = 0; const hs = Math.hypot(v.x, v.z), lim = 24.5 + (P.bici ? P.bici.moto ? 6 : 3 : 0) + (absorve ? 8 : 0) + W.hab.pouso * 2 + (W.terr.folga || 0);
     emit('pouso', { fv: -imp, surf: P.surf, y: p.y }); let q = 'boa';
     if (flip >= 0 && flip < .80 || truq && truq.t > .12 && truq.tot > .42) { q = 'ruim'; perdeEquilibrio(1, 'manobra'); }
     else if (imp > lim && !(W.esc > 0 && escudar('queda'))) { q = 'ruim'; perdeEquilibrio(1, 'pancada'); }
@@ -653,10 +653,10 @@ window.Fisica = function () {
   function montar() {
     if (P.biciCD > 0) return; if (P.bici) { if (P.bici.abaixa && any(P.p.x, P.p.y + .05, P.p.z, HS)) return; desmontar('comando'); return; }
     const por = P.ferido ? 'ferido' : !P.g || P.st !== 'chao' && P.st !== 'desliza' || any(P.p.x, P.p.y + .05, P.p.z, HS) || P.gbox && P.gbox.tobo ? 'chao' : null; if (por) { emit('semBici', { por }); return; }
-    P.bici = { ped: 0, pe: 1, py: .30, pz: .02, gui: PEDAL, golpe: 0, inc: 0, pit: 0, bx: 0, mola: 0, t: 0, emp: 0, vS: 0, freia: false, abaixa: false, teto: false }; P.biciCD = .35; P.prepT = -1; P.balT = P.skid = 0; P.slideBuf = 0; if (P.st !== 'chao') go('chao'); emit('montou');
+    P.bici = { ped: 0, pe: 1, py: .30, pz: .02, gui: PEDAL, golpe: 0, inc: 0, pit: 0, bx: 0, mola: 0, t: 0, emp: 0, vS: 0, freia: false, abaixa: false, teto: false }; if (W.eq.moto) Object.assign(P.bici, { moto: true, py: .36, pz: -.02, gui: [1.07, .22] }); /* moto: os dois pés parados na pedaleira */ P.biciCD = .35; P.prepT = -1; P.balT = P.skid = 0; P.slideBuf = 0; if (P.st !== 'chao') go('chao'); emit('montou');
   }
   function desmontar(por) {
-    const b = P.bici; if (!b) return; P.bici = null; P.biciCD = .35; P.flip = -1; P.h = HS; emit('desceu', { por, p: { ...P.p }, v: { ...P.v }, face: P.face, inc: b.inc, pit: b.pit, ped: b.ped }); if (P.st === 'chao' && any(P.p.x, P.p.y + .05, P.p.z, HS)) go('desliza', { T: .4 }); /* desceu embaixo de alguma coisa: segue agachado */
+    const b = P.bici; if (!b) return; P.bici = null; P.biciCD = .35; P.flip = -1; P.h = HS; emit('desceu', { por, p: { ...P.p }, v: { ...P.v }, face: P.face, inc: b.inc, pit: b.pit, ped: b.ped, moto: !!b.moto }); if (P.st === 'chao' && any(P.p.x, P.p.y + .05, P.p.z, HS)) go('desliza', { T: .4 }); /* desceu embaixo de alguma coisa: segue agachado */
   }
   /* DESLIZAR segurado: abaixa sobre o guidão e passa por baixo do que está a 1 m do chão */
   function abaixar(I) { const b = P.bici, p = P.p, teto = b.abaixa && any(p.x, p.y + .05, p.z, HS); if (teto && !b.teto) emit('porbaixo'); b.teto = !!teto; b.abaixa = !!I.slideHold || !!teto; P.h = b.abaixa ? HB : HS; P.slideBuf = 0; return !!teto; }
@@ -691,8 +691,8 @@ window.Fisica = function () {
   function vestirPose(dt, il, face0) {
     const b = P.bici, k = r => Math.min(1, dt * r), hs = P.hs, giro = Math.atan2(Math.sin(P.face - face0), Math.cos(P.face - face0)) / dt, forca = P.g && il > .1 && !b.freia; b.t += dt; b.inc += (clamp(-Math.atan(giro * hs / 24), -.62, .62) - b.inc) * k(P.g ? 9 : 3);
     const dy = P.g ? (W.terr ? P.rampa : hs > .5 ? b.vS / hs : 0) : clamp(P.v.y / Math.max(6, hs), -.55, .7) * .75; b.pit += (Math.atan(clamp(dy, -1.1, 1.1)) - b.pit) * k(P.g ? 14 : 3.5);
-    if (forca && hs < W.eq.bici * 1.12) b.ped = (b.ped + Math.min(12.5, 2 + hs * .95) * dt) % (Math.PI * 2); else { const d = Math.PI / 2 - b.ped, a = Math.atan2(Math.sin(d), Math.cos(d)); b.ped += clamp(a, -6 * dt, 6 * dt); } /* sem força, o pedivela para na horizontal */
-    b.pe += ((!P.g || P.boostT > 0 || forca && hs < W.eq.bici * .82 || W.terr && hs > 9 ? 1 : .12) - b.pe) * k(5); b.bx += ((b.abaixa ? 1 : 0) - b.bx) * k(13); b.mola = Math.max(0, b.mola - dt * 3.2);
+    if (b.moto) b.ped = 0; else if (forca && hs < W.eq.bici * 1.12) b.ped = (b.ped + Math.min(12.5, 2 + hs * .95) * dt) % (Math.PI * 2); else { const d = Math.PI / 2 - b.ped, a = Math.atan2(Math.sin(d), Math.cos(d)); b.ped += clamp(a, -6 * dt, 6 * dt); } /* sem força, o pedivela para na horizontal */
+    b.pe += ((!P.g || P.boostT > 0 || forca && hs < W.eq.bici * .82 || W.terr && hs > 9 ? b.moto ? .75 : 1 : .12) - b.pe) * k(5); b.bx += ((b.abaixa ? 1 : 0) - b.bx) * k(13); b.mola = Math.max(0, b.mola - dt * 3.2);
   }
   const PEDALA = {
     chao(dt, I, il) {
