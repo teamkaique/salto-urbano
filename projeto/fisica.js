@@ -734,7 +734,7 @@ window.Fisica = function () {
       if (!P.g && P.coyote <= 0) { P.tk = { ...P.p }; P.tkb = b0(); P.tkv = P.hs; P.cut = true; P.semPulo = true; P.flip = -1; go('ar'); }
     },
     ar(dt, I, il) {
-      const f0 = P.face, v = P.v; { const teto = abaixar(I), b = P.bici; if (b.ep && !(I.flipHold && P.airT < .22)) fimEmpina(); truqueNoAr(dt, I, il, teto); }
+      const f0 = P.face, v = P.v; { const teto = abaixar(I), b = P.bici; if (b.ep && !(I.flipHold && P.airT < .6)) fimEmpina(); truqueNoAr(dt, I, il, teto); }
       if (W.terr) { MORRO.ar(dt, I, il); if (P.bici) { P.h = P.bici.abaixa ? HB : HS; vestirPose(dt, il, f0); } return; }
       voar(dt, I, il); if (P.buf > 0 && P.coyote > 0) saltarBici(); if (!P.cut && !I.hold && P.airT > .07) { if (v.y > 3) v.y *= .6; P.cut = true; }
       if (I.flip && P.flip < 0 && P.airT > .05 && !P.bici.tq) { P.flip = 0; P.gira = giraBici(I, il); if (P.airT < .35) v.y = Math.max(v.y, 5); emit('giro'); } if (P.flip >= 0) { P.flip += dt / .58; if (P.flip >= 1) { P.flip = -1; emit('mortal', { gira: P.gira }); } }
