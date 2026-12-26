@@ -43,7 +43,13 @@ Serra Abaixo (fase 17): botao verde e marrom no menu. Descida de 2,8 km, do pico
   estica o corpo: termine antes de tocar o chao. Queda grande: DESLIZAR pouco antes do chao absorve a pancada.
   A barra "equilibrio" cai com batida, pouso ruim e curva forcada; vazia, a pessoa rola e levanta.
   Pedra, deslizamento, enxurrada e avalanche vem atras em quatro trechos. As fotos da fase (3,4 MB) so sao baixadas quando ela e aberta.
-Acessorios: aba Loja, botao Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
+Tela inicial: inicio.js (dados, destaques, desafios, fases e giro do personagem), estilo e icones no index.html.
+  Nada e gravado la: moedas, estrelas, recordes, desafio do dia e conquistas saem do progresso e dos sistemas que ja existiam.
+  O fundo e o ultimo mapa jogado; a camera dela e cam.lobby, em camera.js, e segue o tamanho do elemento #palco.
+  capa_1.webp a capa_17.webp sao as fotos das fases (460 KB ao todo, cada uma baixada so quando aparece).
+Fichas: cada rota achada pela primeira vez vale uma ficha (azul 25, laranja 50, roxa 75 moedas de desconto), ate metade do preco
+  de item epico ou lendario. A lista de cores esta em acessorios.js (ROTA); o gasto fica em save.fxG. Fase nova com rotas precisa entrar na lista.
+Acessorios: barra de baixo, Loja, aba Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
   Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
   Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
   Relogio de foco: o mesmo comando do tempo lento (T).

@@ -50,8 +50,16 @@ window.CameraJogo = function (T, camera, g) {
   ant.set(foco.x - dx * 2 + mira.x, foco.y + .25 - dy * 2 + mira.y, foco.z - dz * 2 + mira.z); camera.lookAt(ant); const tl = (calmo || !g.cfg.tremor) ? 0 : paredeLado * .09 + clamp(yawV * .02, -.03, .03) + C.inclina; tilt += (tl - tilt) * k(7); camera.rotateZ(tilt);
     fov((retrato ? 72 : g.av && g.mode === 'play' ? 53 : 58) + g.alto * 5 + (P.boostT > 0 ? 7 : 0) + clamp((hs - 4) * 1.3, 0, g.av ? 4 : 8) + (g.descida || tri ? clamp((hs - 9.5) * 1.7, 0, 10) : 0) + (g.terr ? clamp((hs - 11) * .8, 0, 10) : 0), k(4)); g.after(dt);
   }
+  /* tela inicial: o corpo fica de frente, do tamanho e no lugar do palco (q: centro e altura em fração da tela). Se houver parede atrás da lente, ela chega perto e abre o ângulo */
+  const cx_ = new T.Vector3(), dir_ = new T.Vector3(), lado_ = new T.Vector3(), cima_ = new T.Vector3(), LB = { x: .5, y: .5, h: .5, yaw: 0, t: 0 };
+  function lobby(dt, q, snap) {
+    const p = P.p, k = snap ? 1 : 1 - Math.exp(-dt * 6), H = 1.94; LB.t += dt; for (const a of ['x', 'y', 'h']) LB[a] += (q[a] - LB[a]) * k; const yw = (q.yaw || 0) + (calmo ? 0 : Math.sin(LB.t * .23) * .05), pt = .045 + (calmo ? 0 : Math.sin(LB.t * .17 + 1) * .012), cp = Math.cos(pt);
+    dir_.set(Math.sin(yw) * cp, Math.sin(pt), Math.cos(yw) * cp); lado_.set(Math.cos(yw), 0, -Math.sin(yw)); cima_.crossVectors(dir_, lado_); let tg = Math.tan((camera.aspect < 1 ? 33 : 27) * Math.PI / 360), D = H / (LB.h * 2 * tg); cx_.set(p.x, p.y + H * .485, p.z);
+    const m = Math.min(6.2, livre({ x: cx_.x, y: cx_.y, z: cx_.z }, dir_.x, dir_.y, dir_.z, D)); if (m < D) D = Math.max(1.6, m); for (let i = 0; i < 3; i++) { /* olhando inclinado, o corpo cresce na imagem: desconta isso */ const a = Math.atan((1 - LB.y * 2) * tg), c = Math.cos(a); tg = Math.min(1.1, H / (LB.h * 2 * D * c * c)); }
+    camera.position.copy(cx_).addScaledVector(dir_, D).addScaledVector(lado_, -(LB.x * 2 - 1) * D * tg * camera.aspect); { /* para cima ou para baixo a lente inclina, sem sair do lugar: assim não entra no chão */ const a = Math.atan((1 - LB.y * 2) * tg); ant.copy(camera.position).addScaledVector(dir_, -Math.cos(a)).addScaledVector(cima_, -Math.sin(a)); } camera.up.set(0, 1, 0); camera.lookAt(ant); camera.fov = Math.atan(tg) * 360 / Math.PI; camera.updateProjectionMatrix(); C.yaw = yw; g.after(dt);
+  }
   function fov(f, k) { base_ += (f + g.cfg.fov - base_) * k; camera.fov = base_ + tranco.f; camera.updateProjectionMatrix(); } let base_ = camera.fov;
   /* dx, dy já vêm em radianos; a sensibilidade e a inversão são do jogador */
   function girar(dx, dy) { const s = g.cfg.sens; C.yaw -= dx * s; C.pitch = clamp(C.pitch + dy * s * (g.cfg.invY ? -1 : 1), g.fp ? -1.2 : -.25, g.fp ? 1.3 : 1.1); C.last = g.clock; }
-  return Object.assign(C, { atualizar: updCamera, morte: camMorte, girar, livre });
+  return Object.assign(C, { lobby, atualizar: updCamera, morte: camMorte, girar, livre });
 };
