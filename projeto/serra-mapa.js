@@ -1,6 +1,6 @@
 /* Serra Abaixo: o que existe em cima do relevo. Checkpoints, moedas, atalhos, pontes, vila e tudo o que cai, rola e desmorona.
    Cada perigo começa quando a pessoa passa por um ponto da trilha (gat) e segue um tempo fixo, então é o mesmo em todo aparelho. */
-window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Descida, equilíbrio, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 290, dia: .0125, rotas: 7, serra: true, livre: true, semente: 17, build: B => B.serra() };
+window.Serra.FASE = { name: 'Serra Abaixo', lema: 'do pico à avenida, sem freio', hab: 'Corrida contra três rivais, saltos longos e manobras no ar', hour: 15.5, ceu: 'serra', time: 290, dia: .0125, rotas: 7, serra: true, livre: true, semente: 17, build: B => B.serra() };
 window.Serra.mapa = function (T, q, SE, K) {
   const { L, D, M, box, cyl, put, addBox, trap, pt, world, city, RIT } = q, { clamp, mix, sm, rn } = K, { R0, RA, h, real } = SE, PI = Math.PI, tx = z => R0.x(z), ty = z => h(R0.x(z), z), V3 = T.Vector3;
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; }, foto = (n, t, o) => novo(n, () => real ? city.vis.foto(t, o) : new T.MeshBasicMaterial());
