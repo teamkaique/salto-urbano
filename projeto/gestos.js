@@ -87,8 +87,8 @@ window.Gestos = function (T, { IX, misturar, novaPose }) {
     const { st, P, hs, dt, out } = c; G.mao.L = G.mao.R = 0; G.livre = st === 'slide' && de === 'joelhos'; if (P.bici) { po = ar = null; arW = 0; mo = de = vk = ''; return; }
     /* ar */
     if (st === 'air') { if (c.novo) { ar = null; arW = 0; po = null; sobeN = P.v.y > 4 && hs > 2.5 ? tira('sobe', ['padrao', 'joelho', 'bracos']) : ''; arA = c.lead === 'L' ? 'R' : 'L'; }
-      if (SOBE[sobeN] && P.flip < 0 && !P.reach) { const w = .92 * sm(0, .05, P.airT) * (1 - sm(.24, .40, P.airT)); monta(SOBE[sobeN], arA, m); poe(out, TRONCO, w); poe(out, BRACOS, w); poe(out, PERNAS, w); }
-      const alto = P.airT > (SOBE[sobeN] ? .28 : .10) && P.flip < 0 && !P.reach && (P.v.y < -5 || hs > 6 && P.airT > .16); if (!ar && alto) { ar = tira(c.tl > .68 ? 'arAlto' : 'ar', Object.keys(AR).filter(n => n !== 'pirueta' || c.tl > .68)); arT = 0; arD = clamp(c.tl - .14, .5, .72); }
+      if (SOBE[sobeN] && P.flip < 0 && !P.reach) { const w = .92 * sm(0, .05, P.airT) * (1 - sm(.30, .48, P.airT)); monta(SOBE[sobeN], arA, m); poe(out, TRONCO, w); poe(out, BRACOS, w); poe(out, PERNAS, w); }
+      const alto = P.airT > (SOBE[sobeN] ? .34 : .10) && P.flip < 0 && !P.reach && (P.v.y < -5 || hs > 6 && P.airT > .16); if (!ar && alto) { ar = tira(c.tl > .56 ? 'arAlto' : 'ar', Object.keys(AR).filter(n => n !== 'pirueta' || c.tl > .56)); arT = 0; arD = clamp(c.tl - .14, .42, .72); }
       if (ar) { const some = Math.min(1 - sm(.30, .10, c.tl), P.reach || P.flip >= 0 ? 0 : 1), q = .86 * some; arW += clamp(q - arW, -dt * 9, dt * 9); if (arW > .01) { const v = P.airT * 7; monta(AR[ar], arA, m); /* o ar mexe os braços */ for (const [i, s] of [[6, 1], [10, -1]]) { E3(qa, Math.sin(v + s) * 7, 0, Math.cos(v * 1.3 + s) * 6); m.q[i].premultiply(qa); } m.h.copy(out.h); poe(out, TRONCO, arW); poe(out, BRACOS, arW); poe(out, PERNAS, arW); qa.identity().slerp(m.q[0], arW * .6); out.q[0].slerp(m.q[0], arW * .6); if (AR[ar].volta) { arT += dt; qa.setFromAxisAngle(EY, AR[ar].volta * D * sm(0, 1, arT / arD) * (arA === 'L' ? 1 : -1)); out.q[0].premultiply(qa); } } }
     } else { ar = null; arW = 0; }
     /* mortal */

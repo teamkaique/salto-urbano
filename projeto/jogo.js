@@ -542,8 +542,8 @@ const heroCtx = { get run() { return emAv() ? 7.2 : RUN; }, floor: fis.floor, pe
   for (const q of L.pontos) if (q.z < p.z - 6 && q.z > p.z - 18) return q; return null; } }; hero.hooks.step = hs => { som.passo(P.st === 'parede' ? 'conc' : sup(), hs); if (fr && fr.pisa && sup() === 'agua') fr.pisa(P.p); if (def.ceu === 'chuva') som.molhado(); };
 hero.hooks.tombo = p => { som.tombo(.8); burst(p.x, p.y, p.z, 7, 0xe8dccb, 2, .45, .5); }; let pousoAlvo = null, freiou = false;
 /* queda feia: o corpo desmonta no chão, fica estirado e se levanta. O comando volta assim que ele começa a se erguer */
-let tombo = 0, tomboF = 0; const TOMBO = { facil: .7, normal: .95, dificil: 1.15 };
-function estatelar(fv) { if (fp || emAv() || rep || mode !== 'play' || P.bici || L.serra || tombo > 0 || hero.solto) return; tombo = TOMBO[save.dif] || .95; tomboF = 0; P.inv = Math.max(P.inv, tombo + .8); som.toca('pano', .8, .75); burst(P.p.x, P.p.y + .06, P.p.z, 14, 0xd9cbb6, 2.6, .5, .5); hero.derrubar({ x: P.v.x * .35, y: .9, z: P.v.z * .35 }); P.v.x = P.v.z = 0; if (save.cfg.vibra) ctl.vibrar(160, .7); }
+let tombo = 0, tomboF = 0, semPisca = 0; const TOMBO = { facil: .7, normal: .95, dificil: 1.15 };
+function estatelar(fv) { if (fp || emAv() || rep || mode !== 'play' || P.bici || L.serra || tombo > 0 || hero.solto) return; tombo = TOMBO[save.dif] || .95; tomboF = 0; P.inv = Math.max(P.inv, tombo + .8); semPisca = clock + tombo + .9; som.toca('pano', .8, .75); burst(P.p.x, P.p.y + .06, P.p.z, 14, 0xd9cbb6, 2.6, .5, .5); hero.derrubar({ x: P.v.x * .35 + Math.sin(P.face) * 1.4, y: -3.4, z: P.v.z * .35 + Math.cos(P.face) * 1.4 }); P.v.x = P.v.z = 0; if (save.cfg.vibra) ctl.vibrar(160, .7); }
 function soltarTombo() { if (tombo > 0 && !tomboF) hero.levantar(); tombo = tomboF = 0; }
 function andarTombo(dt) { if (!(tombo > 0)) return; if (mode !== 'play') { if (mode === 'dying') tombo = tomboF = 0; else soltarTombo(); return; } tombo -= dt; if (tombo > 0) return; if (tomboF) { tombo = tomboF = 0; return; }
   const q = { ...P.p }, f = P.face; hero.erguer(P, .5); if (Math.abs(fis.floor(P.p.x, P.p.y + .4, P.p.z) - P.p.y) > .12 || fis.colide(P.p.x, P.p.y + .05, P.p.z, 1.6)) { Object.assign(P.p, q); P.face = f; } tombo = .32; tomboF = 1; }
@@ -556,7 +556,7 @@ function animate(dt) {
   if (L) for (const c of L.cabos) { // o carrinho acompanha quem está pendurado e depois volta sozinho para o começo
     const usa = rep ? Math.abs(P.p.x - c.a.x) < 3 && (P.p.z - c.a.z) * Math.sign(c.b.z - c.a.z) > .2 && (P.p.z - c.b.z) * Math.sign(c.b.z - c.a.z) < -.2 && Math.abs(c.a.y + (c.b.y - c.a.y) * (P.p.z - c.a.z) / (c.b.z - c.a.z) - 2.05 - P.p.y) < .5 : P.st === 'cabo' && P.sd.c === c, dz = Math.sign(c.b.z - c.a.z); if (usa) c.u = (P.p.z + dz * .10 - c.a.z) / (c.b.z - c.a.z); else c.u += (.03 - c.u) * Math.min(1, dt * .8); c.carro.visible = !guarda(c.a.z - 1); c.carro.position.set(c.a.x + (c.b.x - c.a.x) * c.u, c.a.y + (c.b.y - c.a.y) * c.u, c.a.z + (c.b.z - c.a.z) * c.u); c.carro.rotation.y = usa ? P.p.x - c.carro.position.x : 0; }
   { const d = Math.hypot(camera.position.x - P.p.x, camera.position.y - P.p.y - 1.25, camera.position.z - P.p.z); colada = !fp && mode === 'play' && d < (colada ? 1.2 : .95); } // em canto muito apertado a câmera encosta: o corpo sai da frente da lente
-  hero.root.visible = !colada && !(!emAv() && !equip.bolha.visible && P.inv > .1 && mode === 'play' && Math.sin(clock * 34) < -.35);
+  hero.root.visible = !colada && !(!emAv() && !equip.bolha.visible && P.inv > .1 && clock > semPisca && mode === 'play' && Math.sin(clock * 34) < -.35);
   if (L) for (const c of L.cps) if (c.flag && Math.abs(c.z - P.p.z) < 40) { const a = c.flag.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const k = (.55 - a.getX(i)) / 1.1; a.setZ(i, Math.sin(clock * 6 - k * 5) * .09 * k); } a.needsUpdate = true; }
 }
 
