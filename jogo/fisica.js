@@ -122,13 +122,17 @@ window.Fisica = function () {
   /* o salto soma o embalo: quanto mais rápido, mais alto e mais longe */
   function saltarMorro(baixo) { const hs = Math.hypot(P.v.x, P.v.z); ladeiraAqui(); const sobe = GR.x * P.v.x + GR.z * P.v.z; decolar((J0 - .3 + Math.min(3.2, hs * .13)) * (P.bici ? W.eq.biciP : 1) * (1 + W.eq.salto) + clamp(sobe, -7, 9) * (sobe > 0 ? 1 : .55), hs > 14 ? 'embalo' : baixo ? 'deslize' : 'corrida'); P.v.y = Math.max(P.v.y, 3.2); P.crista = false; P.eq = Math.max(.1, P.eq - .02); }
   /* pouso: conta só a pancada contra o chão, não a queda. Cair numa ladeira que acompanha o voo quase não bate, e a queda vira velocidade */
+  const ALTA = 15; /* pancada, em m/s, a partir da qual a queda é alta */
   function pousarMorro(I, il) {
     const v = P.v, p = P.p, vy = P.vy0; ladeiraAqui(); const l = Math.sqrt(1 + GR.x * GR.x + GR.z * GR.z), nx = -GR.x / l, ny = 1 / l, nz = -GR.z / l, vn = v.x * nx + vy * ny + v.z * nz, imp = Math.max(0, -vn), ar = P.airT, alt = P.tk.y - p.y, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), flip = P.flip, truq = P.truque;
     if (vn < 0) { const k = b0_() ? .55 : .8; v.x -= vn * nx * k; v.z -= vn * nz * k; } v.y = 0; P.vS = GR.x * v.x + GR.z * v.z; P.flip = -1; P.truque = null; P.solto = false; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = false; const absorve = P.rollBuf > 0 || P.slideBuf > 0; P.rollBuf = P.slideBuf = 0; const hs = Math.hypot(v.x, v.z), lim = 24.5 + (P.bici ? P.bici.moto ? 6 : 3 : 0) + (absorve ? 8 : 0) + W.hab.pouso * 2 + (W.terr.folga || 0);
     emit('pouso', { fv: -imp, surf: P.surf, y: p.y }); let q = 'boa';
     if (flip >= 0 && flip < .80 || truqueAberto() || truq && truq.t > .12 && truq.tot > .42) { q = 'ruim'; perdeEquilibrio(1, 'manobra'); }
-    else if (imp > lim && !(W.esc > 0 && escudar('queda'))) { q = 'ruim'; perdeEquilibrio(1, 'pancada'); }
-    else if (imp > 15 && !absorve) { q = 'dura'; P.landed = 1; perdeEquilibrio(.14 + (imp - 15) * .06, 'pancada'); v.x *= .93; v.z *= .93; if (P.st !== 'rola') P.stumbleT = Math.max(P.stumbleT, .22); }
+    else if (imp > ALTA && (absorve || imp <= W.eq.amort)) { /* pouso preparado: deslizar na hora do toque, ou o kit, que segura sozinho. Nada se perde, e quem acertou o tempo sai mais rápido */
+      q = 'perfeita'; P.landed = 1; P.eq = Math.min(1, P.eq + .22); P.flow = Math.min(1, P.flow + .15); if (absorve) { const k = Math.min(2.6, .9 + ar * .6) * clamp((30 - hs) / 6, .15, 1); v.x += v.x / (hs || 1) * k; v.z += v.z / (hs || 1) * k; }
+      emit('amorteceu', { imp, hora: absorve, kit: !absorve }); if (absorve && !P.bici && hs > 4 && !(imp <= W.eq.amort)) { P.face = Math.atan2(v.x, v.z); if (go('rola', { T: .5 })) emit('rolamento', { perfeito: true, fv: -imp }); }
+    } else if (imp > ALTA) { /* pouso pesado: o corpo ou a suspensão afunda e a velocidade vai embora, mas ninguém cai só por causa da altura */
+      q = 'dura'; P.landed = 1; const f = clamp((imp - ALTA) / (lim - ALTA), 0, 1), k = 1 - .10 - .26 * f; v.x *= k; v.z *= k; P.eq = Math.max(Math.min(P.eq, .4), P.eq - .12 - .3 * f); P.eqT = 1.1; if (P.st !== 'rola') P.stumbleT = Math.max(P.stumbleT, .22 + .3 * f); }
     else { P.landed = clamp((imp - 3) / 13, 0, 1); if (ar > .5 && (imp < 9 || absorve)) { q = 'perfeita'; P.eq = Math.min(1, P.eq + .22); P.flow = Math.min(1, P.flow + .12); const k = Math.min(1.8, .5 + ar * .5) * clamp((29 - hs) / 6, 0, 1); v.x += v.x / (hs || 1) * k; v.z += v.z / (hs || 1) * k; } }
     fimTruque(); if (flip >= .80) emit('mortal', { gira: P.gira }); emit('aterrissa', { q, ar, alt, d, imp }); if (P.bici) P.bici.mola = P.landed; if (P.st !== 'rola' && !(!P.bici && I.slideHold && hs > 6 && go('desliza', { T: .3 }))) go('chao', { T: .3 });
   }
@@ -825,9 +829,10 @@ window.Fisica = function () {
     const il = Math.hypot(I.x, I.z); if (il > 1) { I.x /= il; I.z /= il; } if (P.bici && (!PEDALA[P.st] || P.ferido || !W.eq.bici)) desmontar(P.ferido ? 'ferido' : 'queda'); if (I.bici && W.eq.bici) montar(); (P.bici ? PEDALA[P.st] : W.terr && MORRO[P.st] || S[P.st])(dt, I, Math.min(1, il)); if (W.traps.length) armadilhas(dt);
   }
   /* onde o salto atual vai terminar */
+  const GP = { x: 0, z: 0 };
   function prever() {
     if (P.st !== 'ar' && P.st !== 'queda') return null; let { x, y, z } = P.p, vy = P.v.y; const dt = 1 / 30;
-    for (let i = 0; i < 60; i++) { vy -= (vy < 0 ? G * 1.15 : G) * dt; const ny = y + vy * dt; x += P.v.x * dt; z += P.v.z * dt; if (vy < 0) for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .1 && t >= ny) return { x, y: t, z }; } if (W.terr && vy < 0) { const t = W.terr.h(x, z); if (ny <= t) return { x, y: t, z }; } y = ny; }
+    for (let i = 0; i < 60; i++) { vy -= (vy < 0 ? G * 1.15 : G) * dt; const ny = y + vy * dt; x += P.v.x * dt; z += P.v.z * dt; if (vy < 0) for (const b of perto(z, x)) if (!b.off && x > b.minx && x < b.maxx && z > b.minz && z < b.maxz) { const t = topo(b, x, z); if (t <= y + .1 && t >= ny) return { x, y: t, z, t: i * dt, imp: -vy }; } if (W.terr && vy < 0) { const t = W.terr.h(x, z); if (ny <= t) { W.terr.g(x, z, GP); const l = Math.sqrt(1 + GP.x * GP.x + GP.z * GP.z); return { x, y: t, z, t: i * dt, gx: GP.x, gz: GP.z, imp: (P.v.x * GP.x + P.v.z * GP.z - vy) / l }; } } y = ny; }
     return null;
   }
   return { montar, desmontar, tombar, perdeEquilibrio, TERRA, tempo, modo, levar, achar, argola, escudar, vento, contra: a => { P.face = Math.atan2(a.x - P.p.x, a.z - P.p.z); P.inv = Math.max(P.inv, .55); P.seq = 0; return golpear('contra', null, 0); }, colide(x, y, z, h) { for (const b of perto(z, x)) if (overlap(x, y, z, h, b)) return b; return null; }, GOLPE, get G() { return G; }, W, P, R, RUN, HS, build, reset, step, snap, restore, setMovers, floor: floorY, look, prever, perto, topo, path: t => [curva(PY, t), curva(PZ, t)] };
