@@ -26,6 +26,9 @@ window.Efeitos = function (T, renderer, scene, camera, low) {
   const ring = new T.Mesh(new T.RingGeometry(.72, 1, 40), new T.MeshBasicMaterial({ color: 0xe8dccb, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring); let ringT = 0, ringS = 1;
   // marca de onde o pé vai cair
   const alvo = new T.Mesh(new T.RingGeometry(.30, .38, 32), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); alvo.rotation.x = -Math.PI / 2; alvo.visible = false; scene.add(alvo);
+  /* queda alta: o anel de fora fecha sobre o de dentro e chega junto com o corpo. Verde é a hora de apertar */
+  const anM = [0, 1].map(() => new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, side: T.DoubleSide, fog: false })), anel = new T.Group(), anA = new T.Mesh(new T.CircleGeometry(1.7, 40), anM[0]), anB = new T.Mesh(new T.RingGeometry(.80, 1, 48), anM[1]), anN = new T.Vector3(), anZ = new T.Vector3(0, 0, 1); anel.add(anA, anB); anel.visible = false; anel.renderOrder = anA.renderOrder = anB.renderOrder = 8; scene.add(anel); let anO = 0;
+  function fechaAnel(dt, a) { anO += ((a ? 1 : 0) - anO) * Math.min(1, dt * 12); anel.visible = anO > .03; if (!a) { for (const m of anM) m.opacity = anO * .8; return; } const agora = a.t < .30; anel.position.set(a.x, a.y + .12, a.z); anel.quaternion.setFromUnitVectors(anZ, anN.set(-(a.gx || 0), 1, -(a.gz || 0)).normalize()); anB.scale.setScalar(2.1 + Math.min(1.4, a.t) * 6); for (const m of anM) m.color.setHex(agora ? 0x18d45f : 0xff6a00); anM[0].opacity = anO * (agora ? .62 : .34); anM[1].opacity = anO * .95; }
   // chuva em volta da câmera
   const RN = low ? 350 : 900, rp = new Float32Array(RN * 6), rs = Array.from({ length: RN }, () => [Math.random() * 26 - 13, Math.random() * 16, Math.random() * 26 - 13]), rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(rp, 3));
   const chuva = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xb8c8e0, transparent: true, opacity: .32, depthWrite: false })); chuva.frustumCulled = false; chuva.visible = false; scene.add(chuva);
@@ -38,6 +41,7 @@ window.Efeitos = function (T, renderer, scene, camera, low) {
   function impact(x, y, z, s) { ring.position.set(x, y + .04, z); ringT = 1; ringS = s; ring.visible = true; }
   function update(dt, o) { // o: {speed, air, hands:[v,v], fp}
     if (chuva.visible) cai(dt); if (aves.visible) voa(dt);
+    fechaAnel(dt, o.anel);
     { const m = alvo.material; const q = o.alvo && !o.fp ? .7 : 0; m.opacity += (q - m.opacity) * Math.min(1, dt * 14); alvo.visible = m.opacity > .02; if (o.alvo) { alvo.position.set(o.alvo.x, o.alvo.y + .035, o.alvo.z); alvo.scale.setScalar(1 + .14 * Math.sin(bt * 12 + performance.now() * .012)); } }
     const want = calm ? 0 : Math.max(0, Math.min(1, (o.speed - 7.4) / 7)) * .42 + (o.kick ? .2 : 0) + (o.air ? .05 : 0); blur += (want - blur) * Math.min(1, dt * 5);
     wind.material.opacity = calm ? 0 : Math.max(0, blur - .1) * .5; wind.visible = wind.material.opacity > .01;

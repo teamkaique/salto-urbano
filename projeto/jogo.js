@@ -44,7 +44,7 @@ const COSTAS = { jato: 'JATO', paraquedas: 'PARA-QUEDAS', asa: 'ASA' }; function
   acV = AC.valores(save); const v = acV, hotel = !!(L && (L.av || L.hotel) && mode !== 'menu'); /* dentro do hotel não há céu: costas e gancho ficam guardados */ if (hotel || L && L.linhas && mode !== 'menu') v.jato = v.asa = v.paraquedas = v.gancho = null;
   /* a bicicleta também fica guardada no hotel (corredor, luta e escada), no metrô (a corrida é por linhas) e no treino (que ensina o corpo a correr, saltar e escalar) */ if (hotel || L && L.linhas && mode !== 'menu' || treino && mode !== 'menu') v.bici = null;
   /* a moto precisa de pista: só sai na Serra Abaixo; telhado é curto demais para ela */ if (mode !== 'menu' && (treino || !(L && L.serra))) v.moto = null; const vei = v.moto || v.bici;
-  W.eq = { salto: v.botas ? v.botas.salto : 0, ader: v.luvas ? v.luvas.ader : 0, par: v.paraquedas ? v.paraquedas.desce : 0, asa: v.asa ? v.asa.desce : 0, jato: v.jato ? v.jato.dura : 0, jatoV: v.jato ? v.jato.volta : 3, gancho: v.gancho ? v.gancho.alcance : 0, cargas: v.escudo ? v.escudo.cargas : 0, escV: v.escudo ? v.escudo.volta : 60, bici: vei ? vei.vel : 0, biciP: vei ? vei.pulo : 1, moto: v.moto ? 1 : 0 }; W.esc = Math.min(W.esc, W.eq.cargas);
+  W.eq = { amort: v.amort ? v.amort.segura : 0, salto: v.botas ? v.botas.salto : 0, ader: v.luvas ? v.luvas.ader : 0, par: v.paraquedas ? v.paraquedas.desce : 0, asa: v.asa ? v.asa.desce : 0, jato: v.jato ? v.jato.dura : 0, jatoV: v.jato ? v.jato.volta : 3, gancho: v.gancho ? v.gancho.alcance : 0, cargas: v.escudo ? v.escudo.cargas : 0, escV: v.escudo ? v.escudo.volta : 60, bici: vei ? vei.vel : 0, biciP: vei ? vei.pulo : 1, moto: v.moto ? 1 : 0 }; W.esc = Math.min(W.esc, W.eq.cargas);
   const c = document.body.classList, k = v.jato ? 'jato' : v.paraquedas ? 'paraquedas' : v.asa ? 'asa' : ''; c.toggle('hb', focoDura() > 0); c.toggle('eqc', !!k); c.toggle('eqg', !!v.gancho); c.toggle('eqb', !!vei); if (k) $('tEq').textContent = COSTAS[k]; equip.vestir(v); montarMedidores(); BT.aplicar();
 }
 /* medidores do painel: só o que está equipado, com combustível, carga, recarga ou distância */
@@ -141,9 +141,10 @@ W.on = (id, d) => {
   turbo.evento(id); const p = P.p; if (tri) tri.evento(id, d);
   if (fr && fr.serra) fr.evento(id, d);
   switch (id) {
-    case 'tombo': som.pancada(.8, true); som.tombo(1); som.rola(); fimCombo(); cam.soco(0, -1, .8); if (save.cfg.vibra && navigator.vibrate) try { navigator.vibrate(120); } catch (e) {} toast('Perdeu o equilíbrio', { manobra: 'termine a manobra antes de tocar o chão', pancada: 'caia numa ladeira ou aperte deslizar no pouso', batida: 'desvie ou pule antes de bater', piso: 'segure menos a curva em piso solto' }[d.por] || 'levanta e segue'); break;
+    case 'tombo': som.pancada(.8, true); som.tombo(1); som.rola(); fimCombo(); cam.soco(0, -1, .8); if (save.cfg.vibra && navigator.vibrate) try { navigator.vibrate(120); } catch (e) {} toast('Perdeu o equilíbrio', { manobra: 'termine a manobra antes de tocar o chão', pancada: 'solte a manobra antes de tocar o chão', batida: 'desvie ou pule antes de bater', piso: 'segure menos a curva em piso solto' }[d.por] || 'levanta e segue'); break;
     case 'levantou': case 'estica': case 'troncoP': break; case 'raspou': som.toca('raspa', .5, .8, 0, 2200); som.ruim(); if (!calmo) cam.shake = Math.max(cam.shake, .15); break; case 'bateu': som.pancada(.5 + Math.min(.5, d.perda / 20), d.perda > 9); som.choque(); cam.soco(P.v.x * .1, P.v.z * .1, .7); break;
     case 'voo': manobra('voo', Math.round(d.t * 160)); break;
+    case 'amorteceu': som.pancada(.5, true); burst(p.x, p.y + .08, p.z, 16, 0xe8dccb, 4.2, .6, .6); fx.impact(p.x, p.y, p.z, 1.6); if (save.cfg.vibra) ctl.vibrar(90, .45); break;
     case 'aterrissa': if (d.q === 'perfeita' && d.ar > .7) { manobra('pousoS', Math.round(d.ar * 60)); som.perfeito(); } if (d.ar > .95 && d.q !== 'ruim') manobra('salto', Math.round(d.d * 5)); if (d.q === 'dura') som.ruim(); break;
     case 'pulo': som.pulo(P.tkb && P.tkb.surf); burst(p.x, p.y + .1, p.z, 4, 0xe8dccb, 2, .4, .6); break;
     case 'pouso': if (d.fv < -5) { som.pouso(d.surf, d.fv); burst(p.x, p.y + .05, p.z, 6, 0xe8dccb, 2.2, .45, .5); } if (d.fv < -8) fx.impact(p.x, p.y, p.z, Math.min(1.6, -d.fv / 13)); if (d.fv < -18 && !calmo) cam.shake = Math.min(.3, -d.fv / 90); break;
@@ -583,11 +584,15 @@ function desabar(dt) {
 }
 function setFP(v) { fp = v; hero.setFP(v); cam.pitch = v ? .06 : .2; save.fp = v; persist(); toast(v ? 'Primeira pessoa' : 'Terceira pessoa'); if (!v) cam.atualizar(0, true); }
 let alvoT = 0;
+/* queda alta na serra: o anel mostra onde o corpo bate, e o botão de deslizar acende na hora de apertar */
+let quedaAlta = null, avisoQ = '';
+function avisoQueda(q) { const e = !q ? '' : P.rollBuf > 0 ? 'ok' : q.t < .30 ? 'agora' : q.t < .95 ? 'pre' : ''; if (e === avisoQ) return; avisoQ = e; $('tSlide').classList.toggle('agora', e === 'agora'); const d = $('queda'); d.className = 'hud ' + e; if (e) d.innerHTML = e === 'ok' ? 'Preparado' : e === 'agora' ? txt('{deslizar}') + ' agora' : 'Prepare o pouso'; }
 function after(dt) {
   vida.update(dt, P.p); heli.update(dt, P.p, P.v, { retrato: camera.aspect < 1, perigo: demo && demo.t > .2 && demo.t < demo.T2 + (demo.D.pecas ? 3 : 9) ? { z: demo.D.pecas ? demo.D.gat - 40 : demo.D.zP + 60 } : null }); if (heli.ativo) heli.g.visible = !(mode === 'replay' && heli.dist(camera.position) < 24); som.heli(heli.ativo && mode !== 'pause' ? clamp(1 - heli.dist(P.p) / 80, 0, 1) : 0);
   city.update(dt, P.p, camera.position, mode === 'play' && save.hora === 'ciclo' && !treino ? dt * (def.dia || (emAv() ? .006 : .03)) : 0); const ar = P.st === 'ar' || P.st === 'queda' && true, jogando = mode === 'play', v = Math.hypot(P.v.x, P.v.y, P.v.z);
-  alvoT -= dt; if (alvoT <= 0) { alvoT = .03; pousoAlvo = jogando && ar && !emAv() && P.airT > .1 && (treino || DIF[save.dif].k < 2) ? fis.prever() : null; if (pousoAlvo && P.p.y - pousoAlvo.y < .3 && P.v.y < 0) pousoAlvo = null; }
-  fx.update(dt, { speed: jogando && !emAv() ? W.terr ? 6 + Math.max(0, v - 15) * .28 : v : 0, air: ar && !W.terr, kick: P.boostT > 0 || !emAv() && P.st === 'parede', trail: jogando && !emAv() && (ar && P.airT > .12 || P.boostT > 0 || P.st === 'parede'), hands: hero.hands(), fp, alvo: pousoAlvo });
+  alvoT -= dt; if (alvoT <= 0) { alvoT = .03; pousoAlvo = jogando && ar && !emAv() && P.airT > .1 && (treino || DIF[save.dif].k < 2) ? fis.prever() : null; if (pousoAlvo && P.p.y - pousoAlvo.y < .3 && P.v.y < 0) pousoAlvo = null; quedaAlta = null; if (jogando && ar && W.terr && P.airT > .1) { const q = fis.prever(); if (q && q.imp > 15.5 && q.imp > W.eq.amort) quedaAlta = q; } } else if (quedaAlta) quedaAlta.t = Math.max(0, quedaAlta.t - dt);
+  avisoQueda(jogando && ar ? quedaAlta : null);
+  fx.update(dt, { speed: jogando && !emAv() ? W.terr ? 6 + Math.max(0, v - 15) * .28 : v : 0, air: ar && !W.terr, kick: P.boostT > 0 || !emAv() && P.st === 'parede', trail: jogando && !emAv() && (ar && P.airT > .12 || P.boostT > 0 || P.st === 'parede'), hands: hero.hands(), fp, alvo: quedaAlta ? null : pousoAlvo, anel: jogando && ar ? quedaAlta : null });
   const vj = equip.atualizar(dt, { L, jogando: jogando && !treino || jogando && treino, fp, foco: hbT > 0 }); if (jogando) mostrarMedidores(vj);
   if (gigante()) { const h = P.p.y + 60; som.altura(jogando ? clamp(1 - h / 70, 0, 1) : 0, jogando ? clamp((h - 30) / 130, 0, 1) : 0); }
   som.ar(jogando ? v : 0, jogando && (ar || P.st === 'planar' || P.st === 'gancho'), jogando && def.ceu === 'chuva');
