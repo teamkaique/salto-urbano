@@ -122,6 +122,8 @@ window.Fisica = function () {
   /* o salto soma o embalo: quanto mais rápido, mais alto e mais longe */
   function saltarMorro(baixo) { const hs = Math.hypot(P.v.x, P.v.z); ladeiraAqui(); const sobe = GR.x * P.v.x + GR.z * P.v.z; decolar((J0 - .3 + Math.min(3.2, hs * .13)) * (P.bici ? W.eq.biciP : 1) * (1 + W.eq.salto) + clamp(sobe, -7, 9) * (sobe > 0 ? 1 : .55), hs > 14 ? 'embalo' : baixo ? 'deslize' : 'corrida'); P.v.y = Math.max(P.v.y, 3.2); P.crista = false; P.eq = Math.max(.1, P.eq - .02); }
   /* pouso: conta só a pancada contra o chão, não a queda. Cair numa ladeira que acompanha o voo quase não bate, e a queda vira velocidade */
+  /* kit de amortecimento: segura a queda até a força do nível, com qualquer coisa nos pés ou nas rodas */
+  function segurou(fv) { if (!(-fv <= W.eq.amort)) return false; emit('amorteceu', { imp: -fv, hora: false, kit: true }); return true; }
   const ALTA = 15; /* pancada, em m/s, a partir da qual a queda é alta */
   function pousarMorro(I, il) {
     const v = P.v, p = P.p, vy = P.vy0; ladeiraAqui(); const l = Math.sqrt(1 + GR.x * GR.x + GR.z * GR.z), nx = -GR.x / l, ny = 1 / l, nz = -GR.z / l, vn = v.x * nx + vy * ny + v.z * nz, imp = Math.max(0, -vn), ar = P.airT, alt = P.tk.y - p.y, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), flip = P.flip, truq = P.truque;
@@ -411,7 +413,7 @@ window.Fisica = function () {
     if (mf) { P.stumbleT = .8; go('chao'); emit('tropeco', { mortal: true }); return; }
     if (novo && d > 6.4 && ar > .55 && !ajuda) emit('longo', { d }); // voo com equipamento não conta como salto longo
     if (fv < -9 && P.rollBuf > 0 && hs > 2.5) { P.rollBuf = P.slideBuf = 0; P.flow = Math.min(1, P.flow + .3); P.face = Math.atan2(P.v.x, P.v.z); go('rola', { T: .76 }); emit('rolamento', { perfeito: true, fv }); return; }
-    if (fv < -26 - W.hab.pouso * 5 && !(W.esc > 0 && escudar('queda'))) { P.stumbleT = 1; P.landed = 1; P.v.x *= .3; P.v.z *= .3; go('chao'); emit('tropeco', { fv }); return; }
+    if (fv < -26 - W.hab.pouso * 5 && segurou(fv)) {} else if (fv < -26 - W.hab.pouso * 5 && !(W.esc > 0 && escudar('queda'))) { P.stumbleT = 1; P.landed = 1; P.v.x *= .3; P.v.z *= .3; go('chao'); emit('tropeco', { fv }); return; }
     if (fv < -17.5 && hs > 3 && il > .1) { P.face = Math.atan2(P.v.x, P.v.z); go('rola', { T: .86 }); P.v.x *= .86; P.v.z *= .86; emit('rolamento', { perfeito: false, fv }); return; }
     /* queda média ou salto bem longo com espaço livre à frente: rola sozinho, sem perder embalo; sem espaço, pousa de pernas abertas */
     if (!W.guarda && !W.trilho && !P.ferido && hs > 4.2 && il > .1 && alinhado > .8 && !(b && (b.fino || b.sl || b.type !== 'solid')) && (fv < -13.2 || d > 6.4 && fv < -11) && livreRolar(hs)) { P.face = Math.atan2(P.v.x, P.v.z); if (go('rola', { T: .62 })) { emit('rolamento', { perfeito: false, auto: true, fv }); return; } }
@@ -712,7 +714,7 @@ window.Fisica = function () {
     const b = P.bici, fv = P.vy0, p = P.p, gb = P.gbox, ar = P.airT, novo = gb !== P.tkb, d = Math.hypot(p.x - P.tk.x, p.z - P.tk.z), f = P.flip, ajuda = P.ajuda; P.flip = -1; P.usou = P.usouD = P.usouR = false; P.semPulo = false; P.ajuda = P.jato = false;
     if (gb && gb.type === 'spring') { P.v.y = gb.forca || 17.5; P.g = false; P.gbox = null; P.airT = 0; P.cut = true; P.tk = { ...p }; P.tkb = gb; go('ar'); emit('mola'); return; }
     emit('pouso', { fv, surf: gb && gb.surf, y: p.y }); const cai = mt => { desmontar('tombo'); P.v.x *= .4; P.v.z *= .4; P.stumbleT = 1; P.landed = 1; P.flow = 0; go('chao'); emit('tropeco', { fv, mortal: mt }); };
-    if (f >= 0 && f < .80 || truqueAberto()) { cai(true); return; } fimTruque(); if (fv < -21 - W.hab.pouso * 4 && !(W.esc > 0 && escudar('queda'))) { cai(false); return; }
+    if (f >= 0 && f < .80 || truqueAberto()) { cai(true); return; } fimTruque(); if (fv < -21 - W.hab.pouso * 4 && segurou(fv)) { P.landed = 1; b.mola = 1; if (f >= .80) emit('mortal', { gira: P.gira }); go('chao'); return; } if (fv < -21 - W.hab.pouso * 4 && !(W.esc > 0 && escudar('queda'))) { cai(false); return; }
     if (f >= .80) emit('mortal', { gira: P.gira }); if (novo && !ajuda && d > 8.5 && ar > .55) emit('longo', { d: d - 2.5 }); P.landed = clamp((-fv - 4) / 14, 0, 1); b.mola = P.landed; if (fv < -14) { P.v.x *= .9; P.v.z *= .9; } go('chao');
   }
   /* a pose acompanha: deita na curva, levanta o nariz na subida e no salto, fica em pé para dar força e no ar */

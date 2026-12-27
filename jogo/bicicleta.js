@@ -67,5 +67,10 @@ window.Bicicleta = function (T) {
     if (sobe !== null) pitA += (Math.atan(clamp(sobe, -.55, .7) * .75) - pitA) * .25; if (!semMaos) incA = clamp(Math.atan2(maoL.y - maoR.y, Math.max(.1, maoL.x - maoR.x)), -.8, .8); else incA *= .9;
     qb.setFromAxisAngle(EZ, incA).multiply(qa.setFromAxisAngle(EX, -pitA)); if (semMaos) { vb.addVectors(peL, peR).multiplyScalar(.5); vc.copy(G.moto ? PESM : PES); } else { vb.addVectors(maoL, maoR).multiplyScalar(.5); vc.copy(G.moto ? MAOJM : MAOJ); } vb.sub(vc.applyQuaternion(qb)); poe(G, qb, vb, G.moto ? 0 : PI / 2, rola);
   }
-  return { modelo, minha, tomba, giro, poe, daPose, daManobra };
+  /* molas do kit de amortecimento: duas atrás e duas na frente; quem desenha encolhe cada uma junto com a suspensão */
+  function molas(moto) {
+    if (!C.mola) { class He extends T.Curve { getPoint(t, o = new T.Vector3()) { const a = t * PI * 12; return o.set(Math.cos(a) * .042, (t - .5) * .25, Math.sin(a) * .042); } } C.mola = new T.TubeGeometry(new He(), 72, .011, 5); C.molaM = new T.MeshStandardMaterial({ color: new T.Color('#ff7a1a').convertSRGBToLinear(), roughness: .35, metalness: .45 }); }
+    const G = new T.Group(); for (const [x, y, z, r] of moto ? [[.11, .56, -.40, .42], [-.11, .56, -.40, .42], [.115, .60, .62, -.42], [-.115, .60, .62, -.42]] : [[.05, .56, -.30, .55], [-.05, .56, -.30, .55], [.07, .56, .50, -.30], [-.07, .56, .50, -.30]]) { const k = new T.Mesh(C.mola, C.molaM); k.position.set(x, y, z); k.rotation.x = r; k.castShadow = true; G.add(k); } return G;
+  }
+  return { molas, modelo, minha, tomba, giro, poe, daPose, daManobra };
 };

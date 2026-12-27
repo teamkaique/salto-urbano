@@ -1,16 +1,17 @@
-/* Acessórios: equipamentos comprados com moedas, evoluídos por nível e colocados em cinco espaços.
+/* Acessórios: equipamentos comprados com moedas, evoluídos por nível e colocados em seis espaços.
    É uma categoria separada das habilidades: tem lista, compra e gravação próprias (save.ac e save.eqp) e só divide com elas o saldo de moedas.
    A bicicleta tem um espaço só dela: quem a compra não precisa abrir mão do jetpack nem das botas.
    Cada espaço leva um item por vez, então a combinação é uma escolha. Sem nada equipado, todos os valores são neutros e o jogo é o de antes. */
 window.Acessorios = function () {
   const n1 = v => String(v).replace('.', ','), pc = v => Math.round(v * 100) + '%';
-  const ESPACOS = [['costas', 'Costas', 'jetpack, paraquedas ou asa-delta'], ['maos', 'Mãos', 'gancho ou luvas magnéticas'], ['corpo', 'Corpo', 'botas ou escudo'], ['bolso', 'Bolso', 'ímã, detector ou relógio'], ['veiculo', 'Veículo', 'bicicleta ou moto']];
+  const ESPACOS = [['costas', 'Costas', 'jetpack, paraquedas ou asa-delta'], ['maos', 'Mãos', 'gancho ou luvas magnéticas'], ['corpo', 'Corpo', 'botas ou escudo'], ['bolso', 'Bolso', 'ímã, detector ou relógio'], ['veiculo', 'Veículo', 'bicicleta ou moto'], ['pes', 'Pés e rodas', 'kit de amortecimento']];
   const RARO = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
   /* p = preço de cada nível; v = o que o nível entrega; d = o que muda para quem joga; u = como usar */
   const LISTA = [
     { id: 'ima', n: 'Ímã de moedas', e: 'bolso', r: 'comum', p: [120, 200, 320], v: [{ raio: 4 }, { raio: 6 }, { raio: 8.5 }], d: v => `Atrai moedas a até ${n1(v.raio)} m. Elas voam até você.`, u: 'Funciona sozinho.' },
     { id: 'detector', n: 'Detector de moedas', e: 'bolso', r: 'comum', p: [100, 180, 280], v: [{ raio: 16 }, { raio: 26 }, { raio: 40 }], d: v => `Marca moedas escondidas a até ${v.raio} m, mesmo atrás de paredes. Não pega por você.`, u: 'Siga a seta e o bipe.' },
     { id: 'botas', n: 'Botas de impulso', e: 'corpo', r: 'raro', p: [180, 300, 450], v: [{ salto: .06 }, { salto: .11 }, { salto: .16 }], d: v => `Saltos ${pc((1 + v.salto) ** 2 - 1)} mais altos.`, u: 'Funciona sozinho.' },
+    { id: 'amort', n: 'Kit de amortecimento', e: 'pes', r: 'raro', p: [180, 300, 460], v: [{ segura: 30, m: 13 }, { segura: 38, m: 20 }, { segura: 999, m: 0 }], d: v => `Bota com mola e suspensão reforçada: segura quedas ${v.m ? `de até ${v.m} m` : 'de qualquer altura'} sem perder velocidade.`, u: 'Funciona sozinho, a pé, de bicicleta e de moto.' },
     { id: 'luvas', n: 'Luvas magnéticas', e: 'maos', r: 'raro', p: [180, 300, 450], v: [{ ader: .4 }, { ader: .8 }, { ader: 1.3 }], d: v => `Em metal e vidro, corre e sobe pela parede por ${pc(v.ader)} mais tempo e escorrega devagar.`, u: 'Funciona sozinho em metal e vidro.' },
     { id: 'paraquedas', n: 'Paraquedas', e: 'costas', r: 'raro', p: [160, 260, 380], v: [{ desce: 6.6 }, { desce: 5.4 }, { desce: 4.3 }], d: v => `Desce a ${n1(v.desce)} m por segundo, com direção. Pouso macio de qualquer altura.`, u: '{equipamento} abre e fecha durante a queda.' },
     { id: 'escudo', n: 'Escudo', e: 'corpo', r: 'epico', p: [240, 380, 560], v: [{ cargas: 1, volta: 60 }, { cargas: 1, volta: 38 }, { cargas: 2, volta: 28 }], d: v => `Segura ${v.cargas > 1 ? 'dois impactos' : 'um impacto'}: armadilha, golpe, drone ou queda dura. Recarrega em ${v.volta} s.`, u: 'Funciona sozinho.' },
