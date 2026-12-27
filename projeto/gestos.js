@@ -35,7 +35,7 @@ window.Gestos = function (T, { IX, misturar, novaPose }) {
     joelho: { pitch: 6, sx: -4, hx: -8, hfa: 104, hfb: -16, kna: 98, knb: 18, ha: 4, ana: 0, anb: -34, sfa: -40, saa: 26, ela: 34, sfb: 148, sab: 18, elb: 24 },
     bracos: { pitch: 4, sx: -12, hx: -14, hfa: 62, hfb: -20, kna: 74, knb: 26, ha: 5, ana: -8, anb: -34, sf: 142, sa: 34, el: 18 }
   };
-  let ar = null, arA = 'L', arW = 0, arT = 0, arD = 1, sobeN = '';
+  let ar = null, arA = 'L', arW = 0, arT = 0, arD = 1, sobeN = '', saiuY = 0, pisou = 9;
   /* ---------- mortal: o corpo gira igual; braços e pernas mudam ---------- */
   const MORTAL = {
     aberto: { sx: -4, hx: 8, hfa: 34, hfb: -4, kna: 34, knb: 46, ha: 30, an: -20, sf: 4, sa: 98, el: 14 },
@@ -65,7 +65,7 @@ window.Gestos = function (T, { IX, misturar, novaPose }) {
   };
   let po = null, vk = '', va_ = 'L';
   function pousar(f, corre, fino) {
-    const n = corre ? tira('corre', f > .46 ? ['toque', 'empurra'] : ['toque', 'abre']) : fino ? tira('fino', ['precisao']) : tira('parado', f > .5 ? ['duasMaos', 'joelho'] : ['umaMao', 'aberto']);
+    const n = corre ? tira('corre', ['toque', 'empurra', 'abre']) : fino ? tira('fino', ['precisao']) : tira('parado', f > .5 ? ['duasMaos', 'joelho'] : ['umaMao', 'aberto']);
     po = { n, c: (corre ? CORRE : CHAO)[n], corre, t: 0, a: Math.random() < .5 ? 'L' : 'R', f: clamp(.62 + f * .6, 0, 1), k: corre ? 1 : mix(1.15, .92, f) };
   }
 
@@ -85,10 +85,11 @@ window.Gestos = function (T, { IX, misturar, novaPose }) {
   /* c: { st, antes, novo, P, hs, dt, tl, land, lead, fino, out, bio } */
   G.corpo = function (c) {
     const { st, P, hs, dt, out } = c; G.mao.L = G.mao.R = 0; G.livre = st === 'slide' && de === 'joelhos'; if (P.bici) { po = ar = null; arW = 0; mo = de = vk = ''; return; }
-    /* ar */
-    if (st === 'air') { if (c.novo) { ar = null; arW = 0; po = null; sobeN = P.v.y > 4 && hs > 2.5 ? tira('sobe', ['padrao', 'joelho', 'bracos']) : ''; arA = c.lead === 'L' ? 'R' : 'L'; }
-      if (SOBE[sobeN] && P.flip < 0 && !P.reach) { const w = .92 * sm(0, .05, P.airT) * (1 - sm(.30, .48, P.airT)); monta(SOBE[sobeN], arA, m); poe(out, TRONCO, w); poe(out, BRACOS, w); poe(out, PERNAS, w); }
-      const alto = P.airT > (SOBE[sobeN] ? .34 : .10) && P.flip < 0 && !P.reach && (P.v.y < -5 || hs > 6 && P.airT > .16); if (!ar && alto) { ar = tira(c.tl > .56 ? 'arAlto' : 'ar', Object.keys(AR).filter(n => n !== 'pirueta' || c.tl > .56)); arT = 0; arD = clamp(c.tl - .14, .42, .72); }
+    /* ar: o pulo comum fica com a gravação do atleta. Estes gestos só entram em queda longa ou no salto dado de cima de um obstáculo */
+    const saiuAr = saiuY; pisou = st === 'vault' && P.sd && P.sd.k === 'apoio' ? 0 : pisou + dt; if (st !== 'air' && st !== 'flip') saiuY = P.p.y;
+    if (st === 'air') { if (c.novo) { ar = null; arW = 0; po = null; sobeN = P.v.y > 4 && hs > 2.5 && pisou < .5 ? tira('sobe', ['joelho', 'bracos']) : ''; arA = c.lead === 'L' ? 'R' : 'L'; }
+      if (SOBE[sobeN] && P.flip < 0 && !P.reach) { const w = .62 * sm(0, .08, P.airT) * (1 - sm(.26, .46, P.airT)); monta(SOBE[sobeN], arA, m); poe(out, TRONCO, w); poe(out, BRACOS, w); poe(out, PERNAS, w); }
+      const total = P.airT + c.tl, alto = total > .98 && P.airT > (SOBE[sobeN] ? .40 : .14) && P.flip < 0 && !P.reach; if (!ar && alto) { const g = total > 1.1 && c.tl > .56; ar = tira(g ? 'arAlto' : 'ar', Object.keys(AR).filter(n => n !== 'pirueta' || g)); arT = 0; arD = clamp(c.tl - .14, .42, .72); }
       if (ar) { const some = Math.min(1 - sm(.30, .10, c.tl), P.reach || P.flip >= 0 ? 0 : 1), q = .86 * some; arW += clamp(q - arW, -dt * 9, dt * 9); if (arW > .01) { const v = P.airT * 7; monta(AR[ar], arA, m); /* o ar mexe os braços */ for (const [i, s] of [[6, 1], [10, -1]]) { E3(qa, Math.sin(v + s) * 7, 0, Math.cos(v * 1.3 + s) * 6); m.q[i].premultiply(qa); } m.h.copy(out.h); poe(out, TRONCO, arW); poe(out, BRACOS, arW); poe(out, PERNAS, arW); qa.identity().slerp(m.q[0], arW * .6); out.q[0].slerp(m.q[0], arW * .6); if (AR[ar].volta) { arT += dt; qa.setFromAxisAngle(EY, AR[ar].volta * D * sm(0, 1, arT / arD) * (arA === 'L' ? 1 : -1)); out.q[0].premultiply(qa); } } }
     } else { ar = null; arW = 0; }
     /* mortal */
@@ -99,7 +100,7 @@ window.Gestos = function (T, { IX, misturar, novaPose }) {
     /* agarrou o cabo caindo: o corpo dá o tranco e as pernas balançam até acalmar */
     if (st === 'corda') { if (c.novo) { tr = clamp((P.tranco || 0) / 16, 0, 1); trT = 0; (P.real || P).tranco = 0; if (tr > .2) { G.atual = 'cabo:tranco'; G.vistos[G.atual] = (G.vistos[G.atual] || 0) + 1; } } trT += dt; if (tr > .05) { const o = tr * Math.exp(-trT * 1.7) * Math.cos(trT * 6.2) * sm(0, .12, trT); for (const [i, k] of [[13, 62], [17, 54], [1, 12], [2, 12]]) out.q[i].premultiply(qa.setFromAxisAngle(EX, -o * k * D)); for (const i of [14, 18]) out.q[i].multiply(qa.setFromAxisAngle(EX, Math.max(0, tr * Math.exp(-trT * 2.2)) * 46 * D)); } } else tr = 0;
     /* pouso */
-    if (c.novo && c.antes === 'air' && (st === 'run' || st === 'idle' || st === 'skid') && c.land > (st === 'run' ? .24 : .16)) pousar(c.land, st !== 'idle' && hs > 2.6, c.fino);
+    if (c.novo && c.antes === 'air' && (st === 'run' || st === 'idle' || st === 'skid')) { const caiu = saiuAr - P.p.y, corre = st !== 'idle' && hs > 2.6; if (c.fino ? !corre && c.land > .3 : caiu > (corre ? 2 : 1.7) && c.land > .40) pousar(c.land, corre, c.fino); }
     if (po && st !== 'run' && st !== 'idle' && st !== 'skid') po = null;
     if (po) { const p = po, g = p.c; p.t += dt * p.k * (!p.corre && hs > 1.2 ? 2.4 : 1); const u = p.t / g.d; if (u >= 1) po = null; else {
       const w = sm(0, p.corre ? .20 : .13, u) * (1 - sm(p.corre ? .42 : .50, 1, u)) * p.f;
