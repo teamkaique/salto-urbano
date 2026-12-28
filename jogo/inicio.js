@@ -1,7 +1,7 @@
 /* Tela inicial: barra de recursos, cartões, destaques, página de desafios e o palco do personagem.
    Aqui não há dado próprio: tudo sai do progresso salvo e dos sistemas que já existem (fases, desafio do dia, conquistas, loja, fichas). */
 window.Inicio = function (g) {
-  const $ = id => document.getElementById(id), { LEVELS, DIF, ROTAS, AC, MOD, som } = g, FASES = LEVELS.length, NOVA = LEVELS.findIndex(l => l.serra);
+  const $ = id => document.getElementById(id), { LEVELS, DIF, ROTAS, AC, MOD, som } = g, FASES = LEVELS.length, NOVA = LEVELS.findIndex(l => l.cross);
   const ki = n => `<svg class="ki" aria-hidden="true"><use href="#k-${n}"/></svg>`, num = v => Math.round(v).toLocaleString('pt-BR'), conta = o => Object.keys(o || {}).length;
   const capa = i => { const f = `capa_${i + 1}.webp`; return window.arquivo ? window.arquivo(f) : f; };
 
