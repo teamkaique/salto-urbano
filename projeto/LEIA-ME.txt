@@ -1,0 +1,59 @@
+SALTO URBANO 13
+
+COMO ABRIR
+Clicar duas vezes no index.html nao funciona: o jogo carrega varios arquivos e precisa de um servidor.
+
+- Na internet: envie o conteudo desta pasta para uma hospedagem de site estatico (Netlify, Cloudflare Pages, GitHub Pages), com o index.html na raiz. As pastas "testes" e "backup-versao-4" e o RELATORIO.md nao precisam subir.
+- No computador, com Python: abra o terminal nesta pasta, rode
+      python3 -m http.server 8000
+  e acesse http://localhost:8000
+- No celular, depois de publicado com https: abra o site e use "Adicionar a tela inicial". Depois da primeira visita ele abre sem internet.
+
+COMANDOS (todos trocaveis em Ajustes)
+Teclado   WASD correr | Espaco pular | C ou Ctrl deslizar | Shift sprint | E ou F mortal no ar, mergulho no chao | Q andar | V camera | R checkpoint | Esc pausa
+Controle  analogicos correr e camera | A pular | B deslizar | Y mortal ou mergulho | X golpe | LB defesa | RT sprint | RB equipamento | direcional para cima tempo lento, para baixo gancho | R3 camera | Start pausa
+Toque     lado esquerdo corre (puxe alem do circulo para o sprint), lado direito gira a camera, botoes mudam conforme a manobra
+
+Movimento para os lados: deslizar e mergulhar funcionam em qualquer direcao, para onde o comando estiver apontando.
+Pendurado numa borda: esquerda e direita andam pela borda, pular junto com um lado da um salto lateral.
+
+Habilidades: compradas com moedas no menu. Tempo lento: tecla T, direcional para cima no controle ou botao LENTO na tela.
+Segundo impulso: apertar pular de novo no ar.
+A fase 12 e a de luta (Hotel Mare Alta) e fica aberta desde o comeco.
+
+Ascensao (fase 13): botao no topo do menu. Corrida unica de 1,6 km, do chao da avenida ao topo do arranha-ceu, 215 m acima.
+  Oito destruicoes mudam o caminho. Fica aberta desde o comeco.
+Acessorios: aba Loja, botao Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
+  Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
+  Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
+  Relogio de foco: o mesmo comando do tempo lento (T).
+  Ima, detector, botas, luvas e escudo funcionam sozinhos.
+No hotel (fase 12), o item das costas e o gancho ficam guardados.
+
+ATENCAO: Ctrl junto com W fecha a aba em varios navegadores. O jogo pede confirmacao, mas C e mais seguro para deslizar.
+
+CORRIDA COM AMIGO
+Botao "Correr com amigo" no menu. Precisa de internet e de um projeto Supabase: a URL e a chave PUBLICAVEL ficam na linha CONF de rede.js.
+Nunca coloque ali a chave secret nem a service_role. Sem configuracao, o botao avisa que esta indisponivel e o resto do jogo segue igual.
+rede.js cuida da conexao, amigo.js cuida da sala, da corrida e do placar, e a ponte com o jogo fica no fim de jogo.js.
+
+TESTES (precisa de Node.js)
+      cd testes
+      npm install
+      npx playwright install chromium
+      npm run fisica        mecanicas isoladas, acessorios e a fase Ascensao, cerca de 2 minutos
+      npm run navegador     comandos, telas, salvamento, graficos, offline, desastres, movimento para os lados, chao visivel, pernas, acessorios, Ascensao
+      npm run rotas         robo em todas as fases de corrida e rotas, pode passar de 40 minutos
+      npm run amigo         corrida com amigo: dois navegadores e um servidor local que imita o Supabase
+      node travamentos.js   procura lugares onde o jogador fica preso
+      node fechar.test.js   fecha e abre o navegador e confere se o progresso continua
+      node unico.test.js <index.html>    abre o arquivo unico sozinho e joga
+
+SE MUDAR ALGUM ARQUIVO
+Rode "node testes/gera-sw.js ." nesta pasta. Sem isso, quem ja abriu o site continua vendo a versao antiga.
+
+O ranking online so funciona dentro do Claude. Fora dele, use a aba Amigos.
+Mantenha creditos.txt e as licencas da pasta lib junto do jogo.
+
+ARQUIVO UNICO
+Para hospedar com um arquivo so, rode "node testes/arquivo-unico.js . index-unico.html" nesta pasta, troque o nome para index.html e suba apenas ele. Assim o jogo nao abre sem internet.
