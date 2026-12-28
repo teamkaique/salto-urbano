@@ -1,0 +1,85 @@
+SALTO URBANO 15
+
+COMO ABRIR
+Clicar duas vezes no index.html nao funciona: o jogo carrega varios arquivos e precisa de um servidor.
+
+- Na internet: envie o conteudo desta pasta para uma hospedagem de site estatico (Netlify, Cloudflare Pages, GitHub Pages), com o index.html na raiz. As pastas "testes" e "backup-versao-4" e o RELATORIO.md nao precisam subir.
+- No computador, com Python: abra o terminal nesta pasta, rode
+      python3 -m http.server 8000
+  e acesse http://localhost:8000
+- No celular, depois de publicado com https: abra o site e use "Adicionar a tela inicial". Depois da primeira visita ele abre sem internet.
+
+COMANDOS (todos trocaveis em Ajustes)
+Teclado   WASD correr | Espaco pular | C ou Ctrl deslizar | Shift sprint | E ou F mortal no ar, mergulho no chao | Q andar | V camera | R checkpoint | Esc pausa
+Controle  analogicos correr e camera | A pular | B deslizar | Y mortal ou mergulho | X golpe | LB defesa | RT sprint | RB equipamento | direcional para cima tempo lento, para baixo gancho | R3 camera | Start pausa
+Toque     lado esquerdo corre (puxe alem do circulo para o sprint), lado direito gira a camera, botoes mudam conforme a manobra
+
+Movimento para os lados: deslizar e mergulhar funcionam em qualquer direcao, para onde o comando estiver apontando.
+Pendurado numa borda: esquerda e direita andam pela borda, pular junto com um lado da um salto lateral.
+
+Habilidades: compradas com moedas no menu. Tempo lento: tecla T, direcional para cima no controle ou botao LENTO na tela.
+Segundo impulso: apertar pular de novo no ar.
+A fase 12 e a de luta (Hotel Mare Alta) e fica aberta desde o comeco.
+
+Ascensao (fase 13): botao no topo do menu. Corrida unica de 1,6 km, do chao da avenida ao topo do arranha-ceu, 215 m acima.
+  Oito destruicoes mudam o caminho. Fica aberta desde o comeco.
+Colapso Total (fase 14): botao vermelho no menu. Descida de 260 m por um arranha-ceu que desaba atras de voce.
+  Nas fachadas tombadas o corpo desliza sozinho: escolha o lado, pule as vigas e os rombos, e nao pule nas placas baixas.
+Ultimo Metro (fase 15): botao roxo no menu. A corrida e automatica, em tres linhas.
+  Toque     deslize o dedo: lados trocam de linha, para cima pula, para baixo desliza
+  Teclado   A e D ou setas trocam de linha, Espaco ou W pula, C ou S desliza
+  O primeiro tropeco traz o guarda para perto; outro logo depois, e ele agarra. Sinal vermelho: vem trem por aquela linha.
+Submundo (fase 16): botao verde no menu. Fuga do esgoto, de 36 m abaixo da rua ate a luz, em cinco trechos.
+  Gas verde: a barra "Gas" conta o folego; atravesse sem parar. Gas amarelo, na altura do peito: passe deslizando por baixo.
+  Fogo no chao: pule. Cano que solta fogo na altura do peito: deslize ou espere apagar. Gas inflamavel: pega fogo atras de voce.
+  Depois da comporta do Reservatorio 3, a agua persegue ate a rua.
+Acessorios: aba Loja, botao Acessorios. Sao quatro espacos (costas, maos, corpo e bolso), um item em cada.
+  Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
+  Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
+  Relogio de foco: o mesmo comando do tempo lento (T).
+  Ima, detector, botas, luvas e escudo funcionam sozinhos.
+No hotel (fase 12) e no metro (fase 15), o item das costas e o gancho ficam guardados.
+
+ATENCAO: Ctrl junto com W fecha a aba em varios navegadores. O jogo pede confirmacao, mas C e mais seguro para deslizar.
+
+CORRIDA COM AMIGO
+Botao "Correr com amigo" no menu. Precisa de internet e de um projeto Supabase: a URL e a chave PUBLICAVEL ficam na linha CONF de rede.js.
+Nunca coloque ali a chave secret nem a service_role. Sem configuracao, o botao avisa que esta indisponivel e o resto do jogo segue igual.
+rede.js cuida da conexao, amigo.js cuida da sala, da corrida e do placar, turma.js cuida da lista de amigos, e a ponte com o jogo fica no fim de jogo.js.
+Sala: os dois podem trocar a fase, a dificuldade e o proprio personagem, ligar habilidades e acessorios e comecar a corrida. A sala nao se desfaz entre as corridas.
+Depois da corrida: Revanche, Proxima fase ou Escolher outra fase. Na pausa: Recomecar os dois ou Trocar de fase, que so valem se o outro aceitar.
+Todas as 16 fases entram. Na 10, cada um persegue o seu Saulo; na 12, cada um enfrenta os seus guardas. Vence quem termina antes.
+Convite: "Convidar amigo" cria a sala e abre o compartilhar com o link. Quem recebe toca no link e em "Entrar na corrida".
+O codigo de 5 letras continua existindo, so como reserva, em "Seu amigo nao consegue abrir o link?".
+Amigos: a lista fica guardada no aparelho, sem conta e sem tabela no Supabase. Cada amizade usa um canal com nome sorteado.
+A chamada so chega com o jogo aberto no menu. Jogo fechado nao recebe aviso.
+Gasto: na corrida, quem nao aparece na tela manda so a posicao, com menos mensagens. Parado no menu nao manda nenhuma.
+Os dois aparelhos precisam da mesma versao. Se nao tiverem, o jogo avisa para recarregar a pagina.
+
+TESTES (precisa de Node.js)
+      cd testes
+      npm install
+      npx playwright install chromium
+      npm run fisica        mecanicas isoladas, acessorios e a fase Ascensao, cerca de 2 minutos
+      npm run navegador     comandos, telas, salvamento, graficos, offline, desastres, movimento para os lados, chao visivel, pernas, acessorios, Ascensao
+      npm run rotas         robo em todas as fases de corrida e rotas, pode passar de 40 minutos
+      npm run amigo         corrida com amigo, lista de amigos e gasto: ate quatro navegadores e um servidor local que imita o Supabase
+      node travamentos.js   procura lugares onde o jogador fica preso
+      node missoes.test.js  joga as fases 14 e 15 inteiras no navegador
+      node submundo.test.js joga a fase 16 inteira no navegador e confere agua, gas, fogo e escuridao
+      node movimento.js     mede o corpo do corredor: pe que escorrega, pe abaixo do piso, trancos
+      node linhas.js 1      prova que da para terminar o metro sem tropecar (0 facil, 1 normal, 2 dificil)
+      node fechar.test.js   fecha e abre o navegador e confere se o progresso continua
+      node unico.test.js <index.html>    abre o arquivo unico sozinho e joga
+
+SE MUDAR ALGUM ARQUIVO
+Rode "node testes/gera-sw.js ." nesta pasta. Sem isso, quem ja abriu o site continua vendo a versao antiga.
+
+TEXTURAS
+As fotos de asfalto, tijolo, madeira, concreto, chapa e ferrugem (tx_*.webp) sao montadas por testes/gera-texturas.py, e as roupas e rostos dos corredores por testes/gera-corredores.py. So precisa rodar de novo para trocar as imagens.
+
+O ranking online so funciona dentro do Claude. Fora dele, use a aba Amigos.
+Mantenha creditos.txt e as licencas da pasta lib junto do jogo.
+
+ARQUIVO UNICO
+Para hospedar com um arquivo so, rode "node testes/arquivo-unico.js . index-unico.html" nesta pasta, troque o nome para index.html e suba apenas ele. Assim o jogo nao abre sem internet.
