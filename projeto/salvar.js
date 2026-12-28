@@ -3,7 +3,7 @@
 window.Progresso = function () {
   const CHAVE = 'saltoUrbano', COPIA = 'saltoUrbano_copia', VERSAO = 5, DIFS = ['facil', 'normal', 'dificil'], FANTASMA = 'saltoUrbano_f_', FASES = 18, F = '(?:[0-9]|1[0-7])', SO = new RegExp(`^${F}$`), COM = new RegExp(`^(${F})_(\\w+)$`);
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, num = (v, a, b, p) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : p, um = (v, l, p) => l.includes(v) ? v : p, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
-  const CFG = { sens: 1, invY: false, dist: 1, tremor: true, fov: 0, segue: 1, assist: true, qual: 'auto', bt: 1, canhoto: false, fps: false, vibra: true, fantasma: true, replay: true, teclas: {}, pad: {} };
+  const CFG = { sens: 1, invY: false, dist: 1, tremor: true, borrao: true, fov: 0, segue: 1, assist: true, qual: 'auto', bt: 1, canhoto: false, fps: false, vibra: true, fantasma: true, replay: true, teclas: {}, pad: {} };
   const LIM = { sens: [.3, 2.5], dist: [.7, 1.6], fov: [-6, 14], segue: [0, 1.6], bt: [.75, 1.35] };
   /* botões que a pessoa mudou de lugar: em pé (p) e deitado (l); cada um com a borda de referência e a distância até ela */
   function posicoes(p) { p = obj(p); const o = {}; for (const q of ['p', 'l']) for (const [k, v] of Object.entries(obj(p[q])).slice(0, 20)) if (/^t[A-Z][a-zA-Z]{1,8}$/.test(k) && Array.isArray(v) && v.length === 4 && v.every(n => Number.isInteger(n) && n >= 0 && n < 4000) && v[0] < 2 && v[2] < 2) (o[q] = o[q] || {})[k] = v.slice(); return Object.keys(o).length ? o : null; }
