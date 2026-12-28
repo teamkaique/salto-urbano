@@ -6,10 +6,10 @@
    estrelas, níveis e recordes ficam com o melhor. Cada gravação leva a versão que o aparelho conhecia e um número de pedido: versão velha volta para juntar de novo, e pedido
    repetido não conta duas vezes. */
 window.Nuvem = function (g) {
-  const LIGADA = false;
+  const LIGADA = true;
   const teste = location.hostname === 'localhost', on = teste && window.__nuvem !== undefined ? !!window.__nuvem : LIGADA; if (!on) return null;
   const CHAVE = 'saltoUrbano_nuvem', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', MAX = 30000, T = teste && window.__nuvemT || { junta: 15000, folga: 45000, parado: 300000, espera: 12000, erro: 30000 };
-  const SOBE = ['grana', 'unlocked', 'best', 'rank', 'estrelas', 'feito', 'fichas', 'fxG', 'est', 'conq', 'pres', 'tem', 'hab', 'ac', 'av', 'dia', 'treino', 'hist', 'fam'], GOSTO = ['pessoa', 'traje', 'rastro', 'apelido', 'eqp', 'habOff'], TUDO = [...SOBE, ...GOSTO];
+  const SOBE = ['grana', 'unlocked', 'best', 'rank', 'estrelas', 'feito', 'fichas', 'fxG', 'est', 'conq', 'pres', 'tem', 'hab', 'ac', 'av', 'dia', 'treino', 'hist', 'fam'], GOSTO = ['pessoa', 'traje', 'rastro', 'apelido', 'eqp', 'habOff', 'rk' /* o mesmo jogador no ranking, e não um nome repetido por aparelho */], TUDO = [...SOBE, ...GOSTO];
   const { prog } = g, $ = id => document.getElementById(id), mapa = v => !!v && typeof v === 'object' && !Array.isArray(v), clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
   const sorteia = (n, abc) => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => abc[x % abc.length]).join('');
   /* mesma ordem de chaves e duas casas depois da vírgula: o banco devolve as chaves em outra ordem, e isso não pode parecer mudança */

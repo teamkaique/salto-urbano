@@ -3,10 +3,10 @@
    Nada sai do aparelho antes de a pessoa escolher aparecer. Fica em save.rk: id (número secreto, que prova que o registro é dela), on (quer aparecer),
    ap (apelido que o servidor já tem) e ok (pontos já enviados de cada fase). O que falta enviar é a diferença entre save.rank e ok: por isso não há fila para se perder. */
 window.Ranking = function (g) {
-  const LIGADO = false;
+  const LIGADO = true;
   /* a mesma chave publicável de rede.js: ela pode aparecer aqui, a secreta nunca */
   const CONF = { url: 'https://tansaslfxbigmdesbscc.supabase.co', chave: 'sb_publishable_2080Us9l0Ffgeb7YfyMD0A_e-xKm1E2' };
-  const teste = location.hostname === 'localhost' && window.__ranking || null, conf = teste || CONF, ligado = LIGADO || !!teste;
+  const teste = location.hostname === 'localhost' && window.__ranking || null, conf = teste || CONF, ligado = LIGADO && location.hostname !== 'localhost' || !!teste; /* teste nunca fala com o banco de verdade */
   const { LEVELS, DIF, escapa, tempo } = g, DS = ['facil', 'normal', 'dificil'], GUARDA = 5 * 60e3, ESPERA = teste && teste.espera || 12e3, NOME = /^[A-Za-z0-9ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜàáâãäçèéêëìíîïñòóôõöùúûü _.-]{2,14}$/;
   const $ = id => document.getElementById(id), limpa = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim(), meu = () => g.save.rk || {};
   const lido = new Map(), conta = { ler: 0, enviar: 0, sair: 0 }; let quadro = null, msg = '', modo = '', mandando = null, depois = 0, falhas = 0, tela = '', vez = 0;
