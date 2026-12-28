@@ -40,8 +40,10 @@ window.Progresso = function () {
     o.amigos = (Array.isArray(s.amigos) ? s.amigos : []).map(obj).filter(a => typeof a.n === 'string' && num(a.l, 0, FASES - 1, -1) >= 0 && DIFS.includes(a.d) && num(a.s, 0, 1e7, -1) >= 0 && num(a.t, 0, 3600, -1) > 0).slice(-60);
     { const a = obj(s.av), h = obj(a.feito); o.av = { feito: {}, tempo: a.tempo > 0 ? num(a.tempo, 1, 36000, 0) : 0 }; for (const k of DIFS) if (h[k]) { o.av.feito[k] = 1; (o.feito[11] ||= {})[k] = 1; o.estrelas[11] = Math.max(1, o.estrelas[11] || 0); } } /* o hotel virou a fase 12: quem já venceu continua com ele vencido */
     o.hab = {}; o.habOff = {}; for (const [k, v] of Object.entries(obj(s.hab)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.hab[k] = Math.round(num(v, 0, 9, 0)); for (const k of Object.keys(obj(s.habOff)).slice(0, 40)) if (o.hab[k]) o.habOff[k] = 1; o.ac = {}; o.eqp = {}; for (const [k, v] of Object.entries(obj(s.ac)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.ac[k] = Math.round(num(v, 0, 9, 0)); for (const e of ['costas', 'maos', 'corpo', 'bolso', 'veiculo', 'pes']) { const q = obj(s.eqp)[e]; if (typeof q === 'string' && o.ac[q]) o.eqp[e] = q; } /* acessórios: níveis comprados e o que está em cada espaço */
+    delete o.rk; { const k = obj(s.rk); if (typeof k.id === 'string' && /^[0-9a-f]{32}$/.test(k.id)) { o.rk = { id: k.id, on: k.on ? 1 : 0, ok: {} }; if (typeof k.ap === 'string') o.rk.ap = txt(k.ap, 14); for (const [c, v] of Object.entries(obj(k.ok))) if (COM.test(c)) o.rk.ok[c] = Math.round(num(v, 0, 1e7, 0)); } } // ranking online: ver ranking.js
     o.rev = Math.round(num(s.rev, 0, 1e9, 0)); // número da gravação: diz qual das cópias é a mais nova
     o.pres = {}; for (const k of Object.keys(obj(s.pres)).slice(0, 60)) if (/^[0-9a-f]{40}$/.test(k)) o.pres[k] = 1; // códigos de presente já usados
+    o.fam = {}; for (const k of Object.keys(obj(s.fam)).slice(0, 40)) if (/^[a-z0-9]{8}$/.test(k)) o.fam[k] = 1; // de quais progressos este é feito: a nuvem usa para não somar moedas duas vezes
     o.corrida = corrida(s.corrida);
     if (o.grana < 0) o.grana = 20 * Object.values(o.estrelas).reduce((a, b) => a + b, 0); o.cfg = config(s.cfg); if (s.vol !== undefined) o.vol = num(s.vol, 0, 1, 1); if (s.volMus !== undefined) o.volMus = num(s.volMus, 0, 1, .6); return o;
   }
@@ -82,5 +84,5 @@ window.Progresso = function () {
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   function exportar(s) { const { antigo, antigo3, antigo4, antigo5, corrida, ...q } = s, b = btoa(unescape(encodeURIComponent(JSON.stringify(q)))); return `SALTO5-${soma(b)}-${b}`; }
   function importar(t) { const m = /SALTO5-([0-9a-z]+)-([A-Za-z0-9+/=]+)/.exec(String(t || '').replace(/\s/g, '')); if (!m || soma(m[2]) !== m[1]) return null; try { const s = JSON.parse(decodeURIComponent(escape(atob(m[2])))); return s && s.best ? validar(s) : null; } catch (e) { return null; } }
-  return { carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; }, /* chegou coisa de outra aba desde a última pergunta? */ chegou() { const v = veio; veio = false; return v; } };
+  return { junta, carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; }, /* chegou coisa de outra aba desde a última pergunta? */ chegou() { const v = veio; veio = false; return v; } };
 };
