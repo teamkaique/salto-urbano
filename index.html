@@ -121,6 +121,7 @@ body.tn #tr{display:block}body.tn .hud,body:has(.ov.on) #tr{display:none!importa
 #hsX{max-width:620px;margin:10px auto 20px;text-align:left}#hsX p{margin:0 0 10px;padding:12px 16px;border-radius:12px;font-size:20px;line-height:1.35;background:rgba(20,24,52,.92)}#hsX b{display:block;font-size:16px}#hsX .bom b{color:#7ff0e2}#hsX .mau b{color:#ff8a78}#hsX .cena{background:none;font-style:italic;color:#ffe3c2;padding:4px 16px}
 #drone{width:150px;font-size:16px;font-weight:700;color:#ffb3a8;display:none}#drone.on{display:block}#drone>div{height:6px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#drB{height:100%;background:#ff4a35;transform-origin:left}body:has(.ov.on) #drone{display:none}@media(max-width:480px){#drone{width:88px;font-size:14px}}
 .cp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:12px}.cp[hidden]{display:none}.cp input{font:600 17px "Barlow Condensed",sans-serif;padding:0 14px;height:48px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:#11142a;color:#fff;width:min(280px,100%);user-select:text;-webkit-user-select:text}.cp small{flex-basis:100%;opacity:.8}#pres{justify-content:flex-start}#prM{flex-basis:100%;min-height:24px;margin:0;font-size:18px;font-weight:700;color:#ffc9bd}#prM.ok{color:#a6f59a}
+#nuvB .cp{justify-content:flex-start}#nuvB p{flex-basis:100%;margin:0;font-size:17px;line-height:1.35}#nvC{flex-basis:100%;font:700 27px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#ffd84d;user-select:all;-webkit-user-select:all}#nvM{min-height:22px;font-weight:700;color:#ffe3a6}.nvS{opacity:.85}
 #ajI{max-width:640px;margin:0 auto 14px;text-align:left}#ajI h3{font:20px Bungee,sans-serif;margin:20px 0 6px}#ajM{min-height:24px;color:#ffd23f;font-weight:700;margin:0}
 .aj{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;min-height:52px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:19px;font-weight:600}.aj small{display:block;font-size:15px;font-weight:500;opacity:.8}.aj i{font-style:normal;color:#ffd23f}.aj input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}.aj button{border:0;border-radius:9px;background:#2b3263;color:#fff;font:700 17px "Barlow Condensed",sans-serif;min-height:44px;padding:0 14px;cursor:pointer}.aj button[aria-checked=true],.aj button[aria-pressed=true]{background:var(--acc);color:#1b1206}.aj button:focus-visible{outline:2px solid #fff}
 #fps{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:14px;font-weight:700;background:rgba(0,0,0,.5);padding:2px 10px;border-radius:6px;pointer-events:none;z-index:6}#fps[hidden]{display:none}
@@ -360,6 +361,7 @@ Entrada.comecar(); Carga.comecar();
     <h2>Mais</h2>
     <div class="lst"><button id="bAjL"><svg class="ki" aria-hidden="true"><use href="#k-engre"/></svg>Ajustes<small>Câmera, gráficos, controles</small></button><button id="bHist"><svg class="ki" aria-hidden="true"><use href="#k-livro"/></svg>História<small>Capítulos já vistos</small></button><button id="bMov"><svg class="ki" aria-hidden="true"><use href="#k-corre"/></svg>Movimentos<small>Ver cada gravação</small></button></div>
     <h3>Código de presente</h3><div class="cp" id="pres"><input id="prCod" maxlength="24" placeholder="Digite o código" aria-label="Código de presente" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="bPr">Resgatar</button><p id="prM" role="status"></p></div>
+    <div id="nuvB" hidden></div>
     <h3>Hora do dia</h3><div id="opts"><div class="seg" id="optHora" role="group" aria-label="Hora do dia"></div></div>
     <h3>Comandos</h3><div class="ctl" id="ctl"></div>
     <p class="cred">Personagens: Microsoft Rocketbox (MIT). Movimentos: Rocketbox e CMU Motion Capture. Sons: Kenney. Instrumentos: FluidR3 (Frank Wen).</p>
@@ -479,7 +481,8 @@ Entrada.comecar(); Carga.comecar();
 <script src="jogo/extras.js?v=6374028c5a" integrity="sha256-Y3QCjFoARi7hUOYmwjBrXkJQPPVS/wPEGa1bxjmgtY4=" onerror="faltou()"></script>
 <script src="jogo/inicio.js?v=3d541c961f" integrity="sha256-PVQclh/ohq8Vh1jw1hRntuY/OEQ/2RG+klXcqisKU1c=" onerror="faltou()"></script>
 <script src="jogo/modos.js?v=8b92f5c784" integrity="sha256-i5L1x4SWMhYwEw7th/JQuU6rjQl/PkeUszFt4R67hXM=" onerror="faltou()"></script>
-<script src="jogo/salvar.js?v=b380c26c49" integrity="sha256-s4DCbEncaCg4ECuM2mDVsHdfvOu0NfsGzCL82OhZWrM=" onerror="faltou()"></script>
+<script src="jogo/ranking.js?v=8293327eba" integrity="sha256-gpMyfrpOWFhotnS1K5DvZ8lnSIgIVkGbY/LsGMa92p8=" onerror="faltou()"></script>
+<script src="jogo/salvar.js?v=c210944e8c" integrity="sha256-whCUToxZvHK5oBHmjY4hhMoDvqb4zfiAEaVwxI9dVXo=" onerror="faltou()"></script>
 <script src="jogo/controles.js?v=14bf972d62" integrity="sha256-FL+XLWLHPJaTNYqey8hj4rCqCNNN5CshN3mdWDHfq/0=" onerror="faltou()"></script>
 <script src="jogo/camera.js?v=b895e1fb83" integrity="sha256-uJXh+4OMMkGK6BpNuOI9SWTyY6U+YjJ5cOQwB9rrkmc=" onerror="faltou()"></script>
 <script src="jogo/aventura.js?v=eea2e42031" integrity="sha256-7qLkIDHb7PDPKsX3dlHpoRc+tTr7AcmoeJDQlbl39gE=" onerror="faltou()"></script>
@@ -504,7 +507,8 @@ Entrada.comecar(); Carga.comecar();
 <script src="jogo/amigo.js?v=484a1155a5" integrity="sha256-SEoRVaW6PAQB0iAnJY8wveCx+BOa2m3UenYrOU7zi3Q=" onerror="faltou()"></script>
 <script src="jogo/botoes.js?v=957b28b2a8" integrity="sha256-lXsosqjNjgFu/gAGDP0bievP8xUsgkFHNobpxbAFGyo=" onerror="faltou()"></script>
 <script src="jogo/turbo.js?v=bc4829325d" integrity="sha256-vEgpMl0/l6t0fsHY7F9af7q5u0nnNEW1mA0qJU1RUnQ=" onerror="faltou()"></script>
-<script src="jogo/jogo.js?v=40683b5b1e" integrity="sha256-QGg7Wx5UHcrG1RqjoVzyVFXovjSXZk4YgNkJqkZUs3s=" onerror="faltou()"></script>
+<script src="jogo/nuvem.js?v=5c2c6df581" integrity="sha256-XCxt9YHgJEAMViHURUFli3XhnGCC+yqJ0zXvlsyyrs0=" onerror="faltou()"></script>
+<script src="jogo/jogo.js?v=444d0c12fd" integrity="sha256-RE0MEv3jubB4BnKTp6grbqAfUTzhISblt9sTZiKF0cA=" onerror="faltou()"></script>
 <script>if (!faltou.ja) try { sessionStorage.removeItem('salto_faltou'); if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } } catch (e) {}</script>
 </body>
 </html>
