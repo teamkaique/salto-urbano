@@ -102,7 +102,7 @@ body.edb #touch{display:block!important}body.edb :is(.hud,#hudC,#hint,#toasts,#e
 .tb{position:fixed;z-index:3;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,122,26,.55);color:#fff;font:700 15px "Barlow Condensed";display:flex;align-items:center;justify-content:center}
 #tJump{right:24px;bottom:30px;width:92px;height:92px;font-size:18px}
 #tSlide{right:128px;bottom:22px;background:rgba(25,194,176,.55)}
-#tSlide.agora{background:#35e07a;border-color:#fff;color:#06240f;box-shadow:0 0 0 7px rgba(53,224,122,.45)}#queda{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:6px 16px;border-radius:99px;font:700 19px "Barlow Condensed";color:#fff;background:rgba(10,14,22,.62);white-space:nowrap;pointer-events:none;display:none}#queda:is(.pre,.agora,.ok){display:block}#queda.agora{background:#35e07a;color:#06240f}#queda.ok{color:#35e07a}
+#tSlide.agora{background:#35e07a;border-color:#fff;color:#06240f;box-shadow:0 0 0 7px rgba(53,224,122,.45)}#queda{position:fixed;left:50%;top:27%;transform:translateX(-50%);padding:6px 16px;border-radius:99px;font:700 19px "Barlow Condensed";color:#fff;background:rgba(10,14,22,.62);white-space:nowrap;pointer-events:none;display:none}#queda:is(.pre,.agora,.ok){display:block}#queda.agora{background:#35e07a;color:#06240f}#queda.ok{color:#35e07a}#largada{position:fixed;left:0;right:0;top:30%;text-align:center;font:400 120px "Bungee","Barlow Condensed",sans-serif;color:#fff;text-shadow:0 6px 0 rgba(8,16,48,.75);pointer-events:none;opacity:0}#largada.on{animation:larg .95s ease-out}#largada.ja{color:#35e07a}@keyframes larg{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:scale(.85)}}
 #tFlip{right:40px;bottom:136px;background:rgba(120,110,255,.55)}
 #tCam{left:70px;top:134px;width:48px;height:48px;background:rgba(0,0,0,.35)}
 #tPause{left:14px;top:134px;width:48px;height:48px;background:rgba(0,0,0,.35)}
@@ -275,6 +275,7 @@ Entrada.comecar(); Carga.comecar();
 
 <div class="hud pl" id="hudL"><div id="lvName">Fase 1</div><div id="stats"><span class="st" title="Moedas"><svg class="ic" aria-hidden="true"><use href="#i-moeda"/></svg><b id="coins">0/0</b></span><span class="st rota" title="Rotas"><svg class="ic" aria-hidden="true"><use href="#i-rota"/></svg><b id="fich"></b></span><span class="st vid" title="Vidas"><svg class="ic" aria-hidden="true"><use href="#i-vida"/></svg><b id="vidas"></b></span></div></div>
 <div class="hud" id="queda"></div>
+<div class="hud" id="largada"></div>
 <div class="hud" id="hudC"><div id="time">0:00</div><div id="prog"><div id="progM"></div><div id="progF"></div></div><div id="desH"></div><div id="drone"><b id="drN">Drone</b> <span id="drD"></span><div><div id="drB"></div></div></div><div id="tox"><b>Gás</b> <span>prenda a respiração</span><div><div id="toxB"></div></div></div><div id="turbo"><b id="tbT">turbo</b><div><div id="tbB"></div></div><div class="e"><div id="tbE"></div></div></div><div id="pos"><b id="posN">1º</b><span id="posQ"></span></div><div id="equi"><b id="eqV"></b> <span>equilíbrio</span><div><div id="eqB"></div></div></div></div>
 <div class="hud pl" id="hudR"><div id="score">0</div><div class="lbl">pontos</div><div id="combo"></div><div id="cbar"></div><div id="cad"></div></div>
 <div id="eqH"></div>
@@ -482,6 +483,11 @@ Entrada.comecar(); Carga.comecar();
 <script src="serra-mapa.js"></script>
 <script src="serra-tornado.js"></script>
 <script src="serra-vida.js"></script>
+<script src="cross.js"></script>
+<script src="cross-mapa.js"></script>
+<script src="cross-vista.js"></script>
+<script src="cross-vida.js"></script>
+<script src="cross-rivais.js"></script>
 <script src="rivais.js"></script>
 <script src="lib/supabase.js"></script>
 <script src="rede.js"></script>

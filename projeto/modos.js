@@ -46,6 +46,7 @@ window.Modos = function (T) {
     { id: 'hotel', n: 'Sem olhar para trás', d: 'Escape do Hotel Inferno', p: 80, v: s => [Object.keys(s.feito[11] || {}).length ? 1 : 0, 1] },
     { id: 'submundo', n: 'Luz no fim do túnel', d: 'Escape do Submundo', p: 80, v: s => [Object.keys(s.feito[15] || {}).length ? 1 : 0, 1] },
     { id: 'serra', n: 'Do pico à avenida', d: 'Complete a Serra Abaixo', p: 80, v: s => [Object.keys(s.feito[16] || {}).length ? 1 : 0, 1] },
+    { id: 'cratera', n: 'Fundo da cratera', d: 'Complete a Cratera GP', p: 90, v: s => [Object.keys(s.feito[17] || {}).length ? 1 : 0, 1] },
     { id: 'serraDif', n: 'Senhor da serra', d: 'Complete a Serra Abaixo no difícil', p: 150, v: s => [(s.feito[16] || {}).dificil ? 1 : 0, 1] },
     { id: 'fantasma', n: 'Melhor que ontem', d: 'Vença o seu fantasma 5 vezes', p: 60, v: s => [E(s).fantasma || 0, 5] },
     { id: 'explorador', n: 'Explorador', d: 'Ache todas as rotas de uma fase', p: 60, v: (s, R) => [Math.max(0, ...R.map((t, i) => t && Object.keys(s.fichas[i] || {}).length >= t ? 1 : 0)), 1] },
