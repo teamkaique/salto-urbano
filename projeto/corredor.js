@@ -115,7 +115,7 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
   /* mão numa posição do mundo (y,z relativos ao pé do corpo): cinemática inversa de dois ossos */
   /* manobra solta na bicicleta: 1 super-homem, corpo deitado atrás das mãos; 2 sem mãos, peito aberto; 3 sem pés, pernas abertas para os lados */
   /* onde vai o pé que sai, nas medidas da moto (x para a esquerda, y para cima, z para a frente, a partir do chão embaixo dela): '' fica na pedaleira, 'fk' segue a pose */
-  const PEMX = { 4: { L: '', R: [.30, .96, -.76] }, 5: { L: '', R: [.40, .66, .36] }, 6: { L: 'fk', R: 'fk' } }, vmx = new V3();
+  const PEMX = { 4: { L: '', R: [.42, .98, -.86] }, 5: { L: '', R: [.52, .92, .46] }, 6: { L: 'fk', R: 'fk' } }, vmx = new V3();
   let solto_ = 0; function soltaCorpo(q, tq, k) {
     const vai = (o, w = k) => { for (const c in o) q[c] = (q[c] || 0) + (o[c] - (q[c] || 0)) * w; };
     if (tq === 1) vai({ h: 1.19, zf: -.74, pitch: 86, sx: -8, hx: -56, roll: 0, sy: 0, hfL: 3, hfR: -5, knL: 7, knR: 13, anL: -36, anR: -36, haL: 5, haR: 6 });
