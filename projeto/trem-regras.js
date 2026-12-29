@@ -27,8 +27,10 @@ window.Trem.Regras = function ({ L, W, P, D }) {
   /* pouso em trem que anda: a velocidade que se trouxe do ar vira velocidade em relação ao trem de baixo (a física soma a do trem ao pular dele) */
   let antG = false, antB = null;
   function pousa(dt) { if (P.g && !antG && P.gbox && P.gbox.type === 'move' && P.gbox.carro) { const m = E.movers.find(q => q.b === P.gbox); if (m && m.ax !== 'y' && dt > 0) P.v[m.ax] -= m.d / dt; } antG = P.g; antB = P.gbox; }
+  /* paredes do túnel e do ramal: cada caixa vai para o trecho em que o túnel está agora; fora dele fica longe (também para a câmera) */
+  function solidos() { const s = S(); for (const b of E.solidos || []) { const u = b.solido === 'tunel' ? est.tunel : est.estreito; if (u) { b.off = false; b.minx = b.x0; b.maxx = b.x1; b.minz = s - u.s1; b.maxz = s - u.s0; } else { b.off = true; b.minx = b.maxx = 1e5; } } }
   function passo(dt) {
-    const t = W.t, p = P.p, s = S(); pousa(dt);
+    const t = W.t, p = P.p, s = S(); pousa(dt); solidos();
     if (!P.morto && !morte) for (const [k, e] of lista()) if (!disp[k] && p.z < e.gat) { disp[k] = true; (DISPARA[k] || DISPARA[e.tipo])(e, t, k); }
     /* descarrilamento: a frente anda pelos vagões; cada vagão balança, inclina e sai do trilho */
     const dr = est.descarrila; if (dr) { const zf = dr.z0 - dr.v * (t - dr.t0); for (const c of EV.descarrila.comp.cars) { const z0 = c.z0 + desloc(c); if (c.ev.tA == null && zf <= z0) c.ev.tA = t; if (c.ev.tA != null) { const u = (t - c.ev.tA) / TT; c.ev.inc = sm(u) * .16; if (u >= 1) derruba(c, 'descarrilou', t); } else c.ev.inc = z0 - zf < 70 ? .012 : 0; } dr.zf = zf; }
@@ -69,12 +71,12 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     if (est.desaba && !est.desaba.s) est.desaba.s = sp;
     est.graca = { s: sp, t: W.t + 2.4 };
     if (est.estreito && z > (EV.estreito.comp.z1)) { const u = est.estreito, zA = S() - u.s0, zB = S() - u.s1; if (z < zA + 30 && z > zB - 30) { u.s0 = sp + 300; u.s1 = u.s0 + EV.estreito.len; } }
-    if (inicio) { P.v.z = -7.2; P.face = Math.PI; }
+    if (inicio) { P.v.z = -7.2; P.face = Math.PI; } solidos();
   }
   /* ---------- fotografia do estado, para o robô voltar no tempo ---------- */
   const carrosEv = () => { const l = []; for (const k of ['descarrila', 'desaba', 'batida']) if (EV[k]) l.push(...EV[k].comp.cars); return l; };
   function foto() { return JSON.stringify({ est, disp, morte, causa, c: carrosEv().map(c => [c.ev, c.desl || 0]), m: E.movers.map(m => [m.amp, m.q, m.d]), vf: E.tVento.forca, z: [E.tViga.z, E.tEstreito.z, E.tVento.z, E.tTomba.z, E.tObst.z], g: antG, b: antB ? L.boxes.indexOf(antB) : -1 }); }
-  function volta(j) { const o = JSON.parse(j); for (const k in est) delete est[k]; Object.assign(est, o.est); disp = o.disp; morte = o.morte; causa = o.causa; carrosEv().forEach((c, i) => { c.ev = o.c[i][0]; c.desl = o.c[i][1]; fora(c, !!c.ev.off); }); E.movers.forEach((m, i) => { [m.amp, m.q, m.d] = o.m[i]; m.b['min' + m.ax] = m.q + m.lo; m.b['max' + m.ax] = m.q + m.hi; }); E.tVento.forca = o.vf; [E.tViga.z, E.tEstreito.z, E.tVento.z, E.tTomba.z, E.tObst.z] = o.z; antG = o.g; antB = o.b >= 0 ? L.boxes[o.b] : null; }
+  function volta(j) { const o = JSON.parse(j); for (const k in est) delete est[k]; Object.assign(est, o.est); disp = o.disp; morte = o.morte; causa = o.causa; carrosEv().forEach((c, i) => { c.ev = o.c[i][0]; c.desl = o.c[i][1]; fora(c, !!c.ev.off); }); E.movers.forEach((m, i) => { [m.amp, m.q, m.d] = o.m[i]; m.b['min' + m.ax] = m.q + m.lo; m.b['max' + m.ax] = m.q + m.hi; }); E.tVento.forca = o.vf; [E.tViga.z, E.tEstreito.z, E.tVento.z, E.tTomba.z, E.tObst.z] = o.z; antG = o.g; antB = o.b >= 0 ? L.boxes[o.b] : null;  solidos(); }
   for (const c of E.carros) c.ev = {};
   return { passo, reset, foto, volta, recua, S, get morte() { return morte; }, get avisos() { return avisos; }, est, TT };
 };

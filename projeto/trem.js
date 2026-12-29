@@ -58,18 +58,26 @@ window.Trem = function (T, q) {
       E.tVento = trap('vento', 1e7, R, () => !!(est.ponte && est.ponte.rajada), (t, p) => { const u = est.ponte, s = S(t) - p.z; return s > u.s0 && s < u.s1 ? [-40, 0, -1e5, 40, 40, 1e5] : [0, -99, 0, 0, -98, 0]; }, { forca: 0 });
       /* viadutos baixos e pórticos da rede que caíram em cima dos trens: vêm de frente no ritmo do mundo; abaixar, pular ou trocar de trem */
       E.tObst = trap('obst', 1e7, R, () => true, (t, p) => { let m = null, dm = 4; for (const k in est) { const u = est[k]; if (!u || !u.obst) continue; const z = S(t) - u.s; if (Math.abs(z - p.z) < dm && p.x > u.xa - .4 && p.x < u.xb + .4 && !(est.graca && t < est.graca.t && Math.abs(u.s - est.graca.s) < 60)) { dm = Math.abs(z - p.z); m = [u.xa, u.y0, z - u.dz / 2, u.xb, u.yt || u.y1, z + u.dz / 2]; } } return m || [0, -99, 0, 0, -98, 0]; }, {});
+      /* paredes, teto e pilares de verdade: o túnel e o ramal estreito têm colisão, para o corpo e para a câmera. As caixas cobrem o percurso inteiro
+         e trem-regras.js põe cada uma no trecho em que o túnel está naquele instante (fora dele ficam longe e desligadas) */
+      const sol = (tipo, a, b2, y0, y1) => { const k = addBox(a, y0, -1800, b2, y1, 140, null, { grab: false, surf: 'conc' }); Object.assign(k, { off: true, solido: tipo, x0: a, x1: b2 }); return k; }, xr = E.ev.estreito ? E.ev.estreito.x : X[1];
+      E.solidos = [sol('tunel', -14.4, -12.0, 0, 9.8), sol('tunel', 12.0, 14.4, 0, 9.8), sol('tunel', -14.4, 14.4, 8.0, 9.8),
+        sol('ramal', xr - 2.32, xr - 1.88, 0, 8.1), sol('ramal', xr + 1.88, xr + 2.32, 0, 8.1), sol('ramal', xr - 2.32, xr + 2.32, 4.42, 8.1)];
       E.tTomba = trap('tombou', 1e7, R, () => !!(est.batida && est.batida.caindo.length), (t, p) => { for (const k of est.batida.caindo) if (p.z < k.z0 + .4 && p.z > k.z1 - .4) return [k.xa, 3.6, k.z1, k.xb, 8, k.z0]; return [0, -99, 0, 0, -98, 0]; }, {});
       return q.B;
     },
   };
 };
 
-window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 17.4, dia: .004, ceu: 'limpo', semente: 91, livre: true, trem: true, build: B => {
+window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 16.2, dia: .003, ceu: 'limpo', semente: 91, livre: true, trem: true, build: B => {
   const D = B.nivel, X = B.X, dif = (a, b, c) => [a, b, c][D], gap = 1.0;
   /* --------- 1. INÍCIO: no teto do expresso de passageiros, já correndo --------- */
-  const A = B.trem('A', 2, 8, [['pass', { lanterna: true, teto: [['ant', .55, -.8]] }], ['pass', { teto: [['ac', .3], ['cabo', .72]] }], ['pass', { teto: [['ac', .25], ['ant', .5, .7], ['fan', .78, -.5]] }], ['dd', { teto: [['ac', .35, 0], ['fan', .7, .6]] }],
-    ['pass', { teto: [['cabo', .3], ['ac', .62], ['ant', .85, -.6]] }], ['pass', { teto: [['fan', .2, .5], ['ac', .5], ['fan', .8, -.5]] }], ['pass', { teto: [['ac', .4], ['cabo', .8]] }], ['loco', { tinta: 'tAzul', liga: false }]]);
+  const A = B.trem('A', 2, 8, [['pass', { lanterna: true, teto: [['ant', .45, -.8], ['panto', .78]] }], ['pass', { teto: [['ac', .25], ['elev', .58], ['cabo', .86]] }], ['pass', { teto: [['fan', .15, .5], ['ac', .38], ['elev', .66, 0, { l: 4.2 }], ['ant', .9, -.6]] }], ['dd', { teto: [['ac', .3, 0], ['resist', .58], ['fan', .82, .6]] }],
+    ['pass', { teto: [['cabo', .22], ['elev', .48, 0, { h: 1.05 }], ['ac', .74], ['ant', .92, -.6]] }], ['pass', { teto: [['resist', .2], ['ac', .48], ['fan', .72, -.5], ['panto', .9]] }], ['pass', { teto: [['ac', .3], ['elev', .6], ['cabo', .86]] }], ['loco', { tinta: 'tAzul', liga: false }]]);
   /* vizinhos do começo: um cargueiro que ganha e perde terreno do lado esquerdo e o cargueiro fechado da direita, que é para onde se vai */
+  /* as cinco linhas ocupadas desde o começo: tanques à esquerda e porta-contêineres altos à direita, cada um no seu ritmo */
+  B.trem('N0', 0, 30, ['tank', ['tank', { tinta: 'tPreto' }], 'gond', 'tank', ['tank', { tinta: 'tPreto' }], ['loco', { tinta: 'tVerde' }]], { mover: { ax: 'z', amp: 10, per: 13, ph: 3 } });
+  B.trem('N4', 4, 42, ['stack', 'stack', 'stack', 'stack', 'stack', ['loco', { tinta: 'tAmar' }]], { mover: { ax: 'z', amp: 8, per: 9.5, ph: .5 } });
   B.trem('N1', 1, 30, ['hopper', 'hopper', ['hopper', { tinta: 'tVerde' }], 'hopper', 'hopper', ['hopper', { tinta: 'tVerde' }], 'hopper', 'hopper', 'loco'], { mover: { ax: 'z', amp: 9, per: 11, ph: 1 } });
   const Bx = B.trem('B', 3, -96, ['box', 'box', ['box', { tinta: 'tFerr' }], 'box', 'box', ['box', { tinta: 'tVerde' }], 'box', 'box', ['loco', { tinta: 'tAmar' }]], { mover: { ax: 'z', amp: dif(3.5, 4.5, 5.5), per: 7.5, ph: 2 } });
   const a = A.cars; B.posto(a[2], .35); B.moedas(a[0], .35, .95, 4); B.moedas(a[1], .1, .55, 4); B.moedas(a[2], .55, .95, 3); B.moedas(a[3], .05, .3, 3); B.moedas(a[4], .45, .5, 1, 0, 1.6); B.moedas(a[5], .3, .7, 4); B.moedas(a[6], .1, .3, 3);
