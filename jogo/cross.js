@@ -31,18 +31,21 @@ window.Cross = function (T, q) {
   const rampa = (z, c, h, l) => { faixa({ k: 'r', z0: z + c, z1: z, h }, l); SE.rampas.push({ z, h, c, k: 'r', a: l ? l[0] : -1, b: l ? l[1] : 1 }); }, pouso = (z, c, h, l) => faixa({ k: 'd', z0: z + 5, zt: z, z1: z - c, h }, l), mesa = (z, c, t, e, h, l) => { faixa({ k: 'm', z0: z + c, za: z, zb: z - t, z1: z - t - e, h }, l); SE.rampas.push({ z, h, c, k: 'm', a: l ? l[0] : -1, b: l ? l[1] : 1 }); }, ondas = (z0, z1, h, p, l) => faixa({ k: 'o', z0, z1, h, p }, l), canteiro = (z0, z1, h, m = 0, w = .16) => faixa({ k: 'c', z0, z1, h, m, w }, [m - w - .2, m + w + .2]);
   /* rampa e pouso feitos um para o outro: a descida começa onde chega quem salta no ritmo da corrida */
   const RITMO = 23.2, duplo = (z, c, h, hp, cp, l) => { rampa(z, c, h, l); const cs = 1 / Math.hypot(1, R0.rumo(z)), vy = RITMO * cs * (1.75 * h / c - (R0.y0(z + 3) - R0.y0(z - 3)) / 6), y = R0.y0(z) + h; let t = .3, zz = z; for (; t < 2; t += .02) { zz = z - RITMO * cs * t; if (vy - 25 * t < 0 && y + vy * t - 12.5 * t * t < R0.y0(zz) + hp + 1.0) break; } SE.rampas[SE.rampas.length - 1].pouso = zz; pouso(zz, cp, hp, l); };
+  /* super pulos: a rampa ocupa a pista inteira e lança todo mundo do mesmo jeito (a conta do voo está em fisica.js e cross-rivais.js).
+     vy: impulso para cima; leve: quanto da gravidade sobra no voo; min: velocidade mínima com que se sai; tema: o que fica no vão, embaixo de quem voa */
+  const SUP = SE.supers = [], superp = (z, c, h, vy, leve, tema, min = 18) => { rampa(z, c, h); Object.assign(SE.rampas[SE.rampas.length - 1], { sup: true }); SUP.push({ z, c, h, vy, leve, min, tema }); };
   /* 1. largada e borda da cava */
-  mesa(-78, 13, 13, 17, 3.2); ondas(-146, -186, .75, 10); duplo(-262, 11, 2.6, 2.4, 16, [-.1, 1]);
+  superp(-56, 17, 4.4, 15, .52, 'onibus', 19); ondas(-146, -186, .75, 10); duplo(-262, 11, 2.6, 2.4, 16, [-.1, 1]);
   /* 2. bancadas: duplos seguidos e a esteira */
-  duplo(-378, 12, 3, 2.8, 17); duplo(-448, 10, 2.4, 2.2, 14); ondas(-540, -588, .85, 10.6, [-1, .1]); mesa(-556, 12, 12, 15, 2.6, [.2, 1]); duplo(-664, 13, 3.5, 3.2, 19);
+  superp(-345, 18, 4.6, 16, .5, 'caminhoes'); duplo(-448, 10, 2.4, 2.2, 14); ondas(-540, -588, .85, 10.6, [-1, .1]); mesa(-556, 12, 12, 15, 2.6, [.2, 1]); duplo(-664, 13, 3.5, 3.2, 19);
   /* 3. usina: silos e corredor com duas linhas */
-  rampa(-752, 10, 2.2); ondas(-800, -842, .7, 9.6); duplo(-912, 12, 3.1, 2.8, 17); canteiro(-1006, -1124, 2.8); duplo(-1040, 11, 3.2, 2.8, 15, [-1, -.24]); mesa(-1092, 10, 8, 12, 2.4, [-1, -.24]); ondas(-1030, -1106, .55, 9, [.24, 1]);
+  rampa(-752, 10, 2.2); ondas(-800, -842, .7, 9.6); superp(-948, 17, 4.2, 14, .56, 'silos'); canteiro(-1030, -1124, 2.8); duplo(-1040, 11, 3.2, 2.8, 15, [-1, -.24]); mesa(-1092, 10, 8, 12, 2.4, [-1, -.24]); ondas(-1030, -1106, .55, 9, [.24, 1]);
   /* 4. ponte que cai e detonação */
-  rampa(-1262, 15, 4.2); duplo(-1398, 11, 2.8, 2.6, 16); ondas(-1494, -1536, .75, 10); duplo(-1620, 12, 3.1, 2.9, 17);
+  superp(-1262, 15, 4.4, 14, .6, 'ponte', 20); duplo(-1398, 11, 2.8, 2.6, 16); ondas(-1494, -1536, .75, 10); duplo(-1620, 12, 3.1, 2.9, 17);
   /* 5. a roda gigante vem atrás */
-  mesa(-1742, 13, 14, 17, 3.2); duplo(-1846, 11, 2.7, 2.5, 15); duplo(-1906, 11, 2.7, 2.5, 15); duplo(-2042, 11, 2.8, 2.6, 16, [-1, .2]); ondas(-2030, -2074, .6, 9.4, [.3, 1]); duplo(-2166, 13, 3.5, 3.2, 19);
+  superp(-1740, 18, 4.8, 16, .5, 'fogo'); duplo(-1846, 11, 2.7, 2.5, 15); duplo(-1906, 11, 2.7, 2.5, 15); duplo(-2042, 11, 2.8, 2.6, 16, [-1, .2]); ondas(-2030, -2074, .6, 9.4, [.3, 1]); superp(-2134, 18, 4.8, 16, .5, 'conteineres');
   /* 6. barragem e o salto sobre a lama */
-  ondas(-2262, -2300, .8, 10); mesa(-2352, 12, 12, 16, 2.8); rampa(-2462, 18, 5.2);
+  ondas(-2262, -2300, .8, 10); mesa(-2352, 12, 12, 16, 2.8); superp(-2462, 18, 5.4, 18, .48, 'lama', 20);
   /* 7. arena */
   duplo(-2606, 11, 2.7, 2.5, 15); mesa(-2690, 13, 14, 18, 3.4);
   FO.sort((a, b) => b.z0 - a.z0); SE.formas = FO;
@@ -91,7 +94,10 @@ window.Cross = function (T, q) {
     const lm = SE.lama.length ? poca(x, z) : 0; if (lm > 0) { for (let i = 0; i < 8; i++) w[i] *= 1 - lm; w[5] += lm; } return w;
   }
   const s = (x, z) => { if (poca(x, z) > .5) return 'lama'; const e = borda(x, z); return e < 1.6 ? 'terra' : (g(x, z, GG), Math.hypot(GG.x, GG.z) > .85) ? 'rocha' : 'cascalho'; };
-  SE.terr = { h, g, s, freio: (x, z) => borda(x, z) > 2.2 ? .9 : 0 }; Object.assign(SE, { h, grad: g, borda, altura, inf, vn, fb, forma, pesos, real, Z0, Z1, XM, NX, NZ, BE, enc });
+  /* quem está em cima da boca de uma rampa de super pulo; tr: ponto do voo depois de t segundos, no ritmo v */
+  for (const q of SUP) { q.x = R0.x(q.z); q.rumo = R0.rumo(q.z); q.y = h(q.x, q.z); q.voo = (t, v = 23.2) => { const s = Math.min(t, q.vy / (25 * q.leve)), d = t - s, c = v / Math.hypot(1, q.rumo) * t; return { x: q.x + q.rumo * c, y: q.y + q.vy * s - 12.5 * q.leve * s * s - 14.375 * q.leve * d * d, z: q.z - c }; }; }
+  const salto = p => { for (const q of SUP) if (p.z <= q.z + 2.6 && p.z > q.z - 1.6) return Math.abs(p.x - q.x) < R0.w(q.z) + 1.4 ? q : null; return null; }; SE.salto = salto;
+  SE.terr = { h, g, s, salto, freio: (x, z) => borda(x, z) > 2.2 ? .9 : 0 }; Object.assign(SE, { h, grad: g, borda, altura, inf, vn, fb, forma, pesos, real, Z0, Z1, XM, NX, NZ, BE, enc });
   L.y0 = h(0, -1.5); L.quedaEm = (z, x) => { const y = R0.y0(clamp(z, Z1, 4)); for (const [p, r, f] of FE) if (z < p + 1 && z > r - 1) return y - f * .5; return y - 13; }; L.perfil = () => -60;
   SE.K = { clamp, mix, sm, vn, fb, rn, FE };
   return window.Cross.mapa(T, q, SE, SE.K);
