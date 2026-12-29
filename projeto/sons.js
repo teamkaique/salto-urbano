@@ -28,8 +28,8 @@ window.Sons = function () {
   function nota(f, d, v, em = 0) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + em; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(geral); o.start(t); o.stop(t + d + .02); }
   // corpo do som em cada piso: o tênis é o mesmo, muda o que o chão responde
   /* ---------- música em quatro camadas que tocam juntas; a ação decide quais se ouvem ---------- */
-  /* rock: a da Cratera GP. a: banda inteira; b: guitarra solo, que entra com combo, turbo e super pulo */
-  const TEMAS = { dia: 18.46154, noite: 17.14286, rock: 62.6087 }, CAM = t => t === 'rock' ? ['a', 'b'] : ['a', 'b', 'c', 'd'], mus = { segura: false, g: null, fl: null, vol: .6, tema: '', pede: 'dia', nivel: 0, cam: [], buf: {} };
+  /* rock: a da Cratera GP, uma camada só, a batida abafada que tocava na largada */
+  const TEMAS = { dia: 18.46154, noite: 17.14286, rock: 62.6087 }, CAM = t => t === 'rock' ? ['a'] : ['a', 'b', 'c', 'd'], mus = { segura: false, g: null, fl: null, vol: .6, tema: '', pede: 'dia', nivel: 0, cam: [], buf: {} };
   function carregaTema(t) { return mus.buf[t] ||= Promise.all(CAM(t).map(c => fetch(`mus_${t}_${c}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))))).catch(e => { mus.buf[t] = null; return null; }); }
   async function tocaTema() {
     if (!ac || !mus.g || mus.tema === mus.pede || mus.vol <= 0) return; const t = mus.tema = mus.pede, velhas = mus.cam; mus.cam = []; const b = await carregaTema(t); if (mus.tema !== t) { velhas.forEach(fecha); return; } velhas.forEach(fecha); if (!b) { mus.tema = ''; return; } for (const k in mus.buf) if (k !== t) delete mus.buf[k]; /* só o tema que toca fica na memória */
@@ -39,7 +39,7 @@ window.Sons = function () {
     const q = ac.currentTime + .1; mus.cam = b.map((bf, i) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bf; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + TEMAS[t]; g.gain.value = 0; s.connect(g).connect(mus.fl); s.start(q, .25); return { s, g }; }); nivelar(true);
   }
   const fecha = c => { const t = ac.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, .4); c.s.stop(t + 2.5); };
-  function nivelar(ja) { if (!mus.cam.length) return; const t = ac.currentTime, n = mus.nivel; (mus.tema === 'rock' ? [mus.segura ? .14 : n ? .6 : .3, mus.segura || n < 2 ? 0 : n > 2 ? .62 : .4] : [1, n >= 1 ? 1 : 0, n >= 2 ? .85 : 0, n >= 3 ? .9 : 0]).forEach((v, i) => mus.cam[i].g.gain.setTargetAtTime(v, t, ja ? .8 : v ? .7 : 1.6)); }
+  function nivelar(ja) { if (!mus.cam.length) return; const t = ac.currentTime, n = mus.nivel; (mus.tema === 'rock' ? [mus.segura ? .28 : .4] : [1, n >= 1 ? 1 : 0, n >= 2 ? .85 : 0, n >= 3 ? .9 : 0]).forEach((v, i) => mus.cam[i].g.gain.setTargetAtTime(v, t, ja ? .8 : v ? .7 : 1.6)); }
   /* ---------- motor dois tempos ----------
      Um laço com 48 explosões, nenhuma igual à outra, toca mais depressa conforme o giro. Depois passa por distorção e pelos três tons do escape, que não mudam com o giro: é o que dá o "braap" */
   let moto = null, motoB = null, motorB = null; const MARCHA = [7.5, 12, 17, 22.5, 28.5, 37], F0 = 100;
@@ -82,8 +82,8 @@ window.Sons = function () {
     /* ar passando no ouvido: grave, irregular e só em salto rápido ou queda; no chão some */
     ar(v, noAr, chove) { if (!vento) return; const t = ac.currentTime; if (t > rajT) { rajT = t + alea(.12, .4); raj = alea(.45, 1); } const k = noAr ? Math.max(0, Math.min(1, (v - 9) / 20)) : 0; vento.g.gain.setTargetAtTime(k * k * .16 * raj + k * .02, t, noAr ? .16 : .07); vento.fl.frequency.setTargetAtTime(170 + 330 * k * raj, t, .15); chuva.g.gain.setTargetAtTime(chove ? .012 : 0, t, .5); },
     musica(t) { mus.pede = t; mus.segura = false; tocaTema(); },
-    /* contagem da largada: a banda fica baixa e abafada; no "Já!" volta do primeiro compasso, com tudo */
-    contagem(v) { if (mus.tema !== 'rock' || !ac) return; mus.segura = v; this.abafar(v); if (v) { nivelar(); return; } const b = mus.buf.rock; if (!b) return; b.then(l => { if (!l || mus.tema !== 'rock') return; for (const c of mus.cam) { const t = ac.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, .02); c.s.stop(t + .2); } liga(l, 'rock'); for (const c of mus.cam) c.g.gain.cancelScheduledValues(ac.currentTime); mus.cam[0].g.gain.setValueAtTime(.6, ac.currentTime); nivelar(); }); }, intensidade(n) { if (n !== mus.nivel) { mus.nivel = n; if (ac) nivelar(); } }, abafar(v) { if (mus.fl) mus.fl.frequency.setTargetAtTime(v || mus.segura ? 700 : 16000, ac.currentTime, .25); },
+    /* contagem da largada: a batida fica um pouco mais baixa; no "Já!" volta do primeiro compasso */
+    contagem(v) { if (mus.tema !== 'rock' || !ac) return; mus.segura = v; if (v) { nivelar(); return; } const b = mus.buf.rock; if (!b) return; b.then(l => { if (!l || mus.tema !== 'rock') return; for (const c of mus.cam) { const t = ac.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, .02); c.s.stop(t + .2); } liga(l, 'rock'); for (const c of mus.cam) c.g.gain.cancelScheduledValues(ac.currentTime); mus.cam[0].g.gain.setValueAtTime(.4, ac.currentTime); nivelar(); }); }, intensidade(n) { if (n !== mus.nivel) { mus.nivel = n; if (ac) nivelar(); } }, abafar(v) { if (mus.fl) mus.fl.frequency.setTargetAtTime(v ? 700 : 16000, ac.currentTime, .25); },
     get volMus() { return mus.vol; }, set volMus(v) { mus.vol = v; if (mus.g) { mus.g.gain.setTargetAtTime(v * .75, ac.currentTime, .1); tocaTema(); } }, get musInfo() { return { tema: mus.tema, n: mus.cam.length, nivel: mus.nivel }; },
     /* jetpack: sopro contínuo, abafado; bipe do detector; corda do gancho; escudo */
     jato(k) { if (!propulsor) { if (!ac || !k) return; propulsor = laco(branco, 700); } const t = ac.currentTime; propulsor.g.gain.setTargetAtTime(k * .055, t, k ? .04 : .12); propulsor.fl.frequency.setTargetAtTime(420 + 520 * k, t, .08); },

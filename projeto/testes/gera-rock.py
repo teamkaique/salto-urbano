@@ -1,6 +1,7 @@
 """Compõe e grava a música da Cratera GP: rock original, sem nenhum trecho de outra gravação.
 Baixo, bateria e guitarras limpas saem do FluidR3 GM (MIT); a distorção, a caixa e a mixagem são calculadas aqui.
-uso: python3 gera-rock.py FluidR3_GM.sf2 pasta_de_saida   -> mus_rock_a.mp3 (banda), mus_rock_b.mp3 (guitarra solo)
+A banda sai abafada (só os graves: bateria, baixo e o peso da guitarra), como ela soava na largada, que foi o som que ficou.
+uso: python3 gera-rock.py FluidR3_GM.sf2 pasta_de_saida   -> mus_rock_a.mp3
 precisa de: fluidsynth, ffmpeg, numpy, scipy, mido """
 import sys, os, subprocess, tempfile, random
 import numpy as np, mido
@@ -154,13 +155,11 @@ print('mistura'); a, z = int((DUR - .25) * SR), int((2 * DUR + .6) * SR)
 def fecha(M, alvo):
     M = comp(M, -10, 2.2, .012, .16); M = M / np.abs(M).max(); M = np.tanh(M * 2.1) / np.tanh(2.1); return nv(M, alvo)
 BANDA = nv(D, -16.5) + nv(G, -16.0) + nv(B, -19.5); BANDA = pico(pico(pico(BANDA, 900, 2.5, .7), 3300, -4, .7), 6500, -3, .8); BANDA = fecha(BANDA, -15.5)
-print('solo')
 def lead(ev, seed, cents, g): x = grava(f'l{seed}', ev, 27, 0, .003, seed, cents).mean(1); x = x / np.abs(x).max(); x = comp(x, -26, 6, .003, .25, 14); return amp(x / np.abs(x).max(), g, meio=2.5, brilho=2, corpo=-3, corte=4800)
-l1, l2 = lead(solo, 21, 0, 34), lead(solo2, 22, 5, 26); at = int(3 * 60 / BPM / 4 * SR * 1.0); eco = lambda x: sum(.30 ** (i + 1) * 1.1 * np.roll(x, at * (i + 1)) for i in range(3)); l1, l2 = nv(l1, -18), nv(l2, -20)
-LD = np.stack([l1 * .8 + l2 * .5 + eco(l2), l1 * .8 + l2 * .75 + eco(l1)], 1); LD = fecha(LD, -19.5)
-pico_ = max(np.abs(BANDA[a:z] + LD[a:z]).max(), np.abs(BANDA[a:z]).max()); f = .97 / pico_ if pico_ > .97 else 1
-for n, M, br in (('a', BANDA, '112k'), ('b', LD, '64k')):
+BANDA = lp(BANDA, 700, 2)   # o mesmo filtro que o jogo punha na largada; sem os agudos a guitarra distorcida some
+f = .9 / np.abs(BANDA[a:z]).max()
+for n, M, br in (('a', BANDA, '64k'),):
     M = M[a:z] * f; i0, i1, w = int(.25 * SR), int(round((.25 + DUR) * SR)), int(.05 * SR); q = np.linspace(0, 1, w)[:, None]; M[i1 - w:i1] = M[i1 - w:i1] * np.cos(q * np.pi / 2) + M[i0 - w:i0] * np.sin(q * np.pi / 2); M[i1:] = M[i0:i0 + len(M) - i1]  # o fim vira o começo: o laço não estala
-    p = f'{tmp}/{n}.f32'; M.astype(np.float32).tofile(p); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', p, '-ac', '2' if n == 'a' else '1', '-b:a', br, f'{OUT}/mus_rock_{n}.mp3'], check=True)
+    p = f'{tmp}/{n}.f32'; M.astype(np.float32).tofile(p); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', p, '-ac', '2', '-ar', '22050', '-b:a', br, f'{OUT}/mus_rock_{n}.mp3'], check=True)
     print(n, 'pico %.2f rms %.1f dB' % (np.abs(M).max(), 20 * np.log10(rms(M))), os.path.getsize(f'{OUT}/mus_rock_{n}.mp3') // 1024, 'KB')
 print('duração do ciclo: %.5f' % DUR)
