@@ -69,7 +69,7 @@ window.TremCarros = function (T, q) {
       c.bx(x - .75, 4.5, c.z1 - 1.02, x + .75, 4.65, c.z1 + .1, { surf: 'metal', grab: false }); P_(M.grade || 'tEsc', 1.5, .1, 1.1, x, 4.59, c.z1 - .5); },
     },
     /* locomotiva diesel: capô estreito com passadiço dos lados, cabine na frente, ventoinhas e escapamento no teto */
-    loco: { len: 20, top: 4.3, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, tinta = o.tinta || 'tVerm', zcab = c.z1 + 2.2;
+    loco: { len: 20, top: 4.3, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, t0 = o.tinta || 'tVerm', zcab = c.z1 + 2.2, CORL = { tVerm: '#a8302a', tAmar: '#d39a1c', tAzul: '#1f4f8f', tVerde: '#3d6a52', tGraf: '#3b4046', tPreto: '#26292d', tBranco: '#d8d8d2' }, tinta = CORL[t0] ? foto('L' + t0, 'chapa', { esc: .5, metal: .35, rug: .5, cor: CORL[t0], livre: 1 }) && 'L' + t0 : t0;
       c.bx(x - 1.5, .95, c.z1 + .6, x + 1.5, 1.65, c.z0 - .2, { surf: 'metal' }); c.bx(x - 1.2, 1.65, c.z1 + 4.2, x + 1.2, 4.3, c.z0 - .6, { surf: 'metal' }); c.bx(x - 1.5, 1.65, c.z1 + 1.6, x + 1.5, 4.42, c.z1 + 4.2, { surf: 'metal' }); c.bx(x - 1.4, 1.65, c.z1 + .6, x + 1.4, 2.7, c.z1 + 1.6, { surf: 'metal' });
       P_('tEsc', 3.0, .25, L - .4, x, 1.52, zc); P_(tinta, 2.4, 2.65, L - 5.4, x, 2.98, zc + 1.7); P_(tinta, 3.0, 2.77, 2.6, x, 3.03, zcab + .7); P_('tVid', 2.6, .9, .1, x, 3.7, c.z1 + 1.55, { rx: .25 }); for (const e of [-1, 1]) P_('tVid', .05, .8, 1.4, x + e * 1.51, 3.6, zcab + .9, { cast: false });
       P_(tinta, 2.8, 1.05, 1.0, x, 2.18, c.z1 + 1.1); P_('tAmar', 2.85, .12, 1.0, x, 2.6, c.z1 + 1.1, { cast: false }); P_('tAmar', 2.45, .1, L - 5.4, x, 1.85, zc + 1.7, { cast: false });
@@ -77,7 +77,14 @@ window.TremCarros = function (T, q) {
       P_('tLuz', .5, .2, .06, x, 4.25, c.z1 + 1.58, { cast: false }); for (const k of [.15, .32, .5]) { const z = mix(c.z0, c.z1 + 4.2, k); C_('tEsc', .62, .16, x, 4.36, z, { seg: 18 }); C_('tGraf', .54, .05, x, 4.45, z, { seg: 18 }); }
       for (let k = .62; k < .9; k += .06) P_('tEsc', 2.42, .02, .4, x, 4.31, mix(c.z0, c.z1 + 4.2, k), { cast: false }); P_('tEsc', .5, .45, 1.0, x, 4.5, mix(c.z0, c.z1, .78)); c.bx(x - .3, 4.3, mix(c.z0, c.z1, .78) - .5, x + .3, 4.72, mix(c.z0, c.z1, .78) + .5, { surf: 'metal', grab: false });
       C_('tPrataE', .07, .5, x - .5, 4.6, zcab + .8, { seg: 8 }); for (const s of [-1, 1]) truque(x, zc + s * (L / 2 - 3.4)); P_('tEsc', 2.4, .9, L - 9, x, .85, zc); engate(x, c.z1, 1);
-      if (o.ancora) for (const k of [.3, .6]) P_('tAmar', 2.3, .02, .3, x, 4.31, mix(c.z0, c.z1, k), { cast: false }); },
+      if (o.ancora) for (const k of [.3, .6]) P_('tAmar', 2.3, .02, .3, x, 4.31, mix(c.z0, c.z1, k), { cast: false });
+      /* acabamento: venezianas e portas do capô, sujeira de óleo embaixo, número, fundo da cabine com janelas, traseira com faróis, buzina */
+      const zh0 = c.z0 - .8, zh1 = c.z1 + 4.4; for (const e of [-1, 1]) { const xs = x + e * 1.205; for (let z = zh0 - .6; z > zh1 + .4; z -= 2.3) { P_('tEsc', .03, 1.5, 1.6, xs, 2.95, z - .9, { cast: false }); for (let y = 2.35; y < 3.65; y += .14) P_('tGraf', .04, .05, 1.56, xs + e * .01, y, z - .9, { cast: false }); P_('tEsc', .035, 2.2, .04, xs, 2.95, z - 1.85, { cast: false }); }
+        P_('tFerr', .03, .55, L - 1.2, x + e * 1.51, 1.3, zc, { cast: false }); P_('tBranco', .03, .32, .9, x + e * 1.52, 3.3, zcab + .9 - 1.2, { cast: false }); P_('tEsc', .03, .7, .9, x + e * 1.505, 3.6, zcab + 2.05, { cast: false }); }
+      P_('tVid', 1.0, .55, .05, x - .55, 3.75, zcab + 2.0, { cast: false }); P_('tVid', 1.0, .55, .05, x + .55, 3.75, zcab + 2.0, { cast: false });
+      P_(tinta, 2.42, .5, .12, x, 4.05, c.z0 - .64); for (const e of [-1, 1]) { P_('tLuz', .22, .22, .05, x + e * .55, 3.95, c.z0 - .56, { cast: false }); P_('tLanterna', .16, .12, .05, x + e * 1.0, 2.0, c.z0 - .56, { cast: false }); } P_('tEsc', .9, .25, .05, x, 3.55, c.z0 - .57, { cast: false }); P_('tBranco', .7, .16, .06, x, 3.55, c.z0 - .56, { cast: false });
+      for (const e of [-1, 1]) { P_('tAmar', .05, .05, 1.4, x + e * 1.45, 2.1, c.z0 - .3, { cast: false }); P_('tAmar', .05, .6, .05, x + e * 1.45, 1.8, c.z0 - 1.0, { cast: false }); }
+      for (const d of [-.15, 0, .15]) C_('tPrataE', .05, .32, x + .45 + d, 4.58, zcab + .4, { rx: PI / 2, seg: 8, cast: false }); P_('tEsc', .22, .14, 1.6, x - .7, 4.34, zc + 2, { cast: false }); },
     },
     /* vagão fechado de carga: nervuras, porta de correr, passadiço de madeira no teto e escada nas pontas */
     box: { len: 17, top: 4.2, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, m = o.tinta || 'tMarrom';

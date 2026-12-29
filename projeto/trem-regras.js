@@ -28,7 +28,7 @@ window.Trem.Regras = function ({ L, W, P, D }) {
   let antG = false, antB = null;
   function pousa(dt) { if (P.g && !antG && P.gbox && P.gbox.type === 'move' && P.gbox.carro) { const m = E.movers.find(q => q.b === P.gbox); if (m && m.ax !== 'y' && dt > 0) P.v[m.ax] -= m.d / dt; } antG = P.g; antB = P.gbox; }
   /* paredes do túnel e do ramal: cada caixa vai para o trecho em que o túnel está agora; fora dele fica longe (também para a câmera) */
-  function solidos() { const s = S(); for (const b of E.solidos || []) { const u = b.solido === 'tunel' ? est.tunel : est.estreito; if (u) { b.off = false; b.minx = b.x0; b.maxx = b.x1; b.minz = s - u.s1; b.maxz = s - u.s0; } else { b.off = true; b.minx = b.maxx = 1e5; } } }
+  function solidos() { const s = S(); for (const b of E.solidos || []) { const u = b.solido === 'tunel' ? est.tunel : b.solido === 'ponte' ? est.ponte : est.estreito; if (u) { b.off = false; b.minx = b.x0; b.maxx = b.x1; b.minz = s - u.s1; b.maxz = s - u.s0; } else { b.off = true; b.minx = b.maxx = 1e5; } } }
   function passo(dt) {
     const t = W.t, p = P.p, s = S(); pousa(dt); solidos();
     if (!P.morto && !morte) for (const [k, e] of lista()) if (!disp[k] && p.z < e.gat) { disp[k] = true; (DISPARA[k] || DISPARA[e.tipo])(e, t, k); }
