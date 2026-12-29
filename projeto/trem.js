@@ -119,7 +119,7 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   /* obstáculos que vêm de frente: o primeiro só ensina; o segundo tira quem está nos contêineres; os pórticos caídos pedem pulo ou deslize */
   const VI = { tipo: 'obst', forma: 'viaduto', y0: 5.85, y1: 7.6, yt: 9.8, xa: -14, xb: 14, dz: 7 }; /* yt: em cima do viaduto passam carro e caminhão, ninguém pula por cima */
   B.evento('obst1', { ...VI, gat: a[1].z0, lead: 230 });
-  B.evento('obst2', { ...VI, gat: Bx.cars[6].z0, lead: dif(240, 220, 200) }); /* chega enquanto o cargueiro fechado ainda corre ao lado dos contêineres: dá para descer nele e deslizar */
+  B.evento('obst2', { ...VI, xb: X[3] + 1.8, gat: Bx.cars[6].z0, lead: dif(240, 220, 200) }); /* passarela de sinais sobre as quatro linhas da esquerda: no cargueiro fechado se desliza; os contêineres passam ao lado dela */ /* chega enquanto o cargueiro fechado ainda corre ao lado dos contêineres: dá para descer nele e deslizar */
   B.evento('obst3', { tipo: 'obst', forma: 'portico', gat: d[1].z0, lead: dif(230, 210, 190), y0: 4.5, y1: 4.9, xa: X[2] - 2.2, xb: X[4] + 2.2, dz: .55 });
   B.evento('obst4', { tipo: 'obst', forma: 'portico', gat: l[1].z0, lead: dif(220, 200, 185), y0: 4.3, y1: 4.7, xa: X[1] - 2.2, xb: X[1] + 2.2, dz: .55 });
   B.zona(40, 'campo').zona(-190, 'patio').zona(-560, 'campo').zona(-1340, 'campo');
