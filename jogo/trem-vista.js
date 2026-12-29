@@ -41,7 +41,7 @@ window.Trem.Frente = function (T, g) {
   const chao = (w, d, rep) => { const gg = new T.PlaneGeometry(w, d), u = gg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / rep, u.getY(i) * d / rep); gg.rotateX(-PI / 2); return gg; };
   /* ---------- a via: brita, dormentes e trilhos de cada linha ---------- */
   function via(J, x, z0, len, o = {}) { J.put('trBrita', chao(3.6, len, 3), x, .02, z0 - len / 2, { cast: false }); for (let z = z0 - .3; z > z0 - len; z -= .65) J.put('trDorm', bx(2.5, .16, .26, 1), x, .1, z, { cast: false }); for (const e of [-.72, .72]) { J.put('trTrilho', bx(.08, .16, len, 1), x + e, .26, z0 - len / 2, { cast: false }); J.put('trTrilho', bx(.16, .04, len, 1), x + e, .2, z0 - len / 2, { cast: false }); } }
-  const LINHAS = [0, 1, 2, 3], TODAS = [0, 1, 2, 3, 4];
+  const TODAS = [0, 1, 2, 3, 4], LINHAS = Object.values(E.comps).some(c => c.mov && c.mov.onda) ? [0, 1, 2, 3] : TODAS; /* a linha 4 só fica de fora quando um trem troca de trilho nela */
   /* ---------- árvores, cercas e postes ---------- */
   function arvore(J, x, z, h) { if (rn() < .55) { J.put('trTronco', cl(.18, h * .4, 6), x, h * .2, z); for (let i = 0; i < 3; i++) J.put(i % 2 ? 'trFolha' : 'trFolha2', new T.ConeGeometry(h * (.34 - i * .07), h * .42, 8), x, h * (.42 + i * .2), z, { ry: i }); } else { J.put('trTronco', cl(.2, h * .5, 6), x, h * .25, z); for (let i = 0; i < 3; i++) J.put(i % 2 ? 'trFolha' : 'trFolha2', new T.IcosahedronGeometry(h * (.28 - i * .03), 0), x + rn(-.6, .6), h * (.62 + i * .13), z + rn(-.6, .6), { ry: rn(0, 6) }); } }
   function poste(J, z) { /* pórtico da rede elétrica, alto o bastante para quem corre em cima dos contêineres */ for (const e of [-1, 1]) { J.put('trAco', bx(.36, 9.4, .36), e * 12.2, 4.6, z); J.put('trAco', bx(.6, .3, .6), e * 12.2, .15, z); } J.put('trAco', bx(24.8, .4, .4), 0, 9.2, z); J.put('trAco', bx(24.8, .2, .2), 0, 8.6, z, { cast: false }); for (let i = -11; i < 11; i += 2.2) J.put('trAco', bx(.08, .7, .08), i + 1.1, 8.9, z, { rz: (i | 0) % 2 ? .7 : -.7, cast: false }); for (const x of X) { J.put('trFio', cl(.02, .6, 4), x, 8.3, z, { cast: false }); J.put('trAco', bx(.5, .08, .08), x, 8.05, z, { cast: false }); } }
@@ -155,6 +155,55 @@ window.Trem.Frente = function (T, g) {
   function passoDest(dt) { for (let i = 0; i < DN; i++) { const d = DS[i]; if (d.v > 0) { d.v -= dt; d.vy -= 22 * dt; d.vz += V * .25 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.a += d.rx * dt; d.b += d.ry * dt; if (d.y < .1 && !(est.ponte && Sv - d.z > est.ponte.s0 && Sv - d.z < est.ponte.s1)) { d.y = .1; d.vy = Math.abs(d.vy) * .3; d.vx *= .6; d.vz = V; } } D4.position.set(d.x, d.v > 0 ? d.y : -1e4, d.z); D4.rotation.set(d.a, d.b, 0); D4.scale.setScalar(d.s || 1); D4.updateMatrix(); dest.setMatrixAt(i, D4.matrix); } dest.instanceMatrix.needsUpdate = true; }
   /* ---------- luz do clarão da batida e do fogo ---------- */
   const clarao = new T.PointLight(0xffa860, 0, 90, 2); grupo.add(clarao);
+  /* ---------- explosões: bola de fogo, clarão, fumaça, estilhaços e tranco na câmera ---------- */
+  const boom = new T.PointLight(0xffb060, 0, 140, 2), arco = new T.PointLight(0xa8ccff, 0, 45, 2); grupo.add(boom); grupo.add(arco); let boomI = 0, boomM = false, arcoI = 0, arcoT = 1;
+  /* luz de preenchimento atrás de quem corre: com o sol baixo de frente, a roupa e o rosto não ficam chapados no escuro */
+  const luzP = new T.PointLight(0xfff0dc, 1.1, 8, 2); grupo.add(luzP);
+  let nBoom = 0;
+  function explosao(x, y, z, k = 1, mundo = true) { nBoom++;
+    const vz0 = mundo ? V : 0; /* presa ao chão, vai ficando para trás no ritmo do cenário */
+    for (let i = 0; i < (low ? 22 : 46) * k; i++) { const a = rn(0, PI * 2), b = rn(-.2, 1), sp = rn(3, 11) * Math.sqrt(k); fogo.solta(x + rn(-1, 1), y + rn(0, 1.5), z + rn(-1, 1), Math.cos(a) * sp * (1 - b * .5), b * sp + rn(1, 4), Math.sin(a) * sp * .7 + vz0, rn(.5, 1.25), rn(3, 6) * Math.min(k, 1.4), rn(1, 2) * Math.min(k, 1.4), FOG, -3, 0); }
+    for (let i = 0; i < (low ? 6 : 12) * k; i++) fu.solta(x + rn(-2, 2), y + rn(1, 4), z + rn(-2, 2), rn(-1.5, 1.5), rn(3, 7), vz0 * .85 + rn(-1, 1), rn(2.5, 4.5), 4 * k, 14 * k, FUM, -.5, 0);
+    for (let i = 0; i < 10 * k; i++) faiscas(x, y + 1, z, 2, 1.6);
+    for (let i = 0; i < Math.round(6 * k); i++) voa(x + rn(-1.5, 1.5), y + 1, z, 1.3 * Math.min(k, 1.6));
+    boom.position.set(x, y + 3, z); boomI = calmo ? 0 : 38 * Math.min(k, 1.5); boomM = mundo;
+    const d = Math.hypot(x - P.p.x, z - P.p.z); if (!calmo) cam.shake = Math.max(cam.shake, clamp(1.1 * k - d * .012, .08, 1));
+    som.estrondo && som.estrondo(clamp(1 - d / 260, .25, 1) * Math.min(1, .7 + k * .3), 2 + k, 110 + rn(0, 40)); if (g.tempo && d < 36 && k >= 1) g.tempo(.5, .4);
+  }
+  function luzes(dt) { if (boomI > 0) { boomI *= Math.exp(-dt * 3.2); if (boomM) boom.position.z += V * dt; if (boomI < .5) boomI = 0; } boom.intensity = boomI * (1 + .25 * Math.sin(W.t * 40)); arcoI *= Math.exp(-dt * 14); arco.intensity = arcoI < .2 ? 0 : arcoI; }
+  /* ---------- passagens de nível: um carro parado no trilho, e o trem sem freio passa por cima ---------- */
+  const mLamp = guarda(new T.SpriteMaterial({ map: farTex, color: 0xff2a10, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+  const pedacos = [];
+  function passagem(o) {
+    const G = new T.Group(), V2 = new T.Group(); G.visible = false; grupo.add(G); G.add(V2);
+    const put = (pai, m, gg, x, y, z, r) => { guarda(gg); const q = new T.Mesh(gg, m || M.tCinza); q.position.set(x, y, z); if (r) q.rotation.set(r[0], r[1], r[2]); q.castShadow = !low; pai.add(q); return q; };
+    put(G, M.trConc || M.tCinza, chao(34, 6, 3), 0, .04, 0); const lamps = [];
+    for (const e of [-1, 1]) { put(G, M.trAco, bx(.26, 3.4, .26), e * 13.6, 1.7, e * 2.4); put(G, M.tBranco, bx(3.2, .14, .14), e * 12, 1.15, e * 2.4); put(G, M.tVerm, bx(.6, .14, .16), e * 11.2, 1.15, e * 2.4); for (const k of [-.32, .32]) { const sp = new T.Sprite(mLamp); sp.position.set(e * 13.6 + k, 3.05, e * 2.4 - e * .2); sp.scale.set(1.4, 1.4, 1); G.add(sp); lamps.push(sp); } }
+    o.monta((m, gg, x, y, z, r) => put(V2, m, gg, x, y, z, r)); V2.position.x = o.x;
+    const pecas = V2.children.map(q => ({ q, p: q.position.clone(), r: q.rotation.clone() }));
+    return Object.assign(o, { G, V2, lamps, pecas, on: false, feito: false, bateu: false, z: 0, sino: 0 });
+  }
+  const frente = C => { const k = C.cars[C.cars.length - 1], m = k.mov && k.mov[0]; return k.z1 + (m && m.ax === 'z' ? m.q - m.c0 : 0); };
+  const cruz = [
+    passagem({ x: E.comps.A.x, gat: -55, lead: 5, k: 1.2, zHit: () => frente(E.comps.A), monta: put => { put(M.tAmar, bx(4.4, 1.7, 1.9), 0, 1.25, 0); put(M.tJan, bx(2.6, .6, 1.94), -.5, 1.95, 0); put(M.tBranco, bx(4.42, .12, 1.92), 0, 2.15, 0); for (const a of [-1.4, 1.4]) for (const b of [-.86, .86]) put(M.tRoda || M.tPreto, cl(.38, .3, 10), a, .38, b, [PI / 2, 0, 0]); } }),
+    passagem({ x: E.comps.E.x, gat: -330, lead: 4.5, k: 1.9, zHit: () => frente(E.comps.E), monta: put => { put(M.tVerm, bx(1.9, 2.3, 2.2), -3.3, 1.6, 0); put(M.tJan, bx(.2, .8, 1.9), -4.26, 2.1, 0); put(M.tPreto, bx(8.2, .4, 1.6), 0, .72, 0); put(M.tPrata, cl(1.05, 5.6, 14), .9, 2.05, 0, [0, 0, PI / 2]); put(M.tAmar, cl(1.07, .5, 14), .9, 2.05, 0, [0, 0, PI / 2]); for (const a of [-3.2, -.6, 1.4, 2.8]) for (const b of [-.8, .8]) put(M.tRoda || M.tPreto, cl(.46, .3, 10), a, .46, b, [PI / 2, 0, 0]); } }),
+  ];
+  function esmaga(q) {
+    const wx = q.V2.position.x, wz = q.z; for (const pc of q.pecas) { const o = pc.q; o.updateMatrixWorld(); const w = new T.Vector3().setFromMatrixPosition(o.matrixWorld); grupo.attach(o); pedacos.push({ o, x: w.x, y: w.y, z: w.z, vx: (w.x - wx) * rn(1.5, 3) + rn(-5, 5), vy: rn(7, 16), vz: V + rn(-6, 5), rx: rn(-7, 7), ry: rn(-7, 7), rz: rn(-7, 7), dono: q }); }
+    explosao(wx, 1.2, wz, q.k); for (const e of [-1, 1]) faiscas(wx + e * 1.5, .5, wz, 10, 1.4);
+  }
+  function passoPedacos(dt, c) { for (let i = pedacos.length - 1; i >= 0; i--) { const d = pedacos[i]; d.vy -= 22 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < .3) { d.y = .3; d.vy = Math.abs(d.vy) * .3; d.vx *= .5; d.vz = V; d.rx *= .5; d.ry *= .5; d.rz *= .5; } d.o.position.set(d.x, d.y, d.z); d.o.rotation.x += d.rx * dt; d.o.rotation.y += d.ry * dt; d.o.rotation.z += d.rz * dt; if (d.z > c.z + 260) { d.o.visible = false; } } }
+  function devolveCarro(q) { for (const pc of q.pecas) { q.V2.add(pc.q); pc.q.position.copy(pc.p); pc.q.rotation.copy(pc.r); pc.q.visible = true; } for (let i = pedacos.length - 1; i >= 0; i--) if (pedacos[i].dono === q) pedacos.splice(i, 1); }
+  function passagens(dt, c) {
+    for (const q of cruz) {
+      if (!q.feito && P.p.z < q.gat && !P.morto && !RG.morte) { q.feito = true; q.on = true; q.bateu = false; devolveCarro(q); q.G.visible = true; q.z = q.zHit() - V * q.lead; }
+      if (!q.on) continue; q.z += V * dt; q.G.position.z = q.z; const pisca = (W.t * 2.2) % 1 < .5; q.lamps.forEach((sp, i) => { sp.visible = (i % 2 === 0) === pisca; });
+      if (!q.bateu) { if ((q.sino -= dt) < 0) { q.sino = .46; som.toca && som.toca('metal', clamp(.22 - Math.abs(q.z - c.z) / 900, .02, .2), 1.7, 0, 2800); } if (q.z >= q.zHit() - 1.4) { q.bateu = true; q.tB = W.t; esmaga(q); } } else if (W.t - q.tB < 8 && q.z < c.z + 120) { const x = q.V2.position.x; if (rn() < dt * 14) labareda(x + rn(-2, 2), .4, q.z + rn(-2, 2), 1, 2.2); if (rn() < dt * 6) fu.solta(x + rn(-1, 1), 1.5, q.z, rn(-.5, .5), rn(3, 5), V * .9, rn(2.5, 4), 3, 10, FUM, -.4, 0); }
+      if (q.z > c.z + 260) { q.on = false; q.G.visible = false; }
+    }
+    passoPedacos(dt, c);
+  }
+  function resetPassagens(z) { for (const q of cruz) { q.on = false; q.G.visible = false; q.feito = z < q.gat; devolveCarro(q); } for (const d of pedacos) d.o.visible = false; pedacos.length = 0; boomI = 0; arcoI = 0; }
   /* ---------- riscos de vento: dão a velocidade sem borrar a imagem ---------- */
   const RN = low ? 60 : 140, rGeo = guarda(new T.BufferGeometry()), rPos = new Float32Array(RN * 6), riscos = []; rGeo.setAttribute('position', new T.BufferAttribute(rPos, 3)); const rMat = guarda(new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false })), linhas = new T.LineSegments(rGeo, rMat); linhas.frustumCulled = false; grupo.add(linhas);
   for (let i = 0; i < RN; i++) riscos.push({ x: rn(-14, 14), y: rn(-1, 7), z: rn(-60, 10) });
@@ -164,13 +213,13 @@ window.Trem.Frente = function (T, g) {
   let clack = 0, rugido = 0, aviso = {}, buzinaT = 2.5, tSom = 0;
   const avisos = { descarrila: ['Descarrilamento!', 'corra para a frente e pule para o trem ao lado'], separa: ['O engate arrebentou!', 'pule o vão antes que ele abra'], tunel: ['Túnel à frente', 'vigas baixas: deslize por baixo ou entre no vagão pelo rombo'], estreito: ['Ramal estreito na linha da esquerda', 'o teto vai raspar no trem: saia de cima dele'], ponte: ['Ponte sobre o vale', 'segure o vento: as rajadas empurram de lado'], desaba: ['A ponte está cedendo!', 'saia do trem da direita antes do vão'], batida: ['Trem na contramão!', 'a linha do meio vai bater: pule para a esquerda'], bateu: ['', ''] };
   /* ---------- estado do desenho ---------- */
-  let inclina = 0, trava = null, morteTipo = null, fimFeito = false, bat = null;
-  function reset(z) { RG.reset(z, z > -3); fa.limpa(); fu.limpa(); fogo.limpa(); for (const d of DS) d.v = 0; morteTipo = null; trava = null; fimFeito = false; bat = null; Sv = RG.S(); for (const [k, o] of ativos) { devolve(o.g); ativos.delete(k); } for (const c of contras) c.ativo = false; batidaT.G.visible = false; clarao.intensity = 0; aviso = {}; }
+  let inclina = 0, trava = null, morteTipo = null, fimFeito = false, bat = null, desBum = false;
+  function reset(z) { RG.reset(z, z > -3); fa.limpa(); fu.limpa(); fogo.limpa(); for (const d of DS) d.v = 0; morteTipo = null; trava = null; fimFeito = false; bat = null; Sv = RG.S(); for (const [k, o] of ativos) { devolve(o.g); ativos.delete(k); } for (const c of contras) c.ativo = false; batidaT.G.visible = false; clarao.intensity = 0; aviso = {}; resetPassagens(z); for (const C of Object.values(E.comps)) for (const k of C.cars) k._bum = k.ev && k.ev.off ? 1 : 0; desBum = !!est.desaba; }
   const API = {
     trem: true, get on() { return !!(est.descarrila && !fimDescarrila()) || !!(est.batida && est.batida.bateu && !P.morto && P.p.z > E.ev.batida.comp.z1 - 30) || !!(est.desaba && dDesaba() < 160); },
     get nome() { return est.batida && est.batida.bateu ? 'Batida' : est.desaba && dDesaba() < 160 ? 'Ponte' : 'Descarrilamento'; },
     dist() { if (est.batida && est.batida.bateu) return Math.max(0, P.p.z - est.batida.zw); if (est.desaba && dDesaba() < 160) return dDesaba(); return est.descarrila ? Math.max(0, (est.descarrila.zf ?? 0) - P.p.z) : 99; },
-    get inclina() { return inclina; }, get morte() { return morteTipo; }, get z() { return Sv; }, get travado() { return !!trava; }, regras: RG,
+    get inclina() { return inclina; }, get morte() { return morteTipo; }, get z() { return Sv; }, get travado() { return !!trava; }, get explosoes() { return nBoom; }, get esmagados() { return cruz.filter(q => q.bateu).length; }, regras: RG,
     reset, evento() {},
     passo(dt, p) { if (RG.morte && !morteTipo) { morteTipo = RG.morte; return true; } return false; },
     cinema(dt) { if (!trava) return false; trava.t += dt; const f = L.finish, u = sm(trava.t / 5.5), a = mix(.4, 2.5, u); camera.position.set(f.x + Math.sin(a) * mix(7, 16, u), f.y + mix(2.4, 7, u), f.z + Math.cos(a) * mix(7, 16, u) - 2); const alvo = bat ? bat.alvo : { x: 0, y: 3, z: f.z + 30 }; camera.lookAt(mix(f.x, alvo.x, .8 * u), mix(f.y + 1.5, alvo.y, .6 * u), mix(f.z, alvo.z, .85 * u)); if (trava.t > 6.4) trava = null; return true; },
@@ -185,15 +234,15 @@ window.Trem.Frente = function (T, g) {
       /* vagões soltos */
       for (const s of soltos) poseSolto(s);
       /* descarrilamento: faíscas sob as rodas, fumaça e peças voando */
-      const dr = est.descarrila; if (dr) for (const k of E.ev.descarrila.comp.cars) { const e = k.ev; if (e.off) { const u = W.t - e.tF; if (u < 2.5 && rn() < dt * 6) { voa(k.x - 1.5, 1.5, (k.z0 + k.z1) / 2 + RG.recua(u), 1); fumaca(k.x - 1, 1, (k.z0 + k.z1) / 2 + RG.recua(u), 1, 4, POE); } continue; } if (e.tA != null || e.inc > 0) { const zc = (k.z0 + k.z1) / 2 + (k.desl || 0), n = e.tA != null ? 3 : rn() < .25 ? 1 : 0; for (let i = 0; i < n; i++) faiscas(k.x + rn(-1.2, 1.2), .4, zc + rn(-k.len / 2, k.len / 2), 2); if (e.tA != null && rn() < dt * 8) fumaca(k.x, .6, zc, 1, 2.5, POE); if (e.tA != null && rn() < dt * 1.4) voa(k.x, 2, zc, .6); } }
+      const dr = est.descarrila; if (dr) for (const k of E.ev.descarrila.comp.cars) { const e = k.ev; if (e.off) { const u = W.t - e.tF; if (!k._bum && (k.tipo === 'tank' || k.tipo === 'loco')) { k._bum = 1; explosao(k.x - 1.5, 1.4, (k.z0 + k.z1) / 2 + RG.recua(u), k.tipo === 'tank' ? 1.5 : 1.1); } if (u < 2.5 && rn() < dt * 6) { voa(k.x - 1.5, 1.5, (k.z0 + k.z1) / 2 + RG.recua(u), 1); fumaca(k.x - 1, 1, (k.z0 + k.z1) / 2 + RG.recua(u), 1, 4, POE); } continue; } if (e.tA != null || e.inc > 0) { const zc = (k.z0 + k.z1) / 2 + (k.desl || 0), n = e.tA != null ? 3 : rn() < .25 ? 1 : 0; for (let i = 0; i < n; i++) faiscas(k.x + rn(-1.2, 1.2), .4, zc + rn(-k.len / 2, k.len / 2), 2); if (e.tA != null && rn() < dt * 8) fumaca(k.x, .6, zc, 1, 2.5, POE); if (e.tA != null && rn() < dt * 1.4) voa(k.x, 2, zc, .6); } }
       /* engate que arrebentou */
       if (est.separa && W.t - est.separa.t0 < 2) { const k = E.ev.descarrila.comp.cars[E.ev.descarrila.separa.k]; faiscas(k.x, 1, k.z0 + (k.desl || 0) + .5, 3, 1.5); }
       /* ponte cedendo: o vão aparece com destroços caindo */
-      const ds = est.desaba; if (ds) { const z = Sv - ds.s; if (z > c.z - AHEAD && z < c.z + 40 && rn() < dt * 5) { voa(ds.x + rn(-2, 2), -.5, z, .5); fumaca(ds.x, -2, z, 1, 6, POE); } for (const k of E.ev.desaba.comp.cars) if (k.ev.off && W.t - k.ev.tF < .4) faiscas(k.x, .3, k.z1, 4, 2); }
+      const ds = est.desaba; if (ds) { const z = Sv - ds.s; if (!desBum) { desBum = true; explosao(ds.x, -.5, z, 1.3); } for (const k of E.ev.desaba.comp.cars) if (k.ev.off && !k._bum && k.tipo === 'loco') { k._bum = 1; explosao(k.x, -1, k.z1, 1.2); } if (z > c.z - AHEAD && z < c.z + 40 && rn() < dt * 5) { voa(ds.x + rn(-2, 2), -.5, z, .5); fumaca(ds.x, -2, z, 1, 6, POE); } for (const k of E.ev.desaba.comp.cars) if (k.ev.off && W.t - k.ev.tF < .4) faiscas(k.x, .3, k.z1, 4, 2); }
       /* batida: o trem da contramão vem com farol aceso; clarão, fogo e fumaça */
       const bt = est.batida; if (bt) { const ev = E.ev.batida, xL = ev.comp.x; batidaT.G.visible = true; const zF = bt.zF, tt = W.t - bt.tI; if (tt < 0) { batidaT.G.position.set(xL, 0, zF + tt * V * 2 - .5); batidaT.G.rotation.set(0, PI, 0); for (const q of batidaT.pecas) q.o.rotation.set(0, 0, 0); } else { const r = capB(RG.recua(tt) * .6); batidaT.G.position.set(xL, 0, zF - .5 + r); batidaT.pecas.forEach((q, i) => { const u = clamp(tt * 1.4 - i * .25, 0, 1); q.o.rotation.set(0, (i % 2 ? 1 : -1) * u * .9, (i % 2 ? -1 : 1) * u * (i ? .6 : .2)); q.o.position.x = (i % 2 ? 1 : -1) * u * (1 + i * .4); }); }
-        if (!bat && bt.bateu) { bat = { t: 0, alvo: { x: xL, y: 3, z: zF } }; } if (bat) { bat.t += dt; const zW = zF - .5 + capB(RG.recua(Math.max(0, tt)) * .6); bat.alvo.z = zW; clarao.position.set(xL, 4, zW); clarao.intensity = calmo ? 0 : Math.max(0, (bat.t < .3 ? 60 : 24 * Math.exp(-(bat.t - .3) * .5)) * (1 + .2 * Math.sin(W.t * 30))); if (bat.t < .4) { for (let i = 0; i < 20; i++) faiscas(xL, 2, zW, 1, 3); for (let i = 0; i < 6; i++) voa(xL + rn(-2, 2), 2, zW, 1.6); if (!calmo) cam.shake = Math.max(cam.shake, .8); } if (zW - c.z < (trava ? 1500 : 600)) { const k = trava ? 3 : 1; if (rn() < dt * 20 * k) labareda(xL, 1, zW + rn(-6, 6), 1, 3 * k); if (rn() < dt * 10 * k) fumaca(xL, 4, zW, 1, 7 * k); if (trava) clarao.intensity = Math.max(clarao.intensity, 30 * (1 + .3 * Math.sin(W.t * 23))); } } }
-      contramao(dt, c); farol(bt, c);
+        if (!bat && bt.bateu) { bat = { t: 0, alvo: { x: xL, y: 3, z: zF }, seq: [.5, 1.15, 1.9, 2.8] }; explosao(xL, 2.5, zF - .5, 2.2, false); } if (bat) { bat.t += dt; const zW = zF - .5 + capB(RG.recua(Math.max(0, tt)) * .6); bat.alvo.z = zW; while (bat.seq.length && bat.t > bat.seq[0]) { bat.seq.shift(); explosao(xL + rn(-2, 2), 2, zW + rn(2, 16), 1.2, false); } clarao.position.set(xL, 4, zW); clarao.intensity = calmo ? 0 : Math.max(0, (bat.t < .3 ? 30 : 14 * Math.exp(-(bat.t - .3) * .5)) * (1 + .2 * Math.sin(W.t * 30))); if (bat.t < .4) { for (let i = 0; i < 20; i++) faiscas(xL, 2, zW, 1, 3); for (let i = 0; i < 6; i++) voa(xL + rn(-2, 2), 2, zW, 1.6); if (!calmo) cam.shake = Math.max(cam.shake, .8); } if (zW - c.z < (trava ? 1500 : 600)) { const k = trava ? 3 : 1; if (rn() < dt * 20 * k) labareda(xL, 1, zW + rn(-6, 6), 1, 3 * k); if (rn() < dt * 10 * k) fumaca(xL, 4, zW, 1, 7 * k); if (trava) clarao.intensity = Math.max(clarao.intensity, 18 * (1 + .3 * Math.sin(W.t * 23))); } } }
+      contramao(dt, c); farol(bt, c); passagens(dt, c); luzP.position.set(P.p.x * .7 + c.x * .3, P.p.y + 2.3, P.p.z + 2.4); if (tun && !calmo && vivo) { if ((arcoT -= dt) < 0) { arcoT = rn(.7, 2); const x = X[(rn() * 5) | 0], z = c.z - rn(8, 70); for (let i = 0; i < 3; i++) faiscas(x + rn(-.5, .5), 6.2, z, 6, 1.3); arco.position.set(x, 5.8, z); arcoI = 26; som.toca && som.toca('metal', .07, 2.4, 0, 5200); } } luzes(dt);
       fa.passo(dt, alturaTela()); fu.passo(dt, alturaTela()); fogo.passo(dt, alturaTela()); passoDest(dt); passoRiscos(dt, c);
       /* câmera: o trem balança, a ponte joga de lado, o vagão inclinado puxa a tela */
       let alvo = 0; if (P.gbox && P.gbox.carro && P.gbox.carro.ev && P.gbox.carro.ev.inc) alvo = -(P.gbox.carro.ev.lado || -1) * P.gbox.carro.ev.inc * .55; if (est.ponte && est.ponte.rajada) alvo += est.ponte.rajada * .035; inclina += (alvo + Math.sin(W.t * 1.7) * .004 - inclina) * Math.min(1, dt * 4);

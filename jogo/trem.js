@@ -75,7 +75,7 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   /* troca 1: da locomotiva do expresso para o cargueiro fechado da direita. O vão abre e fecha com o balanço dos dois */
   B.sobre(Bx.cars[4], .55, 0, { troca: 1 }); B.sobre(Bx.cars[5], .2); B.sobre(Bx.cars[5], .7); B.sobre(Bx.cars[6], .3); B.sobre(Bx.cars[6], .8); B.sobre(Bx.cars[7], .4);
   /* --------- 2. TROCA ENTRE TRENS: cinco linhas, alturas e velocidades diferentes --------- */
-  const C = B.trem('C', 4, -196, ['stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack'], { mover: { ax: 'x', amp: dif(1.0, 1.4, 1.7), per: 9.5, ph: 0, onda: true } });
+  const C = B.trem('C', 4, -196, ['stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack'], { mover: { ax: 'z', amp: dif(3, 4, 5), per: 8.5, ph: 0 } });
   const E = B.trem('E', 3, -298, [['flat', { carga: [['cont', .3], ['cont', .72]] }], ['flat', { carga: [['caixas', .25], ['cont', .7]] }], ['flat', { carga: [['cont12', .5]] }], ['flat', { carga: [['tubos', .3], ['cont', .74]] }], ['flat', { carga: [['cont', .28], ['caixas', .72]] }], ['flat', { carga: [['trator', .5]] }]]);
   const Dk = B.trem('D', 2, -380, [['tank', { tinta: 'tPreto' }], ['tank', { tinta: 'tBranco' }], ['tank', { tinta: 'tPreto' }], ['tank', { tinta: 'tBranco' }], ['tank', { tinta: 'tPreto' }], ['tank', { tinta: 'tPreto' }], ['tank', { tinta: 'tBranco' }]]);
   const F = B.trem('F', 1, -462, ['gond', 'gond', 'gond', 'gond', 'gond', ['gond', { tinta: 'tMarrom' }]], { mover: { ax: 'z', amp: dif(2.5, 3.2, 4), per: 8.5, ph: 4 } });
@@ -83,7 +83,7 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   for (const [c, f] of [[C.cars[1], .5], [C.cars[2], .5], [C.cars[3], .5], [C.cars[4], .5]]) B.sobre(c, f, 0, { troca: 1 });
   const e = E.cars; B.sobre(e[0], .7, 0, { y: 3.9, troca: 1 }); B.posto(e[0], .92, .7); B.sobre(e[1], .7, 0, { y: 3.9 }); B.sobre(e[1], .9); B.sobre(e[2], .2, 0, { y: 3.9 }); B.sobre(e[2], .8, 0, { y: 3.9 }); B.sobre(e[3], .74, 0, { y: 3.9 });
   B.moedas(e[0], .62, .82, 3, 0, 1.1, 3.9); B.moedas(e[2], .1, .9, 6, 0, 1.1, 3.9);
-  const d = Dk.cars; for (const [c, fs] of [[d[0], [.4, .8]], [d[1], [.2, .6, .9]], [d[2], [.2, .6, .9]], [d[3], [.2, .6, .9]], [d[4], [.2, .65]]]) for (const f of fs) B.sobre(c, f); B.sobre(d[0], .2, 0, { troca: 1 }); B.moedas(d[1], .1, .9, 5); B.moedas(d[3], .1, .9, 5);
+  const d = Dk.cars; B.sobre(d[0], .2, 0, { troca: 1 }); for (const [c, fs] of [[d[0], [.4, .8]], [d[1], [.2, .6, .9]], [d[2], [.2, .6, .9]], [d[3], [.2, .6, .9]], [d[4], [.2, .65]]]) for (const f of fs) B.sobre(c, f); B.moedas(d[1], .1, .9, 5); B.moedas(d[3], .1, .9, 5);
   const fg = F.cars; B.sobre(fg[1], .6, 0, { y: 1.15, troca: 1 }); for (const [c, fs] of [[fg[2], [.2, .8]], [fg[3], [.2, .8]], [fg[4], [.2, .8]], [fg[5], [.3]]]) for (const f of fs) B.sobre(c, f, 0, { y: 1.15 });
   /* --------- 3. DESCARRILAMENTO: o cargueiro da ponta esquerda sai do trilho de trás para a frente, e o engate do meio arrebenta --------- */
   const G = B.trem('G', 0, -540, [['hopper', { tinta: 'tVerde' }], 'tank', 'box', 'hopper', ['box', { tinta: 'tFerr' }], ['tank', { tinta: 'tBranco' }], 'hopper', 'box', 'tank', ['hopper', { tinta: 'tVerde' }], 'box', ['loco', { tinta: 'tGraf' }]], { solto: true });
