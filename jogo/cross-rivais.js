@@ -87,10 +87,12 @@ window.Cross.Rivais = function (T, g, SE) {
     }
     hero.root.visible = antes; X.pil = { id: g.pessoa(), g: out }; return out;
   }
-  function moto() { if (X.motoG) return X.motoG; const B = window.Bicicleta(T); B.minha(true); const F = window.Bicicleta.feito.moto, ac = new T.Color('#1f6fe0').convertSRGBToLinear(), o = {}; for (const k of ['q', 'r0', 'r1']) { const s = F[k], g2 = new T.BufferGeometry(); g2.setAttribute('position', s.attributes.position); g2.setAttribute('normal', s.attributes.normal); const c = new Float32Array(s.attributes.color.array), n = c.length / 3, f = new Float32Array(n); for (let i = 0; i < n; i++) if (Math.abs(c[i * 3] - ac.r) + Math.abs(c[i * 3 + 1] - ac.g) + Math.abs(c[i * 3 + 2] - ac.b) < .02) { f[i] = 1; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 1; } g2.setAttribute('color', new T.BufferAttribute(c, 3)); g2.setAttribute('aTime', new T.BufferAttribute(f, 1)); o[k] = g2; } return X.motoG = o; }
+  /* a moto dos rivais é a mesma de quem joga (moto-modelo.js); a pintura da equipe troca de cor no material */
+  function moto() { return X.motoG ||= window.MotoModelo(T).geo; }
+  const matM = () => X.mMoto = X.mMoto || (() => { const m = window.MotoModelo(T).materialRival(); if (city.compart) city.compart.add(m); return m; })();
   function monta() {
-    if (!real || pecas) return; const mt = matT(), faz = g2 => { const c = new T.BufferGeometry(); for (const k in g2.attributes) c.setAttribute(k, g2.attributes[k]); const m = new T.InstancedMesh(c, mt, N); m.castShadow = true; m.receiveShadow = !low; m.frustumCulled = false; for (let i = 0; i < N; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, city.C(EQ[i].cor)); } world.add(m); return m; };
-    const mg = moto(); pecas = { q: faz(mg.q), r0: faz(mg.r0), r1: faz(mg.r1), pil: veste().map(faz) }; for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) if (city.sonda && city.sonda.oculta) city.sonda.oculta.push(k);
+    if (!real || pecas) return; const mt = matT(), faz = (g2, mm = mt) => { const c = new T.BufferGeometry(); for (const k in g2.attributes) c.setAttribute(k, g2.attributes[k]); const m = new T.InstancedMesh(c, mm, N); m.castShadow = true; m.receiveShadow = !low; m.frustumCulled = false; for (let i = 0; i < N; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, city.C(EQ[i].cor)); } world.add(m); return m; };
+    const mg = moto(); pecas = { q: faz(mg.q, matM()), r0: faz(mg.r0, matM()), r1: faz(mg.r1, matM()), pil: veste().map(g2 => faz(g2)) }; for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) if (city.sonda && city.sonda.oculta) city.sonda.oculta.push(k);
   }
   const V = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, inc: 0, pose: 0, giroC: 0, flip: 0 }, EIXO = [[0, .34, -.66], [0, .34, .74]];
   function pinta(i, v, roda, ve) {

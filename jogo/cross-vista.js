@@ -83,11 +83,13 @@ window.Cross.vista = function (T, q, SE, K) {
   SE.fechaPedras();
   /* capim ralo no alto das bancadas */
   if (!low) { for (let z = -140; z > -2540; z -= 2.2) { const s = rn() < .5 ? -1 : 1, e = 6 + rn(0, 30), x = R0.x(z) + s * (R0.w(z) + e); const f = 'grama' + (rn(0, 4) | 0), a = rn(.35, .8), t = rn(); if (Math.abs(x) > XM - 3 || t > .55) continue; const g = SE.grad(x, z, { x: 0, z: 0 }); if (Math.hypot(g.x, g.z) > .5) continue; V.poePlanta('cap', x, h(x, z) - .06, z, a * V.uv[f][4] * 1.1, a, rn(0, PI), f, f, [1.5, 1.15, .62]); } V.fecha(); }
+  /* o que existe fora da pista: paddock, máquinas, usina, pilhas de estéril, linha de transmissão e árvores (cross-entorno.js) */
+  if (X.entorno) X.entorno(T, q, SE, { funde, torre, treliça, met, add, lote, V, low, C, guarda });
   /* ================= a cada quadro: longe, menos triângulos e menos peças ================= */
   SE.atualiza = (p, cam, alc) => {
     for (const b of blocos) { const d = Math.max(0, Math.abs(b.z - cam.z) - CZ / 2), n = d < (low ? 26 : 74) ? 0 : d < (low ? 80 : 190) ? 1 : d < (low ? 200 : 420) ? 2 : 3; if (n !== b.n) { b.n = n; b.m.geometry.setIndex(IDX[n]); } b.m.visible = b.z < cam.z + CZ && b.z > cam.z - 1500; }
     const A = { sulco: 150, faixa: Math.min(alc, 260), pouco: 90, pneu: 170, povo: low ? 90 : 190, mina: alc * 2.6 }; for (const o of lotes) o.m.visible = o.z1 < cam.z + 24 && o.z0 > cam.z - A[o.tipo];
-    const B = { cap: low ? 0 : clamp(alc * .13, 34, 70), ped: alc * .7, cli: alc * 2 }; for (const o of SE.plM) { let v = o.z1 < cam.z + 30 && o.z0 > cam.z - B[o.tipo]; if (v && (o.perto || o.longe)) { const d = Math.max(0, o.z1 - cam.z, cam.z - o.z0); v = o.perto ? d < o.perto * .6 : d >= o.longe * .6; } o.m.visible = v; if (o.par) o.par.visible = v; }
+    const B = { cap: low ? 0 : clamp(alc * .13, 34, 70), ped: alc * .7, cli: alc * 2, lon: alc * 2.4, fol: alc * 1.4 }; for (const o of SE.plM) { let v = o.z1 < cam.z + 30 && o.z0 > cam.z - B[o.tipo]; if (v && (o.perto || o.longe)) { const d = Math.max(0, o.z1 - cam.z, cam.z - o.z0); v = o.perto ? d < o.perto * .6 : d >= o.longe * .6; } o.m.visible = v; if (o.par) o.par.visible = v; }
     SE.horiz.position.set(cam.x, cam.y + 150, cam.z);
   };
 };
