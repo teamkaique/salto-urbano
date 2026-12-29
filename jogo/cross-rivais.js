@@ -15,7 +15,7 @@ window.Cross.Rivais = function (T, g, SE) {
   }
   function grade(z) { /* z: onde a pessoa está. Na largada, todos lado a lado; continuando do meio, dois à frente e dois atrás */
     sem = 9301 + D * 77; const ini = z > -5; t = 0; acc = 0; chegada = []; eu = null; fita.n = 0; conta = ini && !g.amigo() ? 3.2 : 0; bip = 4; corre = !g.amigo(); largou = !ini;
-    for (const r of R) { const zz = ini ? -1.5 : z + [-46, -20, 13, 34][r.i], u = ini ? [-.44, -.22, .22, .44][r.i] : (r.i % 2 ? .35 : -.35); Object.assign(r, { z: zz, u, v: ini ? 0 : 20, vy: 0, vS: 0, g: true, ar: 0, yaw: PI, inc: 0, pit: 0, flip: -1, pose: 0, esta: 0, turbo: 0, cai: 0, giroC: 0, fim: 0, empurra: 0, cd: 0, lib: ini ? .05 + .12 * r.i + rn(0, .1) : 0, ult: 1e9, roda: 0, em: 0, dano: 0 }); const x = R0.x(zz) + u * R0.w(zz); r.x = x; r.y = h(x, zz); r.erros = SE.rampas.map(() => rn() < ERRO); r.truques = SE.rampas.map(() => rn()); }
+    for (const r of R) { const zz = ini ? -1.5 : z + [-46, -20, 13, 34][r.i], u = ini ? [-.44, -.22, .22, .44][r.i] : (r.i % 2 ? .35 : -.35); Object.assign(r, { z: zz, u, v: ini ? 0 : 20, vy: 0, vS: 0, g: true, leve: 1, ar: 0, yaw: PI, inc: 0, pit: 0, flip: -1, pose: 0, esta: 0, turbo: 0, cai: 0, giroC: 0, fim: 0, empurra: 0, cd: 0, lib: ini ? .05 + .12 * r.i + rn(0, .1) : 0, ult: 1e9, roda: 0, em: 0, dano: 0 }); const x = R0.x(zz) + u * R0.w(zz); r.x = x; r.y = h(x, zz); r.erros = SE.rampas.map(() => rn() < ERRO); r.truques = SE.rampas.map(() => rn()); }
   }
   let bip = 4; const fita = { d: null, n: 0, NF: 1 + N * 8 };
   function derruba(r, forte) { if (r.cai > 0 || r.fim) return false; r.cai = forte ? 2.3 : 1.9; r.flip = -1; r.esta = 0; r.turbo = 0; if (perto(r) < 60) { som.pancada(.5, true); burst(r.x, r.y + .4, r.z, 14, 0xb98a5c, 3, .35); } return true; }
@@ -32,18 +32,19 @@ window.Cross.Rivais = function (T, g, SE) {
     if (r.empurra) { r.u += r.empurra * H / w; r.empurra *= 1 - 5 * H; if (Math.abs(r.empurra) < .05) r.empurra = 0; } r.u = clamp(r.u, -.93, .93); r.cd = Math.max(0, r.cd - H);
     const dir = Math.hypot(1, ru), x0 = r.x, y0 = r.y; r.z -= r.v / dir * H; const nz = r.z; r.x = R0.x(nz) + r.u * R0.w(nz); const ch = h(r.x, nz), vx = (r.x - x0) / H, vz = (nz - dz0) / H; if (r.v > .5) { const y = Math.atan2(vx, vz), dy = Math.atan2(Math.sin(y - r.yaw), Math.cos(y - r.yaw)); r.inc += (clamp(-dy / H * r.v / 24, -.55, .55) - r.inc) * .12; r.yaw += dy * .25; }
     if (r.g) {
-      const vs = (ch - y0) / H; r.vS += (vs - r.vS) * .42; const T_ = .2, z1 = nz - r.v / dir * T_, x1 = R0.x(z1) + r.u * R0.w(z1), arco = y0 + r.vS * T_ - .5 * G * T_ * T_; if (r.v > 7 && r.cai <= 0 && h(x1, z1) < arco - .36 && ch < y0 + r.vS * H - .03) { r.g = false; r.vy = Math.max(-14, r.vS + .3); r.ar = 0; r.y = y0 + r.vy * H; salta(r); } else r.y = ch;
+      const sp = r.v > 2 ? SE.salto({ x: r.x, z: nz }) : null;
+      const vs = (ch - y0) / H; r.vS += (vs - r.vS) * .42; const T_ = .2, z1 = nz - r.v / dir * T_, x1 = R0.x(z1) + r.u * R0.w(z1), arco = y0 + r.vS * T_ - .5 * G * T_ * T_; if (sp) { if (nz <= sp.z + .25) { r.g = false; r.v = Math.max(r.v, sp.min); r.vy = sp.vy; r.leve = sp.leve; r.ar = 0; r.y = Math.max(ch, y0) + .05; r.cai = 0; r.turbo = Math.max(r.turbo, 1); salta(r); if (g.lancou && perto(r) < 90) g.lancou(sp); } else r.y = ch; } else if (r.v > 7 && r.cai <= 0 && h(x1, z1) < arco - .36 && ch < y0 + r.vS * H - .03) { r.g = false; r.vy = Math.max(-14, r.vS + .3); r.ar = 0; r.y = y0 + r.vy * H; salta(r); } else r.y = ch;
       const m = r.v > 1 ? r.vS / r.v : 0; r.pit += (Math.atan(clamp(m, -1, 1)) - r.pit) * .22;
     } else {
-      r.ar += H; r.vy -= G * H; r.y += r.vy * H; r.pit += (Math.atan(clamp(r.vy / Math.max(6, r.v), -.55, .7) * .8) - r.pit) * .07; if (r.flip >= 0) { r.flip += H / r.durF; if (r.flip >= 1) r.flip = -1; } else if (r.esta) { r.esta = r.ar > r.ate ? 0 : r.esta; }
-      if (r.y <= ch) { r.y = ch; r.g = true; r.vS = 0; const mal = r.flip >= 0 && r.flip < .82 || r.erra; r.flip = -1; r.esta = 0; if (mal) { r.erra = false; derruba(r, true); } else if (r.fez) { r.turbo = Math.max(r.turbo, r.fez); } r.fez = 0; if (perto(r) < 34) { som.toca('macio', .3, .6, 0, 900); if (g.po) g.po(r.x, r.y, r.z, 5); } }
+      r.ar += H; r.vy -= G * r.leve * H; r.y += r.vy * H; r.pit += (Math.atan(clamp(r.vy / Math.max(6, r.v), -.55, .7) * .8) - r.pit) * .07; if (r.flip >= 0) { r.flip += H / r.durF; if (r.flip >= 1) r.flip = -1; } else if (r.esta) { r.esta = r.ar > r.ate ? 0 : r.esta; }
+      if (r.y <= ch) { r.y = ch; r.g = true; r.leve = 1; r.vS = 0; const mal = r.flip >= 0 && r.flip < .82 || r.erra; r.flip = -1; r.esta = 0; if (mal) { r.erra = false; derruba(r, true); } else if (r.fez) { r.turbo = Math.max(r.turbo, r.fez); } r.fez = 0; if (perto(r) < 34) { som.toca('macio', .3, .6, 0, 900); if (g.po) g.po(r.x, r.y, r.z, 5); } }
     }
     r.roda += r.v * H / .34; const a = r.cai > 0 ? 0 : r.esta ? 3 : r.g ? r.turbo > 0 ? 1 : 0 : 2; if (r.pose !== a) { r.pose = a; }
     if (!r.fim && r.z < FIM) { r.fim = t; chegada.push(r); }
   }
   /* saiu da rampa: escolhe a manobra pelo tempo de voo que tem pela frente */
   function salta(r) {
-    let v = r.vy, y = r.y, z = r.z, a = 0; const cs = r.v / Math.hypot(1, R0.rumo(z)); while (a < 2.4) { a += .05; v -= G * .05; y += v * .05; z -= cs * .05; if (y < h(R0.x(z) + r.u * R0.w(z), z)) break; }
+    let v = r.vy, y = r.y, z = r.z, a = 0; const cs = r.v / Math.hypot(1, R0.rumo(z)); while (a < 4) { a += .05; v -= G * r.leve * .05; y += v * .05; z -= cs * .05; if (y < h(R0.x(z) + r.u * R0.w(z), z)) break; }
     let k = -1; SE.rampas.forEach((q, i) => { if (Math.abs(q.z - r.z) < 4) k = i; }); const s = k < 0 ? 1 : r.truques[k]; r.erra = k >= 0 && r.erros[k] && Math.abs(r.z - P.p.z) < 160; if (a < .62 || s > r.ousa) return; if (a > .74 && s < r.ousa * .5) { r.flip = 0; r.durF = Math.min(.82, a * .82); r.gira = s < r.ousa * .25 ? -1 : 1; r.fez = 1.5; } else { r.esta = 1; r.ate = a - .24; r.fez = 1.0; }
   }
   /* rodas e guidões se tocam: os dois são empurrados; quem vem com turbo ou cai por cima derruba */
