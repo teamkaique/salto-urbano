@@ -44,7 +44,8 @@ Serra Abaixo (fase 17): botao verde e marrom no menu. Descida de 2,8 km, do pico
   A barra "equilibrio" cai com batida, pouso ruim e curva forcada; vazia, a pessoa rola e levanta.
   Pedra, deslizamento, enxurrada e avalanche vem atras em quatro trechos. As fotos da fase (3,4 MB) so sao baixadas quando ela e aberta.
 Cratera GP (fase 18): corrida de moto. No ar, toques seguidos em MORTAL (o botao vira MANOBRA) escolhem a manobra: 1 nac-nac, 2 super-homem,
-  3 can-can, 4 mortal para tras. Mais toques valem mais e duram mais: pousar no meio derruba. Manobra e aro de fogo enchem a barra do especial,
+  3 can-can, 4 mortal para tras. A manobra sai quando os toques param, e a proxima so depois que o piloto volta para a moto.
+  Mais toques valem mais e duram mais: pousar no meio derruba. Manobra e aro de fogo enchem a barra do especial,
   embaixo do turbo; cheia, um toque no ar solta o especial (ponta-cabeca no guidao, moto em fogo, pontos em dobro ate o pouso e turbo cheio), que nao derruba.
   A conta fica em fisica.js (motoX), a pose em corredor.js (soltaCorpo e PEMX) e a barra em cross-vida.js. Teste: node manobras-moto.test.js
 Tela inicial: inicio.js (dados, destaques, desafios, fases e giro do personagem), estilo e icones no index.html.

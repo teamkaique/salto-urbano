@@ -175,7 +175,7 @@ window.Fisica = function () {
       if (il > .1) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cr = I.x / il * dz - I.z / il * dx, cs = I.x / il * dx + I.z / il * dz, a = clamp(Math.atan2(cr, cs), -1, 1) * 1.15 * dt, c = Math.cos(a), s = Math.sin(a), nx = dx * c + dz * s, nz = dz * c - dx * s, f = cs < -.4 ? -7 * dt : hs < 9 ? 5 * dt : 0; v.x = nx * Math.max(0, hs + f); v.z = nz * Math.max(0, hs + f); P.incl += (clamp(cr, -1, 1) * .55 - P.incl) * Math.min(1, dt * 5); } else P.incl *= 1 - Math.min(1, dt * 4);
       /* manobras: MORTAL gira (para trás com o comando para trás, parafuso para o lado); segurar DESLIZAR estica o corpo no voo */
       if (I.flip && P.flip < 0 && P.airT > .06 && !P.truque && !(P.bici && P.bici.tq) && !motoX()) { const dx = v.x / (hs || 1), dz = v.z / (hs || 1), cs = il > .3 ? I.x / il * dx + I.z / il * dz : 1, cr = il > .3 ? I.x / il * dz - I.z / il * dx : 0; P.gira = P.bici ? giraBici(I, il) : cs < -.45 ? 'costas' : Math.abs(cr) > .72 ? cr > 0 ? 'esq' : 'dir' : 'frente'; P.flip = 0; P.giros = 0; if (P.airT < .35) v.y = Math.max(v.y + 1.8, 3.4); emit('giro'); } /* o corpo que se fecha no começo do voo ganha um pouco de altura */
-      if (P.flip >= 0) { P.flip += dt / (P.flipD || .56); if (P.flip >= 1) { P.flip = -1; P.flipD = 0; emit('mortal', { gira: P.gira }); } }
+      if (P.flip >= 0) { P.flip += dt / (P.flipD || .56); if (P.flip >= 1) { P.flip = -1; if (P.flipD && P.bici && P.bici.mx) P.bici.mx.r = DESCANSO; P.flipD = 0; emit('mortal', { gira: P.gira }); } }
       else if (!I.slideHold || P.bici) { P.solto = true; if (P.truque) { P.truque.t -= dt * 2.6; if (P.truque.t <= 0) { const t = P.truque.tot; P.truque = null; if (t > .3) emit('voo', { t }); } } } else if (P.solto && P.airT > .16) { if (!P.truque) { P.truque = { t: 0, tot: 0 }; emit('estica'); } P.truque.t = Math.min(.3, P.truque.t + dt * 1.6); P.truque.tot += dt; }
       { const k = 1 - .0030 * hs * dt; v.x *= k; v.z *= k; } grav(dt); integrar(dt); encarar(dt, 6); if (hit && P.pre > 9 && Math.hypot(v.x, v.z) < P.pre - 6 && !P.g) { emit('bateu', { perda: P.pre, b: hit.b }); perdeEquilibrio(.5, 'batida'); if (P.st === 'rola') return; }
       if (P.g) { if (P.airT < .09 && P.flip < 0) { v.y = 0; P.semPulo = false; go('chao', { T: .3 }); return; } pousarMorro(I, il); return; } if (pegar(il)) return; if (P.st === 'ar' && v.y < -16 && P.leve === 1) go('queda'); else if (P.st === 'queda' && v.y > -12) go('ar');
@@ -677,29 +677,31 @@ window.Fisica = function () {
   function truqueAberto() { const b = P.bici; return !!b && b.tq > 0 && (b.au > 0 ? b.tq !== 6 && b.tt > .5 : b.tt > .4 && b.tot > .35); }
   function fimTruque() { const b = P.bici; if (!b || !b.tq) return; const k = b.tq, t = b.tot;
     if (k === 6) { if (!b.fimE) { b.fimE = 1; emit('truque', { k, t: Math.max(t, .6) }); } return; } /* o especial não cai: completa no pouso e o corpo volta ao banco sozinho (motoX) */
-    const inteira = !(b.au > 0) || t >= b.au; b.tq = b.tt = b.tot = b.au = 0; if (t > .28 && inteira) emit('truque', { k, t }); }
+    const inteira = !(b.au > 0) || t >= b.au - .3; /* já voltando para a moto quando pousou: vale */ if (b.au > 0) mxDe(b).r = DESCANSO; b.tq = b.tt = b.tot = b.au = 0; if (t > .28 && inteira) emit('truque', { k, t }); }
   function truqueNoAr(dt, I, il, teto) {
     const b = P.bici; if (b.au) return; if (!I.slideHold) b.sol = true; const quer = I.slideHold && b.sol && !teto && P.flip < 0 && P.airT > .12;
     if (quer && !b.tq && !any(P.p.x, P.p.y + .05, P.p.z, HS)) { const [f, l] = mira2(I, il); b.tq = Math.abs(l) > .72 ? 3 : f < -.45 ? 2 : 1; b.tt = b.tot = 0; emit('estica'); }
     if (b.tq) { b.abaixa = false; if (quer) { b.tt = Math.min(1, b.tt + dt * 4.2); b.tot += dt; } else { b.tt -= dt * 5; if (b.tt <= 0) fimTruque(); } }
   }
   /* ---------- manobras da moto na Cratera GP ----------
-     no ar, os toques seguidos no MORTAL escolhem a manobra: 1 nac-nac, 2 super-homem, 3 can-can, 4 mortal para trás.
+     no ar, os toques seguidos no MORTAL escolhem a manobra antes de ela começar: 1 nac-nac, 2 super-homem, 3 can-can, 4 mortal para trás.
      Mais toques valem mais, mas duram mais: pousar no meio derruba. A barra do especial (P.esp, de 0 a 1) é enchida pela fase (cross-vida.js);
      cheia, o primeiro toque no ar já solta o especial (tq 6), que não derruba ninguém: se o chão chegar antes, ele termina no pouso.
-     au: duração da manobra de toque, contada do primeiro toque; mx: toques seguidos e tempo desde o último */
-  const motoX = () => !!(P.bici && P.bici.moto && W.terr && W.terr.cross), MXT = [0, 4, 1, 5], MXD = [0, .46, .72, .95], ESPD = 1.5, JANELA = .26;
-  /* o primeiro toque já começa o nac-nac; cada toque que chega logo depois troca pela manobra seguinte, sem esperar. O quarto vira o mortal para trás */
-  function toqueMoto() { const b = P.bici, x = b.mx || (b.mx = { n: 0, t: 9 }); if (P.flip >= 0 || b.tq === 6) return; if (P.esp >= 1) { especial(); return; }
-    const segue = b.au > 0 && b.tq && x.n > 0 && x.n < 4 && x.t < JANELA; if (b.tq && !segue) return; x.n = segue ? x.n + 1 : 1; x.t = 0; emit('toque', { n: x.n });
-    if (x.n === 4) { b.tq = b.tt = b.tot = b.au = 0; P.flip = 0; P.giros = 0; P.gira = 'tras'; P.flipD = 1.1; emit('giro'); return; } /* mortal para trás: mais lento que o da bicicleta, só cabe nos super pulos */
-    b.tq = MXT[x.n]; b.au = MXD[x.n]; if (!segue) { b.tt = b.tot = 0; b.fimE = 0; emit('estica'); } }
-  function toquesMoto(dt, I) { const b = P.bici, x = b.mx || (b.mx = { n: 0, t: 9 }); x.t += dt; if (I.flip && P.airT > .04) toqueMoto(); }
+     au: duração da manobra de toque */
+  const motoX = () => !!(P.bici && P.bici.moto && W.terr && W.terr.cross), MXT = [0, 4, 1, 5], MXD = [0, .52, .85, 1.05], ESPD = 1.5, JANELA = .18, DESCANSO = .22;
+  /* os toques escolhem a manobra antes de ela começar: cada toque soma um e, quando eles param (JANELA), sai a manobra daquele número.
+     Enquanto uma manobra dura, e um instante depois dela (DESCANSO, o piloto acomodando de volta na moto), os toques não contam. mx: n toques, t desde o último, r descanso */
+  const mxDe = b => b.mx || (b.mx = { n: 0, t: 9, r: 0 });
+  function toqueMoto() { const b = P.bici, x = mxDe(b); if (P.flip >= 0 || b.tq || x.r > 0) return; if (P.esp >= 1 && !x.n) { especial(); return; } x.n = Math.min(4, x.n + 1); x.t = 0; emit('toque', { n: x.n }); }
+  function lancaMoto(n) { const b = P.bici;
+    if (n === 4) { P.flip = 0; P.giros = 0; P.gira = 'tras'; P.flipD = 1.1; emit('giro'); return; } /* mortal para trás: mais lento que o da bicicleta, só cabe nos super pulos */
+    b.tq = MXT[n]; b.au = MXD[n]; b.tt = b.tot = 0; b.fimE = 0; emit('estica'); }
+  function toquesMoto(dt, I) { const b = P.bici, x = mxDe(b); x.t += dt; if (x.r > 0 && !b.tq && P.flip < 0) x.r -= dt; if (I.flip && P.airT > .04) toqueMoto(); if (x.n && x.t >= JANELA) { const n = x.n; x.n = 0; if (!P.g && !b.tq && P.flip < 0) lancaMoto(n); } }
   function especial() { const b = P.bici; P.esp = 0; P.dobro = true; b.tq = 6; b.au = ESPD; b.tt = b.tot = 0; b.fimE = 0; if (b.mx) b.mx.n = 0; P.flip = -1; emit('especial'); }
   /* sobe rápido, segura e volta antes do fim; o especial volta ao banco também depois do pouso */
   function tempoMoto(dt) { const b = P.bici; if (!b.tq) { b.au = 0; return; } b.tot += dt;
-    if (b.tq === 6) { if (b.fimE || b.tot >= b.au || P.g) { if (!b.fimE) fimTruque(); b.tt -= dt * 3.2; if (b.tt <= 0) { b.tq = b.tt = b.tot = b.au = 0; b.fimE = 0; } } else b.tt = Math.min(1, b.tt + dt / .32); return; }
-    b.tt = clamp(Math.min(b.tot / .18, (b.au - b.tot) / .2), 0, 1); if (b.tot >= b.au) fimTruque(); }
+    if (b.tq === 6) { if (b.fimE || b.tot >= b.au || P.g) { if (!b.fimE) fimTruque(); b.tt -= dt * 2.4; if (b.tt <= 0) { b.tq = b.tt = b.tot = b.au = 0; b.fimE = 0; mxDe(b).r = DESCANSO; } } else b.tt = Math.min(1, b.tt + dt / .45); return; }
+    b.tt = clamp(Math.min(b.tot / .26, (b.au - b.tot) / .3), 0, 1); if (b.tot >= b.au) fimTruque(); }
   function fimEmpina() { const b = P.bici; if (!b) return; const t = b.emT; b.ep = b.emT = 0; if (t > .4) emit('empinou', { t }); }
   /* devolve true quando foi só um toque: aí salta e já gira, como sempre */
   function empinar(dt, I, teto) {
