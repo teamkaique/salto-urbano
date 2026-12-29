@@ -4,13 +4,13 @@
 const { monta } = require('./cross-robo.js'), nav = require('./nav.js'); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok   ' : 'FALHA') + ' ' + t + (d !== '' ? ' — ' + d : '')); };
 const H = 1 / 120, L0 = monta(1);
 /* corre a pista inteira e, em cada salto, toca 'toques' vezes a partir de 'ini' segundos de voo. so: só nos super pulos. esp: barra cheia no começo de cada super pulo. cross: false tira a marca da Cratera */
-function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, voltas = 1 }) {
+function corre({ toques = 0, ini = .1, gap = .12, so = true, esp = false, cross = true }) {
   const L = L0, SE = L.cross, Y = window.Fisica(), { W, P } = Y; Y.modo('desce'); Y.build(L.boxes, L.movers, L); W.terr = SE.terr; W.terr.cross = cross; W.letal = false; W.terr.folga = 0; W.eq = { ...W.eq, bici: 18.2 * window.Cross.MOTOR, biciP: 1, moto: 1 }; SE.volta(1e9); SE.frente.volta();
   const ev = {}, R = { ev, tombos: 0, toques: 0, tt6: 0, fim: false }; let arT = 0, feitos = 0, prox = 0, sup = false; W.on = (id, d) => { const k = id + (id === 'truque' ? ':' + d.k : id === 'mortal' ? ':' + d.gira : id === 'aterrissa' ? ':' + d.q : ''); ev[k] = (ev[k] || 0) + 1; if (id === 'tombo') R.tombos++; };
   Y.reset({ x: 0, y: L.y0, z: -1.5 }, 0);
   for (let i = 0; i < 120 * 300; i++) { const p = P.p, hs = Math.hypot(P.v.x, P.v.z), la = Math.max(7, hs * .55), tz = p.z - la, dx = SE.R0.x(tz) - p.x, d = Math.hypot(dx, la); SE.anda(W.t, p);
     if (P.g) { arT = 0; feitos = 0; prox = ini; sup = false; } else { arT += H; if (P.leve < 1) sup = true; } if (esp && sup && arT > .03 && arT < .03 + H * 1.5) P.esp = 1;
-    let flip = false; if (!P.g && (!so || sup) && feitos < toques && arT >= prox) { flip = true; feitos++; prox = arT + .12; R.toques++; }
+    let flip = false; if (!P.g && (!so || sup) && feitos < toques && arT >= prox) { flip = true; feitos++; prox = arT + gap; R.toques++; }
     Y.step(H, { x: dx / d, z: -la / d, jump: false, hold: true, slide: false, slideHold: false, flip, flipHold: flip, walk: false, bici: !P.bici && P.g && P.st === 'chao' }); if (P.bici && P.bici.tq === 6) R.tt6 = Math.max(R.tt6, P.bici.tt);
     if (SE.frente.passo(H, p, P.st === 'rola')) break; if (p.y < L.quedaEm(p.z, p.x)) break; if (p.z < SE.FIM) { R.fim = true; break; } }
   return R;
@@ -18,6 +18,8 @@ function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, vol
 (async () => {
   /* nos sete super pulos sobra voo para qualquer uma, e ninguém cai */
   for (const [t, nome, k] of [[1, 'nac-nac', 'truque:4'], [2, 'super-homem', 'truque:1'], [3, 'can-can', 'truque:5'], [4, 'mortal para trás', 'mortal:tras']]) { const r = corre({ toques: t }); ok(`${t} toque${t > 1 ? 's' : ''}: ${nome} em todo super pulo, sem cair`, r.fim && r.ev[k] === 7 && !r.tombos, JSON.stringify(r.ev)); }
+  /* intervalo: toques durante a manobra, ou logo depois dela, não trocam nem emendam outra */
+  { const r = corre({ toques: 3, gap: .3 }); ok('Toque no meio da manobra não troca de manobra: uma de cada vez', r.ev['truque:4'] === 7 && !r.ev['truque:1'] && !r.ev['truque:5'] && !r.tombos, JSON.stringify(r.ev)); }
   /* a quantidade de toques decide: mais toques, manobra mais longa. Tarde demais no voo, o super-homem não termina e derruba */
   { const r = corre({ toques: 2, ini: 2.3 }); ok('Pousar no meio da manobra derruba e não dá ponto', r.tombos >= 3 && (r.ev['truque:1'] || 0) + r.tombos <= 7, JSON.stringify({ tombos: r.tombos, ev: r.ev['truque:1'] || 0 })); }
   /* especial: barra cheia, um toque basta; não derruba mesmo começando em cima da hora */
@@ -27,7 +29,7 @@ function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, vol
   { const r = corre({ toques: 1, cross: false }); ok('Sem a marca da Cratera, o toque ainda é o mortal de sempre', (r.ev['mortal:frente'] || 0) + (r.ev['mortal:costas'] || 0) >= 5 && !r.ev['truque:4'] && !r.ev.especial, JSON.stringify(r.ev)); }
 
   /* ---------- no navegador ---------- */
-  const x = await nav({ v: { width: 480, height: 270 }, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' } } }), p = x.p; await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
+  const x = await nav({ v: { width: 960, height: 540 }, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' } } }), p = x.p; await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
   await p.evaluate(async () => {
     const d = __dbg; await Serra.preparar(); d.start(17); const P = d.P, SE = d.L.serra, nada = { x: 0, z: 0 }; window.__mm = { ev: [] };
     for (let k = 0; k < 120 * 30 && d.mode === 'play'; k++) { const tz = P.p.z - Math.max(7, P.hs * .55), dx = SE.R0.x(tz) - P.p.x, l = Math.hypot(dx, tz - P.p.z), pr = d.motos.preso; if (!P.bici && P.g && P.st === 'chao') d.fis.montar(); if (pr) { P.v.x = P.v.z = 0; } d.passo(pr ? nada : { x: dx / l, z: (tz - P.p.z) / l, hold: true }); if (k % 6 === 0) d.mostrar(1 / 20); if (!P.g && P.leve < 1 && P.airT > .45) break; }
@@ -39,6 +41,8 @@ function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, vol
   { const r = await pose(5, 'cancan'); ok('Can-can: o pé direito cruza por cima, para a esquerda e à frente', r.pR.x > .15 && r.pR.z > r.qd.z && r.pL.x > .1, JSON.stringify(r)); }
   { const r = await pose(1, 'superhomem'); ok('Super-homem: os dois pés soltos, esticados atrás', r.pL.z < r.qd.z - .3 && r.pR.z < r.qd.z - .3, JSON.stringify(r)); }
   { const r = await pose(6, 'especial'); ok('Especial: de ponta-cabeça sobre o guidão, pés para cima e mãos embaixo', r.pL.y > r.cab.y + .7 && r.pR.y > r.cab.y + .7 && r.mL.y < r.cab.y && r.mR.y < r.cab.y && r.qd.y > r.cab.y, JSON.stringify(r)); }
+  /*TEMP*/ for (const [nome, toques] of [['nac', 1], ['can', 3], ['esp', 9]]) { const fr = await p.evaluate(([toques]) => { const d = __dbg, P = d.P, b = P.bici, y0 = d.yaw, out = []; b.tq = b.tt = b.tot = b.au = 0; if (b.mx) { b.mx.r = 0; b.mx.n = 0; } P.flip = -1; P.v.y = 9; P.p.y += 2; if (toques === 9) P.esp = 1;
+      for (let i = 0; i < 132; i++) { const t = toques === 9 ? i === 0 : i < toques * 10 && i % 10 === 0; d.passo({ x: 0, z: -1, hold: true, flip: t, flipHold: t }); d.mostrar(1 / 120); if (i % 12 === 6) { d.setYaw(y0 + Math.PI / 2, .1, 2.6); d.mostrar(0.0001); d.desenha(); out.push(document.querySelector('canvas').toDataURL('image/jpeg', .7).slice(23)); d.setYaw(y0, .12, 4); } } return out; }, [toques]); fr.forEach((u, i) => console.log('FOTO ' + nome + i + ' ' + u)); }
   const h = await p.evaluate(() => { const d = __dbg, P = d.P, b = P.bici; b.tq = b.tt = b.tot = b.au = 0; P.esp = 1; d.passo({ x: 0, z: -1 }); d.mostrar(1 / 30); const e = document.getElementById('espX'); return { vis: !!e && getComputedStyle(e).display !== 'none', txt: e ? e.textContent : '' }; });
   ok('A barra do especial aparece embaixo do turbo e avisa quando está cheia', h.vis && /ESPECIAL PRONTO/.test(h.txt), JSON.stringify(h));
   const f = await p.evaluate(() => { const d = __dbg, P = d.P, W = d.W, on = W.on; let fl = false, e = 0, esp = 1; W.on = (id, q) => { if (id === 'especial') { e++; esp = P.esp; } on(id, q); }; for (let i = 0; i < 400 && !P.g; i++) { d.passo({ x: 0, z: -1, flip: !fl, flipHold: !fl }); fl = true; } W.on = on; return { e, esp, tq: P.bici ? P.bici.tq : -1 }; });
@@ -53,10 +57,10 @@ function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, vol
     const voa = () => q.evaluate(cel => { const d = __dbg, P = d.P; for (let i = 0; i < 60 * 40; i++) { if (cel) { d.stick.x = 0; d.stick.y = -1; } d.quadro(1 / 60); if (!P.g && P.leve < 1 && P.airT > .25) return true; } return false; }, cel);
     const no = await voa(); const quadros = k => q.evaluate(k => { for (let i = 0; i < k; i++) __dbg.quadro(1 / 60); return { mt: __mt.join(' '), tq: __dbg.P.bici && __dbg.P.bici.tq, rot: document.getElementById('tFlip').textContent, dica: document.getElementById('hint').textContent, toast: document.getElementById('toasts').textContent }; }, k);
     const aperta = async () => { if (cel) await q.tap('#tFlip'); else await q.keyboard.press('KeyE'); };
-    await aperta(); const a = await quadros(4); ok(`${cel ? 'Celular, botão MANOBRA' : 'Computador, tecla E'}: um toque no super pulo faz o nac-nac e avisa na tela`, no && a.tq === 4 && /toque:1/.test(a.mt) && /Nac-nac/.test(a.toast), JSON.stringify(a));
+    await aperta(); const a = await quadros(20); ok(`${cel ? 'Celular, botão MANOBRA' : 'Computador, tecla E'}: um toque no super pulo faz o nac-nac e avisa na tela`, no && a.tq === 4 && /toque:1/.test(a.mt) && /Nac-nac/.test(a.toast), JSON.stringify(a));
     if (cel) ok('Celular: no ar o botão se chama MANOBRA', a.rot === 'MANOBRA', a.rot);
     ok(`${cel ? 'Celular' : 'Computador'}: quem já viu as dicas da Cratera vê a dica das manobras`, /Manobra da moto/.test(a.dica) && (cel ? /MANOBRA/.test(a.dica) : /E/.test(a.dica)), a.dica);
-    for (let i = 0; i < 3; i++) { await aperta(); await quadros(3); } const b = await quadros(120); ok(`${cel ? 'Celular' : 'Computador'}: quatro toques seguidos viram o mortal para trás`, /toque:4/.test(b.mt) && /mortal:tras/.test(b.mt), b.mt);
+    await quadros(50); for (let i = 0; i < 4; i++) { await aperta(); await quadros(3); } const b = await quadros(110); ok(`${cel ? 'Celular' : 'Computador'}: quatro toques seguidos viram o mortal para trás`, /toque:4/.test(b.mt) && /mortal:tras/.test(b.mt), b.mt);
     await y.fim();
   }
   console.log(`\n${n - ruim}/${n} ok`); process.exit(ruim ? 1 : 0);
