@@ -62,7 +62,7 @@ window.Trem = function (T, q) {
   };
 };
 
-window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 17.55, dia: .012, ceu: 'limpo', semente: 91, livre: true, trem: true, build: B => {
+window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 17.4, dia: .004, ceu: 'limpo', semente: 91, livre: true, trem: true, build: B => {
   const D = B.nivel, X = B.X, dif = (a, b, c) => [a, b, c][D], gap = 1.0;
   /* --------- 1. INÍCIO: no teto do expresso de passageiros, já correndo --------- */
   const A = B.trem('A', 2, 8, [['pass', { lanterna: true, teto: [['ant', .55, -.8]] }], ['pass', { teto: [['ac', .3], ['cabo', .72]] }], ['pass', { teto: [['ac', .25], ['ant', .5, .7], ['fan', .78, -.5]] }], ['dd', { teto: [['ac', .35, 0], ['fan', .7, .6]] }],
@@ -103,7 +103,7 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   const Kc = B.trem('K', 2, -1040, ['stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack', 'stack'], {});
   const k = Kc.cars; B.sobre(k[0], .5, 0, { troca: 1 }); B.posto(k[0], .5, .7); for (const c of k.slice(1)) B.sobre(c, .5); B.moedas(k[2], .2, .8, 3); B.moedas(k[5], .2, .8, 3);
   B.trem('N3', 4, -1000, [['flat', { carga: [['tora', .5]] }], ['flat', { carga: [['tora', .5]] }], ['flat', { carga: [['tubos', .5]] }], ['flat', { carga: [['tora', .5]] }], ['flat', { carga: [['tora', .5]] }], ['flat', { carga: [['cont12', .5]] }], 'loco'], { mover: { ax: 'z', amp: 6, per: 10, ph: 1 } });
-  B.evento('ponte', { gat: j[3].z1, lead: 280, fim: -1330, rajada: { per: dif(7.5, 6.2, 5.2), dura: dif(1.6, 2.0, 2.3), forca: dif(3.0, 4.4, 5.8) } });
+  B.evento('ponte', { gat: j[3].z1, lead: 280, fim: Kc.z1 + 14, rajada: { per: dif(7.5, 6.2, 5.2), dura: dif(1.6, 2.0, 2.3), forca: dif(3.0, 4.4, 5.8) } });
   B.evento('desaba', { gat: j[2].z1 - 4, lead: dif(330, 300, 280), comp: J, x: X[3] });
   /* --------- 6. FINAL: o expresso da linha do meio bate de frente; os vagões tombam na linha da esquerda; salto final para a plataforma de resgate --------- */
   const Pz = Kc.z1 - dif(5.6, 6.4, 7.0);

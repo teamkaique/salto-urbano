@@ -1,0 +1,37 @@
+/* Trem Fora de Controle (fase 19). uso: node trem.test.js robo <0|1|2>  (o robô corre a fase inteira sem tela, numa dificuldade)
+                                       node trem.test.js jogo         (o mapa, e o robô correndo a fase dentro do jogo de verdade, até a chegada)
+   O robô só usa os comandos de quem joga, com armadilhas mortais e os acidentes no relógio (descarrilamento, túnel, ramal estreito, ponte, vento e batida). */
+const { corre, monta, nucleo } = require('./trem-robo.js'); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok   ' : 'FALHA') + ' ' + t + (d !== '' ? ' — ' + d : '')); };
+const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = process.argv;
+(async () => {
+  if (modo === 'robo') {
+    const D = +dq, r = await corre(D, 1, { maxMortes: 4 }); ok(`Percurso completo pelo robô, ${DIF[D]}`, r.fim && r.mortes.length <= 1, JSON.stringify({ t: r.tempo, mortes: r.mortes, z: r.z }));
+    ok(`Todos os acontecimentos dispararam, ${DIF[D]}`, ['descarrila', 'separa', 'tunel', 'estreito', 'ponte', 'desaba', 'batida'].every(k => r.disparos.includes(k)), r.disparos.join());
+    ok(`Cabe no tempo da fase, ${DIF[D]}`, r.tempo < window.Trem.FASE.time * [1.3, 1, .85][D], r.tempo);
+  } else {
+    /* o mapa */
+    const L = monta(1), E = L.trem, cps = L.cps.map(c => E.carros.find(k => Math.abs(k.x - c.x) < .1 && c.z <= k.z0 && c.z >= k.z1));
+    ok('Seis postos de volta, todos em vagões parados', L.cps.length === 6 && cps.every(c => c && !c.comp.o.mover), L.cps.length);
+    ok('Trens que andam: os vizinhos ganham e perdem distância e um troca de trilho', Object.values(E.comps).filter(c => c.mov && c.mov.ax === 'z').length >= 5 && Object.values(E.comps).some(c => c.mov && c.mov.onda));
+    { const a = JSON.stringify(monta(1).boxes.map(b => [b.minx, b.miny, b.minz].map(v => +v.toFixed(2)))), m = Math.random; Math.random = () => .5; const b = JSON.stringify(monta(1).boxes.map(q => [q.minx, q.miny, q.minz].map(v => +v.toFixed(2)))); Math.random = m; ok('O mapa é o mesmo em todo aparelho', a === b); }
+    ok('Seis partes: começo, troca de trens, descarrilamento, túnel, ponte e batida', ['descarrila', 'tunel', 'estreito', 'ponte', 'desaba', 'batida'].every(k => E.ev[k]) && L.finish && L.finish.z < -1280);
+    /* dentro do jogo */
+    const nav = require('./nav.js'), x = await nav({ v: { width: 320, height: 200 }, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' } } }), p = x.p; await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
+    const lv = await p.evaluate(() => { const d = __dbg, i = d.LEVELS ? d.LEVELS.length - 1 : 18; d.start(18); return { trem: !!(d.L && d.L.trem), nome: document.getElementById('lvName').textContent, frente: !!window.Trem.ativo, eq: JSON.stringify([d.W.eq.jato, d.W.eq.bici, d.W.eq.gancho]) }; });
+    ok('A fase 19 abre pelo menu, aberta desde o começo', lv.trem && /19 · Trem Fora de Controle/.test(lv.nome) && lv.frente, lv.nome);
+    await p.evaluate(src => { window.__nucleo = new Function('return ' + src)(); }, nucleo.toString());
+    const r = await p.evaluate(async () => { const d = __dbg, P = d.P, W = d.W, L = d.L, Y = d.fis, RG = Trem.ativo.regras, vis = {}; let k = 0;
+      const c = { Y, W, P, L, RG, sim: I => Y.step(1 / 120, I), real: I => { d.passo(I); if (++k % 6 === 0) { d.mostrar(1 / 20); const a = Trem.ativo; if (a && a.on) vis[a.nome] = 1; if (document.body.classList.contains('fim')) vis.fim = 1; } }, morto: () => d.mode === 'dying' || P.morto || !!RG.morte || P.p.y < L.killY, porque: () => RG.morte || 'queda', vivo: () => d.mode === 'play' || d.mode === 'dying', silencio: v => { W.mute = v; },
+        volta: async () => { for (let i = 0; i < 300 && d.mode !== 'play'; i++) await new Promise(q => setTimeout(q, 40)); return null; } };
+      const r = await window.__nucleo(c, 3, { n: 34, maxMortes: 3 }); for (let i = 0; i < 400 && d.mode === 'play'; i++) { d.passo({ x: 0, z: 0 }); }
+      await new Promise(q => setTimeout(q, 400)); const s = d.save; return { ...r, grava: undefined, modo: d.mode, feito: !!(s.feito[18] || {}).normal, rank: (s.rank['18_normal'] || []).length, vis: Object.keys(vis).sort().join(), moedas: d.got };
+    });
+    ok('O robô termina a fase dentro do jogo (normal)', r.fim && r.mortes.length <= 1, JSON.stringify({ t: r.tempo, mortes: r.mortes, z: r.z, moedas: r.moedas }));
+    ok('Chegada: fase salva como feita e recorde no ranking', r.modo === 'end' && r.feito && r.rank === 1, JSON.stringify({ m: r.modo, feito: r.feito, rank: r.rank }));
+    ok('O medidor de perigo aparece no descarrilamento, na ponte e na batida', ['Batida', 'Descarrilamento', 'Ponte'].every(q => r.vis.includes(q)), r.vis);
+    const v = await p.evaluate(async () => { const d = __dbg; d.ir('menu'); await new Promise(q => setTimeout(q, 300)); d.start(0); for (let i = 0; i < 30; i++) { d.passo({ x: 0, z: -1 }); if (i % 2) d.mostrar(1 / 60); } return { trem: !!(d.L && d.L.trem), ativo: !!window.Trem.ativo, breu: d.city ? d.city.breu : 0, passo: d.fis.step.toString().includes('passo0') }; });
+    ok('De volta às outras fases, nada do trem sobra', !v.trem && !v.ativo && !v.passo, JSON.stringify(v));
+    ok('Nenhum erro no jogo', !x.erros.length, x.erros.slice(0, 3).join(' | ')); await x.fim();
+  }
+  console.log(`\n${n - ruim} de ${n} conferências passaram`); process.exit(ruim ? 1 : 0);
+})().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); });

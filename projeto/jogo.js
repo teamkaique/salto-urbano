@@ -727,7 +727,7 @@ let focoK = 0; function focar(dt) { const q = fx.imagem; if (!q) return; const a
 function quadro(dt) {
   clock += dt; const pd = ctl.ler(dt, mode !== 'play' && mode !== 'dying'); if (pd.on && mode === 'play' && (pd.cx || pd.cy)) girarCam(pd.cx * dt * 2.9, pd.cy * dt * 1.9); if (pressed.cam && mode === 'play') setFP(!fp); if (pressed.pause) setPause(mode === 'play'); pressed.cam = pressed.pause = false; lentoT -= dt; const ds = dt * (treino ? escala : lentoT > 0 ? lentoK : hbT > 0 ? .45 : 1); lento(dt);
   if (mode === 'play') { simular(ds); gameLogic(ds); if (mode === 'play' || mode === 'end') mostrar(ds, d => { animate(d); cam.atualizar(d); if (fr && fr.travado) fr.cinema(d); }); hud(); }
-  else if (mode === 'end') { if (fimT > 0 && (fimT -= dt) <= 0) { fimT = 0; if (!deVerdade && fimG === 'vitoria' && save.cfg.replay && !calmo && comecarReplay()) return; placar(); } if (P.g) { virarPara(P.face + (fr ? .12 : .35), dt, 2.2); cam.pitch += ((fr && !fr.agua && fimG === 'vitoria' ? -.17 : .1) - cam.pitch) * Math.min(1, dt * 3); animate(dt); cam.atualizar(dt); } }
+  else if (mode === 'end') { if (fimT > 0 && (fimT -= dt) <= 0) { fimT = 0; if (!deVerdade && fimG === 'vitoria' && save.cfg.replay && !calmo && comecarReplay()) return; placar(); } if (P.g) { virarPara(P.face + (fr ? .12 : .35), dt, 2.2); cam.pitch += ((fr && !fr.agua && fimG === 'vitoria' ? -.17 : .1) - cam.pitch) * Math.min(1, dt * 3); animate(dt); cam.atualizar(dt); } if (fr && fr.travado) fr.cinema(dt); }
   else if (mode === 'replay') passoReplay(dt);
   else if (mode === 'teste') passoTeste(dt);
   else if (mode === 'movs') { movGiro += dt * .35; virarPara(P.face + .5 + Math.sin(movGiro) * .7, dt, 5); cam.pitch = .1; animate(dt); cam.atualizar(dt); }
