@@ -22,7 +22,8 @@ async function nucleo(c, semente, o) {
     if (a.fim) return -1e6; const p = P.p, w = alvo(pts[a.wi]); let v = -a.wi * 30; const h = Math.hypot(w.x - p.x, w.z - p.z), dy = w.y - p.y; v += Math.min(30, h + (dy > 0 ? dy * 1.6 : 0)); if (a.morto) return v + 5000;
     const ant = alvo(pts[Math.max(0, a.wi - 1)]), baixo = Math.min(ant.y, w.y);
     if (!P.g && !['agarra', 'sobe', 'parede', 'vault', 'escala'].includes(P.st)) { const f = Y.prever(); if (!f) v += 600; else if (f.y < baixo - 1.2) v += 300; } else if (p.y < baixo - 1.5) v += 250;
-    for (const k of [E.tViga, E.tEstreito, E.tTomba]) if (k.z < 1e6) { const b = k.caixa(W.t, p); if (b && b[1] < p.y + P.h + 1.5 && b[4] > p.y && Math.abs((b[2] + b[5]) / 2 - p.z) < 10) v += 40; }
+    for (const k of [E.tViga, E.tEstreito, E.tTomba, E.tObst]) if (k.z < 1e6) { const b = k.caixa(W.t, p); if (b && b[1] < p.y + P.h + 1.5 && b[4] > p.y && Math.abs((b[2] + b[5]) / 2 - p.z) < 10) v += 40; }
+    for (const k in E.est) { const u = E.est[k]; if (!u || !u.obst) continue; const z = W.t * E.V - u.s, d = p.z - z; if (d > 0 && d < 70 && p.x > u.xa - .5 && p.x < u.xb + .5 && p.y + .9 > u.y0 && P.g) v += (70 - d) * 3; } /* viaduto ou pórtico vindo: quem está alto demais para passar deslizando tem de descer antes */
     v -= Math.min(4, P.hs * .15); if (P.stumbleT > 0) v += 3; return v;
   };
   let wi = 0, t = 0, prev = null, stuck = 0; const mortes = [], maxT = o.max || 520, grava = o.grava ? [] : null;

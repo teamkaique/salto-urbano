@@ -56,6 +56,8 @@ window.Trem = function (T, q) {
       E.tViga = trap('vigaT', 1e7, R, () => !!est.tunel, (t, p) => { const u = est.tunel, s = S(t) - p.z, k = Math.round((s - u.v0) / u.passo), sv = u.v0 + k * u.passo, z = S(t) - sv; if (sv < u.v0 - 1 || sv > u.v1 || Math.abs(z - p.z) > 3 || (est.graca && Math.abs(sv - est.graca.s) < 60 && t < est.graca.t)) return [0, -99, 0, 0, -98, 0]; return [-30, u.y0, z - .32, 30, u.y1, z + .32]; }, {});
       E.tEstreito = trap('estreito', 1e7, R, () => !!est.estreito, (t, p) => { const u = est.estreito, zA = S(t) - u.s0, zB = S(t) - u.s1; return [u.x - 1.9, 4.3, Math.min(zA, zB), u.x + 1.9, 9, Math.max(zA, zB)]; }, {});
       E.tVento = trap('vento', 1e7, R, () => !!(est.ponte && est.ponte.rajada), (t, p) => { const u = est.ponte, s = S(t) - p.z; return s > u.s0 && s < u.s1 ? [-40, 0, -1e5, 40, 40, 1e5] : [0, -99, 0, 0, -98, 0]; }, { forca: 0 });
+      /* viadutos baixos e pórticos da rede que caíram em cima dos trens: vêm de frente no ritmo do mundo; abaixar, pular ou trocar de trem */
+      E.tObst = trap('obst', 1e7, R, () => true, (t, p) => { let m = null, dm = 4; for (const k in est) { const u = est[k]; if (!u || !u.obst) continue; const z = S(t) - u.s; if (Math.abs(z - p.z) < dm && p.x > u.xa - .4 && p.x < u.xb + .4 && !(est.graca && t < est.graca.t && Math.abs(u.s - est.graca.s) < 60)) { dm = Math.abs(z - p.z); m = [u.xa, u.y0, z - u.dz / 2, u.xb, u.yt || u.y1, z + u.dz / 2]; } } return m || [0, -99, 0, 0, -98, 0]; }, {});
       E.tTomba = trap('tombou', 1e7, R, () => !!(est.batida && est.batida.caindo.length), (t, p) => { for (const k of est.batida.caindo) if (p.z < k.z0 + .4 && p.z > k.z1 - .4) return [k.xa, 3.6, k.z1, k.xb, 8, k.z0]; return [0, -99, 0, 0, -98, 0]; }, {});
       return q.B;
     },
@@ -114,6 +116,12 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   B.moedas(l[1], .05, .2, 3); B.moedas(l[2], .55, .6, 2, 0, 1.4); B.moedas(l[3], .3, .9, 4); B.arco([X[1], l[4].top, l[4].z1 + .5], [X[0], 1.3, m[0].z0 - 3], 4, 2);
   B.chegada(m[0], .55);
   B.evento('batida', { gat: p[0].z0 - 6, comp: Pc, antes: dif(6.4, 5.4, 4.6), onda: dif(7.5, 9.5, 11.5), lados: [-1, 1, -1, -1, 1], vaoL: X[1] });
+  /* obstáculos que vêm de frente: o primeiro só ensina; o segundo tira quem está nos contêineres; os pórticos caídos pedem pulo ou deslize */
+  const VI = { tipo: 'obst', forma: 'viaduto', y0: 5.85, y1: 7.6, yt: 9.8, xa: -14, xb: 14, dz: 7 }; /* yt: em cima do viaduto passam carro e caminhão, ninguém pula por cima */
+  B.evento('obst1', { ...VI, gat: a[1].z0, lead: 230 });
+  B.evento('obst2', { ...VI, gat: Bx.cars[6].z0, lead: dif(240, 220, 200) }); /* chega enquanto o cargueiro fechado ainda corre ao lado dos contêineres: dá para descer nele e deslizar */
+  B.evento('obst3', { tipo: 'obst', forma: 'portico', gat: d[1].z0, lead: dif(230, 210, 190), y0: 4.5, y1: 4.9, xa: X[2] - 2.2, xb: X[4] + 2.2, dz: .55 });
+  B.evento('obst4', { tipo: 'obst', forma: 'portico', gat: l[1].z0, lead: dif(220, 200, 185), y0: 4.3, y1: 4.7, xa: X[1] - 2.2, xb: X[1] + 2.2, dz: .55 });
   B.zona(40, 'campo').zona(-190, 'patio').zona(-560, 'campo').zona(-1340, 'campo');
   B.perigos();
 } };
