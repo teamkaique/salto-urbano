@@ -43,5 +43,21 @@ function corre({ toques = 0, ini = .1, so = true, esp = false, cross = true, vol
   ok('A barra do especial aparece embaixo do turbo e avisa quando está cheia', h.vis && /ESPECIAL PRONTO/.test(h.txt), JSON.stringify(h));
   const f = await p.evaluate(() => { const d = __dbg, P = d.P, W = d.W, on = W.on; let fl = false, e = 0, esp = 1; W.on = (id, q) => { if (id === 'especial') { e++; esp = P.esp; } on(id, q); }; for (let i = 0; i < 400 && !P.g; i++) { d.passo({ x: 0, z: -1, flip: !fl, flipHold: !fl }); fl = true; } W.on = on; return { e, esp, tq: P.bici ? P.bici.tq : -1 }; });
   ok('O toque no ar gasta a barra e solta o especial', f.e === 1 && f.esp === 0, JSON.stringify(f));
-  await x.fim(); console.log(`\n${n - ruim}/${n} ok`); process.exit(ruim ? 1 : 0);
+  await x.fim();
+  /* do jeito que se joga: teclado no computador (E ou F) e o botão na tela do celular, com o jogo lendo os comandos sozinho, quadro a quadro.
+     Quem já viu as dicas da Cratera vê a dica nova das manobras no primeiro super pulo */
+  for (const cel of [false, true]) {
+    const y = await nav({ ...(cel ? { t: true, v: { width: 390, height: 760 } } : { v: { width: 480, height: 270 } }), save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' }, dicas: { d_crossA: 9, d_crossB: 9 } } }), q = y.p; await q.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
+    await q.evaluate(async () => { const d = __dbg; await Serra.preparar(); d.start(17); window.__mt = []; const on = d.W.on; d.W.on = (id, e) => { if (id === 'toque' || id === 'truque' || id === 'mortal') __mt.push(id + ':' + (e.n || e.k || e.gira)); on(id, e); }; });
+    if (!cel) await q.keyboard.down('KeyW');
+    const voa = () => q.evaluate(cel => { const d = __dbg, P = d.P; for (let i = 0; i < 60 * 40; i++) { if (cel) { d.stick.x = 0; d.stick.y = -1; } d.quadro(1 / 60); if (!P.g && P.leve < 1 && P.airT > .25) return true; } return false; }, cel);
+    const no = await voa(); const quadros = k => q.evaluate(k => { for (let i = 0; i < k; i++) __dbg.quadro(1 / 60); return { mt: __mt.join(' '), tq: __dbg.P.bici && __dbg.P.bici.tq, rot: document.getElementById('tFlip').textContent, dica: document.getElementById('hint').textContent, toast: document.getElementById('toasts').textContent }; }, k);
+    const aperta = async () => { if (cel) await q.tap('#tFlip'); else await q.keyboard.press('KeyE'); };
+    await aperta(); const a = await quadros(4); ok(`${cel ? 'Celular, botão MANOBRA' : 'Computador, tecla E'}: um toque no super pulo faz o nac-nac e avisa na tela`, no && a.tq === 4 && /toque:1/.test(a.mt) && /Nac-nac/.test(a.toast), JSON.stringify(a));
+    if (cel) ok('Celular: no ar o botão se chama MANOBRA', a.rot === 'MANOBRA', a.rot);
+    ok(`${cel ? 'Celular' : 'Computador'}: quem já viu as dicas da Cratera vê a dica das manobras`, /Manobra da moto/.test(a.dica) && (cel ? /MANOBRA/.test(a.dica) : /E/.test(a.dica)), a.dica);
+    for (let i = 0; i < 3; i++) { await aperta(); await quadros(3); } const b = await quadros(120); ok(`${cel ? 'Celular' : 'Computador'}: quatro toques seguidos viram o mortal para trás`, /toque:4/.test(b.mt) && /mortal:tras/.test(b.mt), b.mt);
+    await y.fim();
+  }
+  console.log(`\n${n - ruim}/${n} ok`); process.exit(ruim ? 1 : 0);
 })();
