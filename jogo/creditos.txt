@@ -28,6 +28,7 @@ Saltos, rolamento e freada: CMU Graphics Lab Motion Capture Database (mocap.cs.c
 Sons: Kenney.nl, CC0.
 
 Instrumentos da musica: FluidR3 GM, Copyright (c) 2000-2002, 2008 Frank Wen, licenca MIT.
+O rock da Cratera GP e composicao original, feita nota por nota em testes/gera-rock.py, sem trecho de nenhuma outra gravacao.
 
 Three.js r128, licenca MIT (lib/three-LICENSE.txt).
 Fontes Bungee e Barlow Condensed, SIL Open Font License (lib/fontes-LICENSE.txt).
