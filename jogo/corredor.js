@@ -114,10 +114,17 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
   let gre = 0, greT = 0, manca = 0, last = 'idle', since = 1, land = 0, lead = 'L', time = 0, pvx = 0, pvz = 0, pface = 0, lean = 0, bank = 0, stepSide = 0;
   /* mão numa posição do mundo (y,z relativos ao pé do corpo): cinemática inversa de dois ossos */
   /* manobra solta na bicicleta: 1 super-homem, corpo deitado atrás das mãos; 2 sem mãos, peito aberto; 3 sem pés, pernas abertas para os lados */
+  /* onde vai o pé que sai, nas medidas da moto (x para a esquerda, y para cima, z para a frente, a partir do chão embaixo dela): '' fica na pedaleira, 'fk' segue a pose */
+  const PEMX = { 4: { L: '', R: [.42, .98, -.86] }, 5: { L: '', R: [.52, .92, .46] }, 6: { L: 'fk', R: 'fk' } }, vmx = new V3();
   let solto_ = 0; function soltaCorpo(q, tq, k) {
     const vai = (o, w = k) => { for (const c in o) q[c] = (q[c] || 0) + (o[c] - (q[c] || 0)) * w; };
     if (tq === 1) vai({ h: 1.19, zf: -.74, pitch: 86, sx: -8, hx: -56, roll: 0, sy: 0, hfL: 3, hfR: -5, knL: 7, knR: 13, anL: -36, anR: -36, haL: 5, haR: 6 });
     else if (tq === 2) vai({ h: 1.02, zf: -.20, pitch: 4, sx: 0, hx: -6, roll: 0, sy: 0 });
+    /* moto na Cratera: 4 nac-nac, de pé, a perna direita passa por cima do banco e estica atrás, do lado esquerdo; 5 can-can, sentado de lado, a direita cruza por cima do tanque;
+       6 especial, de ponta-cabeça sobre o guidão com as pernas para cima. Os pés que saem vão para PEMX, logo abaixo */
+    else if (tq === 4) vai({ h: 1.13, zf: -.10, pitch: 22, sx: 8, hx: -18, roll: 9, yaw: 14, sy: 10, hfR: -24, knR: 14, haR: -18, anR: -30 });
+    else if (tq === 5) vai({ h: .98, zf: -.16, pitch: 16, sx: 4, hx: -10, roll: 12, yaw: -10, sy: -14, hfR: 78, knR: 18, haR: -26, anR: -24 });
+    else if (tq === 6) vai({ h: 2.2, zf: .46, pitch: 175, sx: -8, hx: -34, roll: 0, yaw: 0, sy: 0, hfL: -4, hfR: 10, knL: 4, knR: 14, anL: -34, anR: -30, haL: 5, haR: 7 });
     else vai({ h: 1.12, zf: -.24, pitch: 20, hx: -18, roll: 0, sy: 0, hfL: 62, hfR: 62, knL: 12, knR: 12, anL: -28, anR: -28, haL: 52, haR: 52 });
   }
   function reach(q, k, y, z) {
@@ -528,7 +535,8 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
       if (w > .02) { vd.copy(gp[a]).lerp(p.v, w); if (window.__dbg) p.falta = vd.distanceTo(gp[IX['arm' + k]]) - .585; ik('arm' + k, 'fore' + k, 'hand' + k, vd); gq[a].slerp(p.q, w); const f = IX['fore' + k]; qa.copy(gq[f]).conjugate().multiply(gq[a]); qa.x = qa.z = 0; if (qa.w * qa.w + qa.y * qa.y > .02) { qa.normalize(); if (qa.w < 0) qa.set(0, -qa.y, 0, -qa.w); qb.identity().slerp(qa, .6); gq[f].multiply(qb); } }
       const alvoD = DEDOS[tipo || (gua > .4 || st === 'luta' || st === 'defesa' || st === 'guarda' || st === 'apanha' || P.punho ? 'punho' : corre ? (st === 'run' && hs < 3 ? 'solto' : 'corrida') : st === 'fisga' || st === 'planP' || st === 'planA' || P.bici ? 'punho' : st === 'air' ? (P.reach ? 'plano' : 'voo') : st === 'flip' ? 'corrida' : 'solto')], d = dedos[k]; for (let i = 0; i < 6; i++) d[i] += (alvoD[i] - d[i]) * Math.min(1, dt * 18);
     }
-    if (P.bici) for (const [k, s, d] of [['L', 1, 0], ['R', -1, PI2]]) { /* o tornozelo fica em cima do pedal, com a bicicleta deitada, empinada ou de cabeça para baixo */ const b = P.bici, a = b.ped + d; vd.set(s * (b.moto ? .19 : .135), b.py + (b.moto ? 0 : .17) * Math.cos(a) + .10, b.pz + (b.moto ? 0 : .17) * Math.sin(a) - .05).applyQuaternion(bcQ).add(bcP); if (b.tq === 1 || b.tq === 3) { const w = sm(0, .7, b.tt); if (w > .98) continue; vd.lerp(gp[IX['foot' + k]], w); } ik('thigh' + k, 'shin' + k, 'foot' + k, vd); }
+    if (P.bici) for (const [k, s, d] of [['L', 1, 0], ['R', -1, PI2]]) { /* o tornozelo fica em cima do pedal, com a bicicleta deitada, empinada ou de cabeça para baixo */ const b = P.bici, a = b.ped + d; vd.set(s * (b.moto ? .19 : .135), b.py + (b.moto ? 0 : .17) * Math.cos(a) + .10, b.pz + (b.moto ? 0 : .17) * Math.sin(a) - .05).applyQuaternion(bcQ).add(bcP); const mx = PEMX[b.tq] && PEMX[b.tq][k]; if (b.tq === 1 || b.tq === 3 || mx === 'fk') { const w = sm(0, .7, b.tt); if (w > .98) continue; vd.lerp(gp[IX['foot' + k]], w); }
+      else if (mx) { const w = sm(0, .8, b.tt); vmx.set(mx[0], mx[1] + Math.sin(w * Math.PI) * .42, mx[2]).applyQuaternion(bcQ).add(bcP); vd.lerp(vmx, w); } /* o pé sobe por cima do banco ou do tanque, sem atravessar a moto */ ik('thigh' + k, 'shin' + k, 'foot' + k, vd); }
     if (st === 'poste') for (const [k, s] of [['L', 1], ['R', -1]]) { // panturrilhas e pés abraçam a coluna
       const y = .54 + s * (.05 + .15 * poste.w) - .10 * poste.d; vd.set(s * .085, y, .36 + .02 * s); ik('thigh' + k, 'shin' + k, 'foot' + k, vd); qa.setFromEuler(eu.set(.55, -s * .5, -s * .30)); gq[IX['foot' + k]].copy(qa); gp[IX['toe' + k]].copy(PV[IX['toe' + k]]).applyQuaternion(qa).add(gp[IX['foot' + k]]); }
     if (st === 'luta' && P.sd.alvo && (mira.w > .02 || mira.p > .02)) { // o punho ou a sola chega de verdade no corpo do outro
