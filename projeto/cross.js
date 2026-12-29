@@ -97,7 +97,7 @@ window.Cross = function (T, q) {
   /* quem está em cima da boca de uma rampa de super pulo; tr: ponto do voo depois de t segundos, no ritmo v */
   for (const q of SUP) { q.x = R0.x(q.z); q.rumo = R0.rumo(q.z); q.y = h(q.x, q.z); q.voo = (t, v = 23.2) => { const s = Math.min(t, q.vy / (25 * q.leve)), d = t - s, c = v / Math.hypot(1, q.rumo) * t; return { x: q.x + q.rumo * c, y: q.y + q.vy * s - 12.5 * q.leve * s * s - 14.375 * q.leve * d * d, z: q.z - c }; }; }
   const salto = p => { for (const q of SUP) if (p.z <= q.z + 2.6 && p.z > q.z - 1.6) return Math.abs(p.x - q.x) < R0.w(q.z) + 1.4 ? q : null; return null; }; SE.salto = salto;
-  SE.terr = { h, g, s, salto, freio: (x, z) => borda(x, z) > 2.2 ? .9 : 0 }; Object.assign(SE, { h, grad: g, borda, altura, inf, vn, fb, forma, pesos, real, Z0, Z1, XM, NX, NZ, BE, enc });
+  SE.terr = { cross: true, h, g, s, salto, freio: (x, z) => borda(x, z) > 2.2 ? .9 : 0 }; Object.assign(SE, { h, grad: g, borda, altura, inf, vn, fb, forma, pesos, real, Z0, Z1, XM, NX, NZ, BE, enc });
   L.y0 = h(0, -1.5); L.quedaEm = (z, x) => { const y = R0.y0(clamp(z, Z1, 4)); for (const [p, r, f] of FE) if (z < p + 1 && z > r - 1) return y - f * .5; return y - 13; }; L.perfil = () => -60;
   SE.K = { clamp, mix, sm, vn, fb, rn, FE };
   return window.Cross.mapa(T, q, SE, SE.K);
