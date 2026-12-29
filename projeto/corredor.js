@@ -124,7 +124,7 @@ window.Corredor = function (T, scene, city, so = {}) { // so.boneco: só mostra 
        6 especial, de ponta-cabeça sobre o guidão com as pernas para cima. Os pés que saem vão para PEMX, logo abaixo */
     else if (tq === 4) vai({ h: 1.13, zf: -.10, pitch: 22, sx: 8, hx: -18, roll: 9, yaw: 14, sy: 10, hfR: -24, knR: 14, haR: -18, anR: -30 });
     else if (tq === 5) vai({ h: .98, zf: -.16, pitch: 16, sx: 4, hx: -10, roll: 12, yaw: -10, sy: -14, hfR: 78, knR: 18, haR: -26, anR: -24 });
-    else if (tq === 6) vai({ h: 2.2, zf: .16, pitch: 170, sx: -8, hx: -34, roll: 0, yaw: 0, sy: 0, hfL: -4, hfR: 10, knL: 4, knR: 14, anL: -34, anR: -30, haL: 5, haR: 7 });
+    else if (tq === 6) vai({ h: 2.2, zf: .46, pitch: 175, sx: -8, hx: -34, roll: 0, yaw: 0, sy: 0, hfL: -4, hfR: 10, knL: 4, knR: 14, anL: -34, anR: -30, haL: 5, haR: 7 });
     else vai({ h: 1.12, zf: -.24, pitch: 20, hx: -18, roll: 0, sy: 0, hfL: 62, hfR: 62, knL: 12, knR: 12, anL: -28, anR: -28, haL: 52, haR: 52 });
   }
   function reach(q, k, y, z) {
