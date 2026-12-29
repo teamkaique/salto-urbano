@@ -38,16 +38,18 @@ window.Cross.entorno = function (T, q, SE, k) {
     const gEsc = funde((() => { const l = []; for (const s of [-1, 1]) { B(l, 1.3, 1.4, 7.4, '#2b2d31', s * 2.2, .7, 0); for (let i = 0; i < 6; i++) Cl(l, .45, .45, 1.32, '#3a3d42', s * 2.2, .55, -2.9 + i * 1.16, 10, 0, 0, PI / 2); } B(l, 4.0, .6, 4.0, ESC, 0, 1.65, 0); B(l, 5.2, 2.4, 6.2, AM, 0, 3.15, -.6); B(l, 5.0, 1.6, 1.4, '#3a3d42', 0, 2.95, -3.9); B(l, 1.9, 2.0, 1.9, AM, -1.55, 5.3, 1.7); B(l, 1.7, 1.3, .08, '#1b2731', -1.55, 5.5, 2.67); B(l, 1.0, 1.0, 7.0, AM, .6, 6.3, 4.6, -.75); B(l, .9, .9, 5.8, AM, .6, 6.6, 9.2, .55); Cl(l, .2, .2, 4.2, '#c9cdd2', 1.2, 5.6, 4.3, 8, -.75 - PI / 2); B(l, 2.6, 2.1, 2.2, '#4a4d52', .6, 3.2, 11.4, .3); for (let i = 0; i < 5; i++) B(l, .2, .5, .3, '#8a8f94', -.4 + i * .5, 2.0, 12.3); return l; })());
     const gPer = funde((() => { const l = []; for (const s of [-1, 1]) B(l, .9, 1.0, 5.6, '#2b2d31', s * 1.5, .5, 0); B(l, 3.2, 1.6, 4.4, AM, 0, 1.8, -.4); B(l, 1.6, 1.8, 1.6, AM, -.8, 3.4, 1.0); B(l, 1.4, 1.2, .06, '#1b2731', -.8, 3.6, 1.82); B(l, .7, 13, .7, AM, .7, 8.0, 2.2, .06); for (let i = 0; i < 8; i++) B(l, .9, .08, .9, '#8a5a12', .7, 2.4 + i * 1.6, 2.2 + i * .1); Cl(l, .12, .12, 13, '#9aa0a6', .7, 8.0, 2.55, 8, .06); return l; })());
     const esc = [], per = [];
-    for (const [z, s, e, r] of [[-232, 1, 34, -1.0], [-460, -1, 14, 2.4], [-760, 1, 20, -1.9], [-1060, 1, 30, .9], [-1380, -1, 22, 1.6], [-1700, 1, 16, -.4], [-2060, -1, 22, 2.2], [-2380, -1, 24, 1.1]]) {
-      const x = R0.x(z) + s * (R0.w(z) + e); if (Math.abs(x) > XM - 3) continue; const y = Math.min(h(x - 2.4, z), h(x + 2.4, z), h(x, z + 3.6), h(x, z - 3.6)); if (Math.max(h(x - 2.4, z), h(x + 2.4, z), h(x, z + 3.6), h(x, z - 3.6)) - y > 2.2) continue; (z % 2 ? per : esc).push({ x, y: y - .1, z, ry: r });
-    }
+    /* nas mesmas bancadas dos caminhões (cross-vista.js), um pouco antes ou depois deles, só onde o chão é plano */
+    [[-196, 1, 40, -1.0], [-420, -1, 9, 2.4], [-706, 1, 11, -1.9], [-1010, 1, 24, .9], [-1330, -1, 13, 1.6], [-1760, 1, 20, -.4], [-1990, -1, 14, 2.2], [-2330, -1, 13, 1.1]].forEach(([zc, s, e, r], i) => {
+      const xc = R0.x(zc) + s * (R0.w(zc) + e), yc = h(xc, zc);
+      for (const dz of [16, -16, 24, -24]) { const z = zc + dz, x = R0.x(z) + s * (R0.w(z) + e); if (Math.abs(x) > XM - 3) continue; const ys = [h(x - 2.6, z), h(x + 2.6, z), h(x, z + 4), h(x, z - 4), h(x, z)], y = Math.min(...ys); if (Math.max(...ys) - y > 1.2 || Math.abs(y - yc) > 2.5) continue; (i % 2 ? per : esc).push({ x, y: y - .1, z, ry: r }); break; }
+    });
     lote(gEsc, met, esc, 'mina', { passo: 300 }); lote(gPer, met, per, 'mina', { passo: 300 });
   }
 
   /* ================= usina na borda: silos, galpão, britador, caixa d'água e correia descendo para a cava ================= */
   const usina = (x0, z0, s) => {
     const p = plano(x0, z0, 46, 40); if (!p) return; const { x, z } = p, y = p.y0 - .5, base = p.y1 - p.y0 + 2, l = [];
-    B(l, 48, base, 40, '#9d968a', 0, base / 2 - 1.5, 0); const t = base - 1.5;
+    B(l, 48, base, 40, '#a57852', 0, base / 2 - 1.5, 0); const t = base - 1.5;
     B(l, 30, 13, 18, '#b9b4aa', -4, t + 6.5, -6); B(l, 30.4, .5, 9.6, '#6f7f8c', -4, t + 14.2, -10.3, .32); B(l, 30.4, .5, 9.6, '#6f7f8c', -4, t + 14.2, -1.7, -.32); for (let i = 0; i < 7; i++) B(l, .12, 12.5, .2, '#8f8a80', -18.5 + i * 4.8, t + 6.4, 3.05); B(l, 6, 7, .2, '#4a4f55', 2, t + 3.5, 3.05);
     for (let i = 0; i < 3; i++) { const sx = 16, sz = -14 + i * 9.5; Cl(l, 4, 4, 15, '#d3d5d8', sx, t + 11.5, sz, 16); l.push([new T.ConeGeometry(4, 2.6, 16), '#c2c5c9', sx, t + 20.3, sz]); l.push([new T.ConeGeometry(4, 3.2, 16).rotateX(PI), '#c2c5c9', sx, t + 2.4, sz]); for (const a of [-1, 1]) for (const b of [-1, 1]) Cl(l, .2, .2, 4, CZA, sx + a * 2.8, t + 2, sz + b * 2.8, 6); }
     torre(l, 4, t, t + 18, 12, 6, CZA, 5); B(l, 8, 6, 8, AM, 4, t + 21, 12); B(l, 6, 3, 6, '#6c6458', 4, t + 25.5, 12); Cl(l, 3.2, 3.2, 3.2, '#9fb3bf', -16, t + 12, 12, 14); torre(l, -16, t, t + 10.5, 12, 4, CZA, 4);
