@@ -14,7 +14,7 @@ window.Trem = function (T, q) {
     const x = typeof f === 'number' && Number.isInteger(f) ? X[f] : f, C = { nome, x, cars: [], o }; let z = zA;
     lista.forEach((it, i) => {
       const [tipo, oo = {}] = Array.isArray(it) ? it : [it, {}], lay = o.solto || o.mover && o.mover.onda ? nome + i : o.mover ? nome : '';
-      const c = K.carro(tipo, x, z, { ...oo, i: i + (o.i0 || 0), lay, tinta: oo.tinta || o.tinta }); c.comp = C; c.k = i; C.cars.push(c); E.carros.push(c); z = c.z1 - GAP;
+      const c = K.carro(tipo, x, z, { ...oo, i: i + (o.i0 || 0), ini: i === 0, fim: i === lista.length - 1, lay, tinta: oo.tinta || o.tinta }); c.comp = C; c.k = i; C.cars.push(c); E.carros.push(c); z = c.z1 - GAP;
       L.roofs.push({ x, y: c.top, z0: c.z0, z1: c.z1, w: 3, len: c.len, semMirante: true, trem: true });
     });
     C.z0 = zA; C.z1 = C.cars[C.cars.length - 1].z1; E.comps[nome] = C;
@@ -131,6 +131,6 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   B.evento('obst2', { ...VI, xb: X[3] + 1.8, gat: Bx.cars[6].z0, lead: dif(240, 220, 200) }); /* passarela de sinais sobre as quatro linhas da esquerda: no cargueiro fechado se desliza; os contêineres passam ao lado dela */ /* chega enquanto o cargueiro fechado ainda corre ao lado dos contêineres: dá para descer nele e deslizar */
   B.evento('obst3', { tipo: 'obst', forma: 'portico', gat: d[1].z0, lead: dif(230, 210, 190), y0: 4.5, y1: 4.9, xa: X[2] - 2.2, xb: X[4] + 2.2, dz: .55 });
   B.evento('obst4', { tipo: 'obst', forma: 'portico', gat: l[1].z0, lead: dif(220, 200, 185), y0: 4.3, y1: 4.7, xa: X[1] - 2.2, xb: X[1] + 2.2, dz: .55 });
-  B.zona(40, 'campo').zona(-190, 'patio').zona(-560, 'campo').zona(-1340, 'campo');
+  B.zona(40, 'cidade').zona(-430, 'fabrica').zona(-900, 'fabrica');
   B.perigos();
 } };
