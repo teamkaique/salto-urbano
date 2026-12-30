@@ -1,6 +1,6 @@
 // uso: node robo.js fase [rota|main|all]
 const T=require('three'); global.window={}; const J=process.env.JOGO||require('path').join(__dirname,'../');
-eval(require('fs').readFileSync(J+'fisica.js','utf8')); eval(require('fs').readFileSync(J+'desastres.js','utf8')); eval(require('fs').readFileSync(J+'fases.js','utf8')); if(require('fs').existsSync(J+'ascensao.js'))eval(require('fs').readFileSync(J+'ascensao.js','utf8'));
+eval(require('fs').readFileSync(J+'fisica.js','utf8')); eval(require('fs').readFileSync(J+'desastres.js','utf8')); eval(require('fs').readFileSync(J+'fases.js','utf8')); if(require('fs').existsSync(J+'telhados.js'))eval(require('fs').readFileSync(J+'telhados.js','utf8')); if(require('fs').existsSync(J+'ascensao.js'))eval(require('fs').readFileSync(J+'ascensao.js','utf8'));
 const mat={}; const M=new Proxy({}, {get:(o,k)=>o[k]||(o[k]=new T.MeshBasicMaterial())});
 if(require('fs').existsSync(J+'colapso.js'))eval(require('fs').readFileSync(J+'colapso.js','utf8')); if(require('fs').existsSync(J+'metro.js'))eval(require('fs').readFileSync(J+'metro.js','utf8')); if(require('fs').existsSync(J+'submundo.js'))eval(require('fs').readFileSync(J+'submundo.js','utf8')); const nada=()=>{}; const g1=new T.BufferGeometry();
 const city={M,box:(w,h,d)=>new T.BoxGeometry(w,h,d),cyl:()=>g1,put:nada,building:nada,lamp:nada,wallLamp:nada,sign:nada,billboard:nada,acUnit:nada,waterTank:nada,sombraCanto:nada,C:c=>new T.Color(c)};
