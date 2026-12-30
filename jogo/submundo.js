@@ -74,7 +74,7 @@ window.Submundo = function (T, q) {
     for (let i = 0; i < len / 3.2; i++) SM.goteiras.push([x + rn(-hw * .8, hw * .8), yt - .15, z0 - rn(0, len), a.agua ?? y + .03, rn(0, 9), rn(.9, 2.6)]);
   }
   /* tufo de folhas que nasce na fresta */
-  function mato(x, y, z, e, n = 9) { for (let i = 0; i < n; i++) { const c = rn(.14, .42), a = rn(-1.2, 1.2), g = new T.PlaneGeometry(.045, c, 1, 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const v = (p.getY(k) + c / 2) / c; p.setXYZ(k, p.getX(k) * (1 - v * .9), p.getY(k) + c / 2, v * v * c * .5); } g.computeVertexNormals(); put(M.sgFolha, g, x, y, z + rn(-.16, .16), { ry: -e * PI / 2 + a, rx: rn(.2, .9), cast: false }); } }
+  function mato(x, y, z, e, n = 9) { (L.pelos ||= []).push({ k: 'parede', e, x: x - e * .004, y: y - .1, z, a: .9 + (z * 7.3 % 1 + 1) % 1 * .8, c: 1.3 + (z * 3.1 % 1 + 1) % 1 * 1.2 }); /* o musgo em volta (pelo.js) */ for (let i = 0; i < n; i++) { const c = rn(.14, .42), a = rn(-1.2, 1.2), g = new T.PlaneGeometry(.045, c, 1, 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const v = (p.getY(k) + c / 2) / c; p.setXYZ(k, p.getX(k) * (1 - v * .9), p.getY(k) + c / 2, v * v * c * .5); } g.computeVertexNormals(); put(M.sgFolha, g, x, y, z + rn(-.16, .16), { ry: -e * PI / 2 + a, rx: rn(.2, .9), cast: false }); } }
 
   const B = {
     setor(n, s) { L.regioes.push({ z: q.z, n, s }); return q.B; },

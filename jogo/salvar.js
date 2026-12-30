@@ -25,6 +25,14 @@ window.Progresso = function () {
   /* a fase 12 virou o Hotel Inferno: só o tempo, os pontos e a corrida parada dela recomeçam; estrelas, vitória e moedas ficam. É uma marca, e não uma versão nova,
      para o progresso continuar valendo se um aparelho ainda abrir o jogo anterior */
   function fase12(s) { if (s.hotel === 1) return s; const e = (o, dela) => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => /^11_/.test(k) === dela)); return { ...s, hotel: 1, antigo5: { best: e(s.best, true), rank: e(s.rank, true) }, best: e(s.best, false), rank: e(s.rank, false), amigos: (Array.isArray(s.amigos) ? s.amigos : []).filter(a => obj(a).l !== 11), corrida: obj(s.corrida).l === 11 ? null : s.corrida }; }
+  /* acessórios que saíram da loja em 30/12/2026: quem comprou recebe de volta o preço cheio de cada nível, inclusive a parte paga com fichas, que volta em moedas.
+     O nível comprado continua em ac, e ac.dv_* diz até que nível já foi devolvido. Assim a devolução acontece uma vez só: a marca passa pela nuvem, por outra aba, pelo código de progresso
+     e por um aparelho ainda na versão antiga, e ao juntar dois progressos vale a maior */
+  const FORA = { gancho: ['dv_gancho', 320, 480, 700], paraquedas: ['dv_paraq', 160, 260, 380], asa: ['dv_asa', 450, 650, 900] };
+  const devido = ac => { let q = 0; for (const [id, [m, ...p]] of Object.entries(FORA)) for (let i = num(obj(ac)[m], 0, 9, 0); i < Math.min(p.length, num(obj(ac)[id], 0, 9, 0)); i++) q += p[i]; return q; };
+  function devolve(o) { const q = devido(o.ac); if (!q) return 0; o.grana = Math.min(1e6, (o.grana || 0) + q); for (const [id, [m]] of Object.entries(FORA)) if (o.ac[id]) o.ac[m] = Math.max(o.ac[m] || 0, o.ac[id]); return q; }
+  /* os dois lados devolveram a mesma compra antes de se juntar: uma das devoluções sobra. v: como estava antes das duas */
+  function devolvidoDuasVezes(v, o, t) { let q = 0; for (const [m, ...p] of Object.values(FORA)) { const n = s => num(obj(obj(s).ac)[m], 0, p.length, 0); for (let i = n(v); i < Math.min(n(o), n(t)); i++) q += p[i]; } return q; }
   function validar(bruto) {
     const s = fase12(atualizar({ ...obj(bruto) })), o = { ...s }; o.unlocked = Math.round(num(s.unlocked, 1, FASES, 1)); o.grana = Math.round(num(s.grana, 0, 1e6, -1));
     o.best = {}; for (const [k, e] of Object.entries(obj(s.best))) { const m = COM.exec(k), b = obj(e); if (m && DIFS.includes(m[2])) o.best[k] = { stars: Math.round(num(b.stars, 0, 3, 0)), score: Math.round(num(b.score, 0, 1e7, 0)), time: num(b.time, 0, 3600, 0), combo: Math.round(num(b.combo, 0, 999, 0)) }; }
@@ -39,16 +47,16 @@ window.Progresso = function () {
     { const e = obj(s.est), n = k => num(e[k], 0, 1e7, 0); o.est = { mortal: n('mortal') | 0, barreira: n('barreira') | 0, combo: n('combo') | 0, fantasma: n('fantasma') | 0, dias: n('dias') | 0, km: n('km'), intocavel: !!e.intocavel, rival: !!e.rival }; o.conq = {}; for (const k of Object.keys(obj(s.conq)).slice(0, 40)) if (/^\w{1,16}$/.test(k)) o.conq[k] = 1; const d = obj(s.dia); o.dia = { d: num(d.d, 0, 1e6, 0) | 0, seq: num(d.seq, 0, 9999, 0) | 0 }; }
     o.amigos = (Array.isArray(s.amigos) ? s.amigos : []).map(obj).filter(a => typeof a.n === 'string' && num(a.l, 0, FASES - 1, -1) >= 0 && DIFS.includes(a.d) && num(a.s, 0, 1e7, -1) >= 0 && num(a.t, 0, 3600, -1) > 0).slice(-60);
     { const a = obj(s.av), h = obj(a.feito); o.av = { feito: {}, tempo: a.tempo > 0 ? num(a.tempo, 1, 36000, 0) : 0 }; for (const k of DIFS) if (h[k]) { o.av.feito[k] = 1; (o.feito[11] ||= {})[k] = 1; o.estrelas[11] = Math.max(1, o.estrelas[11] || 0); } } /* o hotel virou a fase 12: quem já venceu continua com ele vencido */
-    o.hab = {}; o.habOff = {}; for (const [k, v] of Object.entries(obj(s.hab)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.hab[k] = Math.round(num(v, 0, 9, 0)); for (const k of Object.keys(obj(s.habOff)).slice(0, 40)) if (o.hab[k]) o.habOff[k] = 1; o.ac = {}; o.eqp = {}; for (const [k, v] of Object.entries(obj(s.ac)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.ac[k] = Math.round(num(v, 0, 9, 0)); for (const e of ['costas', 'maos', 'corpo', 'bolso', 'veiculo', 'pes']) { const q = obj(s.eqp)[e]; if (typeof q === 'string' && o.ac[q]) o.eqp[e] = q; } /* acessórios: níveis comprados e o que está em cada espaço */
+    o.hab = {}; o.habOff = {}; for (const [k, v] of Object.entries(obj(s.hab)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.hab[k] = Math.round(num(v, 0, 9, 0)); for (const k of Object.keys(obj(s.habOff)).slice(0, 40)) if (o.hab[k]) o.habOff[k] = 1; o.ac = {}; o.eqp = {}; for (const [k, v] of Object.entries(obj(s.ac)).slice(0, 40)) if (/^\w{1,12}$/.test(k) && num(v, 0, 9, 0) >= 1) o.ac[k] = Math.round(num(v, 0, 9, 0)); for (const e of ['costas', 'maos', 'corpo', 'bolso', 'veiculo', 'pes']) { const q = obj(s.eqp)[e]; if (typeof q === 'string' && o.ac[q] && !FORA[q]) o.eqp[e] = q; } /* acessórios: níveis comprados e o que está em cada espaço */
     delete o.rk; { const k = obj(s.rk); if (typeof k.id === 'string' && /^[0-9a-f]{32}$/.test(k.id)) { o.rk = { id: k.id, on: k.on ? 1 : 0, ok: {} }; if (typeof k.ap === 'string') o.rk.ap = txt(k.ap, 14); for (const [c, v] of Object.entries(obj(k.ok))) if (COM.test(c)) o.rk.ok[c] = Math.round(num(v, 0, 1e7, 0)); } } // ranking online: ver ranking.js
     o.rev = Math.round(num(s.rev, 0, 1e9, 0)); // número da gravação: diz qual das cópias é a mais nova
     o.pres = {}; for (const k of Object.keys(obj(s.pres)).slice(0, 60)) if (/^[0-9a-f]{40}$/.test(k)) o.pres[k] = 1; // códigos de presente já usados
     o.fam = {}; for (const k of Object.keys(obj(s.fam)).slice(0, 40)) if (/^[a-z0-9]{8}$/.test(k)) o.fam[k] = 1; // de quais progressos este é feito: a nuvem usa para não somar moedas duas vezes
     o.corrida = corrida(s.corrida);
-    if (o.grana < 0) o.grana = 20 * Object.values(o.estrelas).reduce((a, b) => a + b, 0); o.cfg = config(s.cfg); if (s.vol !== undefined) o.vol = num(s.vol, 0, 1, 1); if (s.volMus !== undefined) o.volMus = num(s.volMus, 0, 1, .6); return o;
+    if (o.grana < 0) o.grana = 20 * Object.values(o.estrelas).reduce((a, b) => a + b, 0); devolve(o); o.cfg = config(s.cfg); if (s.vol !== undefined) o.vol = num(s.vol, 0, 1, 1); if (s.volMus !== undefined) o.volMus = num(s.volMus, 0, 1, .6); return o;
   }
   const ler = k => { try { const s = JSON.parse(localStorage.getItem(k) || 'null'); return s && typeof s === 'object' && s.best && typeof s.best === 'object' ? s : null; } catch (e) { return null; } };
-  let aviso = '';
+  let aviso = '', devolvido = 0;
   /* até 25/12/2026 a fase 13 era apagada ao reabrir; se a cópia de segurança ainda tiver a vitória, ela volta */
   function resgatar(a) { const c = ler(COPIA); if (c) for (const k of ['best', 'rank', 'estrelas', 'feito', 'fichas']) for (const [q, v] of Object.entries(obj(c[k]))) if (/^12(_|$)/.test(q) && obj(a[k])[q] === undefined) a[k] = { ...obj(a[k]), [q]: v }; }
   /* O jogo pode estar aberto em duas abas. Cada uma tem o progresso na memória, e a que gravasse por último apagava o que a outra ganhou: uma aba esquecida, ao fechar,
@@ -67,7 +75,7 @@ window.Progresso = function () {
   function poe(a, n) { for (const k of Object.keys(a)) if (n[k] === undefined) delete a[k]; for (const k of Object.keys(n)) if (mapa(a[k]) && mapa(n[k])) poe(a[k], n[k]); else if (!igual(a[k], n[k])) a[k] = clone(n[k]); }
   const cru = () => { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }; let visto = null, ultimo = null, rev = 0, limpo = true, veio = false;
   function carregar() {
-    const a = ler(CHAVE), c = ler(COPIA), nr = s => Number.isInteger(obj(s).rev) ? s.rev : 0; let v; ultimo = cru(); limpo = true;
+    const a = ler(CHAVE), c = ler(COPIA), nr = s => Number.isInteger(obj(s).rev) ? s.rev : 0; devolvido = devido(obj(a && c && nr(c) > nr(a) || !a ? c : a).ac); let v; ultimo = cru(); limpo = true;
     /* cópia mais nova que o progresso: uma aba do jogo antigo, sem a regra acima, gravou por cima. Vale a cópia, mais o que a aba antiga tiver vencido */
     if (a && c && nr(c) > nr(a)) v = validar(junta({}, validar(c), validar(a), '', false)); else if (a) { resgatar(a); v = validar(a); try { localStorage.setItem(COPIA, JSON.stringify(a)); } catch (e) {} } else if (c) { aviso = 'O progresso estava danificado. Usei a cópia de segurança.'; v = validar(c); } else v = validar({ best: {}, v: VERSAO, grana: 0 });
     visto = clone(v); rev = v.rev; return v;
@@ -84,5 +92,5 @@ window.Progresso = function () {
   const soma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
   function exportar(s) { const { antigo, antigo3, antigo4, antigo5, corrida, ...q } = s, b = btoa(unescape(encodeURIComponent(JSON.stringify(q)))); return `SALTO5-${soma(b)}-${b}`; }
   function importar(t) { const m = /SALTO5-([0-9a-z]+)-([A-Za-z0-9+/=]+)/.exec(String(t || '').replace(/\s/g, '')); if (!m || soma(m[2]) !== m[1]) return null; try { const s = JSON.parse(decodeURIComponent(escape(atob(m[2])))); return s && s.best ? validar(s) : null; } catch (e) { return null; } }
-  return { junta, carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; }, /* chegou coisa de outra aba desde a última pergunta? */ chegou() { const v = veio; veio = false; return v; } };
+  return { devolve(o) { const q = devolve(o); devolvido += q; return q; }, comDevolucao(o) { devolve(o); return o; }, devolvidoDuasVezes, get devolvido() { return devolvido; }, junta, carregar, gravar, validar, exportar, importar, CFG, VERSAO, get aviso() { return aviso; }, get falhou() { return falhou; }, /* chegou coisa de outra aba desde a última pergunta? */ chegou() { const v = veio; veio = false; return v; } };
 };
