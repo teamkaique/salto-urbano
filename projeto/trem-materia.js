@@ -7,7 +7,7 @@ window.TremMateria = function (T, city, low) {
   const vazia = (() => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; })();
   /* uS: quanto o mundo já andou (dentro da volta de uPer metros); tRua: altura dos prédios de cada lado, a cada 4 m; uCid, uTun, uPon: quanto se está na cidade, no túnel, na ponte */
   const U = { uS: { value: 0 }, uPer: { value: 240 }, tRua: { value: vazia }, uCid: { value: 1 }, uTun: { value: 0 }, uPon: { value: 0 }, uSolD: { value: new T.Vector3(.6, .35, -.72) }, uTp: { value: 0 }, uLuzC: { value: new T.Color(1, .72, .42) }, uCeuC: { value: new T.Color(.42, .55, .78) }, tRui: vis.G.tRu };
-  const CAB = `varying vec3 vWP,vWN;varying vec2 vU;uniform sampler2D tRua,tRui;uniform float uS,uPer,uCid,uTun,uPon,uTp;uniform vec3 uSolD,uLuzC,uCeuC;
+  const CAB = `varying vec3 vWP,vWN;varying vec2 vU;uniform sampler2D tRua,tRui;uniform float uS,uPer,uCid,uTun,uPon,uTp;uniform vec3 uSolD,uLuzC,uCeuC,uHor,uZen,uGlo;uniform float uDia;
     float hs1(float n){return fract(sin(n*12.9898)*43758.5453);}float hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float altR(float lado,float s){vec2 h=texture2D(tRua,vec2(s/uPer,.5)).rg;return (lado<0.?h.r:h.g)*128.;}
     /* sol entre os prédios: segue a linha até a fachada do lado do sol e vê se passa por cima dela */
