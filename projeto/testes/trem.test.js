@@ -48,7 +48,7 @@ const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = pr
     ok('O medidor de perigo aparece no descarrilamento, na ponte e na batida', ['Batida', 'Descarrilamento', 'Ponte'].every(q => r.vis.includes(q)), r.vis);
     const v = await p.evaluate(async () => { const d = __dbg; d.ir('menu'); await new Promise(q => setTimeout(q, 300)); d.start(0); for (let i = 0; i < 30; i++) { d.passo({ x: 0, z: -1 }); if (i % 2) d.mostrar(1 / 60); } return { trem: !!(d.L && d.L.trem), ativo: !!window.Trem.ativo, breu: d.city ? d.city.breu : 0, passo: d.fis.step.toString().includes('passo0') }; });
     ok('De volta às outras fases, nada do trem sobra', !v.trem && !v.ativo && !v.passo, JSON.stringify(v));
-    ok('Nenhum erro no jogo', !x.erros.length, x.erros.slice(0, 3).join(' | ')); await x.fim();
+    ok('Nenhum erro no jogo', !x.erros.length, x.erros.slice(0, 3).join(' | ')); await x.fim(); }
   }
   console.log(`\n${n - ruim} de ${n} conferências passaram`); process.exit(ruim ? 1 : 0);
 })().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); });
