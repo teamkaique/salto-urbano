@@ -137,7 +137,7 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   const ps = (...t) => ['pass', { teto: t }];
   enche('V1', 1, -130, -448, [ps(['ac', .4]), 'dd', ps(['fan', .3], ['ac', .7]), 'pass', ps(['barra', .5])], 1, 8, 0);
   enche('V2', 2, -250, -368, [ps(['ac', .3]), ps(['resist', .6]), 'dd', 'pass'], 1, 9, 1); enche('W2', 2, -512, -786, ['box', ['box', { tinta: 'tVerde' }], ps(['ac', .5]), 'box', 'dd'], 1.2, 9, 2);
-  enche('V3', 3, -470, -915, [ps(['ac', .5]), 'box', ps(['fan', .4]), 'dd', ['box', { tinta: 'tFerr' }]], 1.2, 10, 3);
+  enche('V5', 3, -426, -466, [ps(['ac', .5]), 'box'], .6, 9, 2); enche('V3', 3, -470, -915, [ps(['ac', .5]), 'box', ps(['fan', .4]), 'dd', ['box', { tinta: 'tFerr' }]], 1.2, 10, 3);
   enche('V4', 4, -76, -182, ['pass', ps(['ac', .5]), 'pass', 'dd'], 1, 8, 2); enche('W4', 4, -328, -690, ['stack', 'pass', 'hopper', 'dd', 'box'], 1.5, 11, 4);
   B.zona(40, 'cidade').zona(-430, 'fabrica').zona(-900, 'fabrica');
   B.perigos();
