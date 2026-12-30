@@ -23,7 +23,7 @@ async function nucleo(c, semente, o) {
     const ant = alvo(pts[Math.max(0, a.wi - 1)]), baixo = Math.min(ant.y, w.y);
     if (!P.g && !['agarra', 'sobe', 'parede', 'vault', 'escala'].includes(P.st)) { const f = Y.prever(); if (!f) v += 600; else if (f.y < baixo - 1.2) v += 300; } else if (p.y < baixo - 1.5) v += 250;
     for (const k of [E.tViga, E.tEstreito, E.tTomba, E.tObst]) if (k.z < 1e6) { const b = k.caixa(W.t, p); if (b && b[1] < p.y + P.h + 1.5 && b[4] > p.y && Math.abs((b[2] + b[5]) / 2 - p.z) < 10) v += 40; }
-    for (const k in E.est) { const u = E.est[k]; if (!u || !u.obst) continue; const z = W.t * E.V - u.s, d = p.z - z; if (d > 0 && d < 70 && p.x > u.xa - .5 && p.x < u.xb + .5 && p.y + .9 > u.y0 && P.g) v += (70 - d) * 3; } /* viaduto ou pórtico vindo: quem está alto demais para passar deslizando tem de descer antes */
+    for (const k in E.est) { const u = E.est[k]; if (!u || !u.obst) continue; const z = W.t * E.V - u.s, d = p.z - z; if (d > 0 && d < 70 * E.K && p.x > u.xa - .5 && p.x < u.xb + .5 && p.y + .9 > u.y0 && P.g) v += (70 * E.K - d) * 3; } /* viaduto ou pórtico vindo: quem está alto demais para passar deslizando tem de descer antes */
     v -= Math.min(4, P.hs * .15); if (P.stumbleT > 0) v += 3; return v;
   };
   let wi = 0, t = 0, prev = null, stuck = 0; const mortes = [], maxT = o.max || 520, grava = o.grava ? [] : null;
@@ -41,7 +41,7 @@ async function nucleo(c, semente, o) {
   return { fim: wi >= pts.length - 1 && Math.abs(P.p.z - L.fimZ) < 4, tempo: +W.t.toFixed(1), mortes, wi, n: pts.length, z: +P.p.z.toFixed(1), grava, disparos: Object.keys(E.est).filter(k => E.est[k]) };
 }
 async function corre(D, semente = 1, o = {}) {
-  const L = o.L || monta(D), Y = window.Fisica(), { W, P } = Y; Y.build(L.boxes, L.movers, L); W.letal = true; const RG = window.Trem.Regras({ L, W, P, D }); Y.reset({ x: 0, y: L.y0, z: -1.5 }, Math.PI); RG.reset(-1.5, true); const ev = {}; let on = (id, d) => { const k = id + (d && d.tipo ? ':' + d.tipo : ''); ev[k] = (ev[k] || 0) + 1; };
+  const L = o.L || monta(D), Y = window.Fisica(), { W, P } = Y; Y.build(L.boxes, L.movers, L); W.letal = true; Y.modo('trem'); const RG = window.Trem.Regras({ L, W, P, D }); Y.reset({ x: 0, y: L.y0, z: -1.5 }, Math.PI); RG.reset(-1.5, true); const ev = {}; let on = (id, d) => { const k = id + (d && d.tipo ? ':' + d.tipo : ''); ev[k] = (ev[k] || 0) + 1; };
   const passo = I => { Y.step(1 / 120, I); RG.passo(1 / 120); };
   const r = await nucleo({ Y, W, P, L, RG, sim: passo, real: passo, morto: () => P.morto || RG.morte || P.p.y < L.killY, porque: () => RG.morte || (P.morto ? 'armadilha' : 'queda'), vivo: () => true, silencio: v => { W.on = v ? nada : on; },
     volta: () => { let c = null; for (const k of L.cps) if (k.z >= P.p.z - .5 && (!c || k.z < c.z)) c = k; const p = c ? { x: c.x, y: c.y + .05, z: c.z } : { x: 0, y: L.y0, z: -1.5 }; Y.reset(p, Math.PI); P.inv = 1; RG.reset(p.z, !c); return p; } }, semente, { ...o, grava: o.grava || !!process.env.G });

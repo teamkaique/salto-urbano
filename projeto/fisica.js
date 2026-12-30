@@ -3,7 +3,7 @@
 window.Fisica = function () {
   const R = .33, HS = 1.75, HL = .85, HB = 1.0, DEGRAU = .45, REACH = 1.95, CELL = 4; let G = 30, RUN = 8.3, JUMP = 11.4, J0 = 10.7, KJ = 1;
   /* a aventura usa um corpo mais pesado: corre menos, sobe menos e fica preso ao apoio que escolheu */
-  function modo(av) { W.av = !!av; /* 'livre' é a cidade aberta: os apoios da aventura com o fôlego das corridas */ [G, RUN, JUMP, J0, KJ] = av === 'desce' ? [25, 8.6, 9.6, 8.6, .95] : av === 'livre' ? [27, 8.1, 10.9, 10.1, .96] : av ? [25, 7.2, 9.9, 9.2, .91] : [30, 8.3, 11.4, 10.7, 1]; W.fluxo = false; if (av === 'desce') { W.av = false; av = false; } W.terr = null; if (!av) { W.foco = null; W.guarda = false; } }
+  function modo(av) { W.av = !!av; /* 'livre' é a cidade aberta: os apoios da aventura com o fôlego das corridas */ [G, RUN, JUMP, J0, KJ] = av === 'desce' ? [25, 8.6, 9.6, 8.6, .95] : av === 'trem' ? [30, 10, 11.4, 10.7, 1] : av === 'livre' ? [27, 8.1, 10.9, 10.1, .96] : av ? [25, 7.2, 9.9, 9.2, .91] : [30, 8.3, 11.4, 10.7, 1]; W.fluxo = false; if (av === 'desce' || av === 'trem') { W.av = false; av = false; } /* 'trem': as corridas, com o passo mais largo de quem foge em cima de um trem sem freio */ W.terr = null; if (!av) { W.foco = null; W.guarda = false; } }
   const HAB0 = { folego: 0, duplo: 0, maos: 0, pouso: 0, colete: 0 };
   /* acessórios equipados: tudo zero quando não há nenhum. ader = quanto a mais a parede de metal ou vidro segura; par e asa = descida por segundo; jato = segundos de empuxo; gancho = alcance */
   const EQ0 = { salto: 0, ader: 0, par: 0, asa: 0, jato: 0, jatoV: 3, gancho: 0, cargas: 0, escV: 60, bici: 0, biciP: 1, moto: 0 };
