@@ -21,17 +21,18 @@ window.Fases = function (T, city) {
       fimPrep() { last = null; return B; },
       roof(len, w = 8, o = {}) {
         if (DZ.aoTelhado) DZ.aoTelhado();
-        const n = L.roofs.length, bx = o.oco ? 3.4 : 0; city.building(o.torre ? 3 : fach[n % fach.length], x, z - len / 2, w, len, y - bx, PE(y), true, 2);
+        const tl = DZ.aoTelhado ? null : DZ.tel, n = L.roofs.length, bx = o.oco ? 3.4 : 0; city.building(o.torre ? 3 : fach[n % fach.length], x, z - len / 2, w, len, y - bx, PE(y), true, 2, tl && !o.oco && !o.dentro ? tl.piso() : null);
         addBox(x - w / 2, y - PE(y), z - len, x + w / 2, y - bx, z, null, { surf: o.surf });
         cur = { x, y, z0: z, z1: z - len, w, len }; L.roofs.push(cur); if (o.surf === 'terra') put(M.leaf, box(w - .6, .03, len, 2), x, y + .012, z - len / 2, { cast: false });
         if (!o.limpo && !o.surf && !DZ.aoTelhado && !def.gigante && !def.demolicao && !def.trilhos) (L.pelos ||= []).push({ k: 'beira', x, y, z0: z, z1: z - len, w }); /* musgo junto da mureta: só enfeite (pelo.js) */
-        if (!o.limpo) for (const e of [-1, 1]) {
+        if (tl) { if (!o.limpo) for (const e of [-1, 1]) addBox(x + e * w / 2 - (e > 0 ? .3 : 0), y, z - len, x + e * w / 2 + (e < 0 ? .3 : 0), y + .35, z, null, { grab: false }); tl.veste(cur, o); }
+        if (!o.limpo && !tl) for (const e of [-1, 1]) {
           addBox(x + e * w / 2 - (e > 0 ? .3 : 0), y, z - len, x + e * w / 2 + (e < 0 ? .3 : 0), y + .35, z, M.conc, { grab: false }); put(M.steel, box(.36, .04, len), x + e * (w / 2 - .15), y + .37, z - len / 2);
           if (rng() < .6) { const px = x + e * (w / 2 - .55); put(M.steel, cyl(.05, len * .8, 8), px, y + .1, z - len / 2, { rx: Math.PI / 2 }); for (let k = 0; k < 4; k++) put(M.dark, box(.2, .08, .1), px, y + .04, z - len * (.2 + k * .2)); }
         }
         for (const e of [z - .02, z - len + .02]) put(M.steel, box(w, .05, .12), x, y + .005, e, { cast: false });
         if (D === 0 && !def.treino) for (const k of [0, .7]) for (const e of [-1, 1]) put(M.seta, box(.9, .02, .2), x + e * .3, y + .03, z - len + 2.6 + k, { ry: e * -.75, cast: false }); // no fácil, setas no piso apontam o caminho
-        if (!o.vazio && !DZ.aoTelhado) {
+        if (!o.vazio && !DZ.aoTelhado && !tl) {
           if (rng() < .7 && len > 11) later.push([cur, rnd(.2, .8), rng() < .5 ? -1 : 1]);
           if (rng() < .5) { const e = rng() < .5 ? -1 : 1, vx = x + e * (w / 2 - .16), vz = z - len * rnd(.2, .8); put(M.steel, cyl(.03, 3.6, 6), vx, y + 2, vz); for (let k = 0; k < 4; k++) put(M.steel, box(.9 - k * .16, .02, .02), vx, y + 2.6 + k * .32, vz); }
           if (rng() < .5) { const e = rng() < .5 ? -1 : 1, vx = x + e * (w / 2 - .5), vz = z - len * rnd(.25, .75); put(M.steel, cyl(.12, .9, 10), vx, y + .45, vz); put(M.steel, new T.ConeGeometry(.22, .18, 12), vx, y + 1, vz); L.vapor.push({ x: vx, y: y + 1.1, z: vz }); }
@@ -203,7 +204,7 @@ window.Fases = function (T, city) {
       sotao(len, w, nome, e = 1) {
         const y0 = y, zi = z, zf = z - len, hx = x + e * (w / 2 - 1.7), h0 = z - 4.2, h1 = z - 7; B.roof(len, w, { oco: true, vazio: true }); const fl = y0 - 3.4, cx = cur.x;
         for (const s of [-1, 1]) addBox(cx + s * w / 2 - (s > 0 ? .35 : 0), fl, zf, cx + s * w / 2 + (s < 0 ? .35 : 0), y0 - .35, zi, M.tijolo); addBox(cx - w / 2, fl, zi - .35, cx + w / 2, y0 - .35, zi, M.tijolo);
-        for (const [a, b, c, d] of [[cx - w / 2, cx + w / 2, h0, zi], [cx - w / 2, cx + w / 2, zf, h1], [cx - w / 2, hx - 1.1, h1, h0], [hx + 1.1, cx + w / 2, h1, h0]]) if (b - a > .05) { addBox(a, y0 - .35, c, b, y0, d, M.roof, { tile: 8 }); }
+        for (const [a, b, c, d] of [[cx - w / 2, cx + w / 2, h0, zi], [cx - w / 2, cx + w / 2, zf, h1], [cx - w / 2, hx - 1.1, h1, h0], [hx + 1.1, cx + w / 2, h1, h0]]) if (b - a > .05) { addBox(a, y0 - .35, c, b, y0, d, DZ.tel ? DZ.tel.mt('lajota') : M.roof, { tile: DZ.tel ? 2 : 8 }); }
         const pa = hx - 1.25, pb = hx + 1.25; for (const [a, b, c, d] of [[cx - w / 2, pa, fl, y0 - .35], [pb, cx + w / 2, fl, y0 - .35], [pa, pb, fl + 2.5, y0 - .35]]) if (b - a > .05) addBox(a, c, zf, b, d, zf + .35, M.tijolo, { grab: false });
         for (const s of [-1, 1]) { put(M.hazard, box(.12, .14, 2.9), hx + s * 1.12, y0 + .05, (h0 + h1) / 2); put(M.hazard, box(2.3, .14, .12), hx, y0 + .05, s > 0 ? h0 : h1); } put(M.vidro, box(2.1, .05, .8), hx, y0 + .03, h0 - .45, { rx: .12 });
         for (let q = zi - 3; q > zf + 2; q -= 5) { put(M.lamp, box(.9, .06, .2), cx, y0 - .42, q, { cast: false }); } addBox(cx - e * (w / 2 - 1), fl, zi - 9.6, cx - e * (w / 2 - 2.1), fl + 1.1, zi - 8.5, M.crate, { tile: 1.1 }); for (let i = 0; i < 3; i++) B.coin(hx, fl + 1.1, zi - 9 - i * 1.4);
@@ -302,7 +303,7 @@ window.Fases = function (T, city) {
           else for (let j = 0; j < 4; j++) L.lugares.push({ x: cx - e * (W / 2 - .75 - (j % 2) * .55), y, z: cz + (j - 1.5) * 1.25, ry: -e * Math.PI / 2 }); break; } } });
       if (L.finish) { const f = L.finish, r = L.roofs[L.roofs.length - 1], z = Math.max(r.z1 + 1.1, f.z - 3.2); L.equipes.push({ x: f.x + (f.w / 2 - 1.7), y: f.y, z, ry: 0, so: true }); for (const q of [-1, 1]) L.lugares.push({ x: f.x - f.w / 2 + 1.1 + (q > 0 ? .9 : 0), y: f.y, z: z + .2 * q, ry: 0 }); }
     }
-    if (window.Desastres) Object.assign(B, window.Desastres(T, DZ)); if (def.gigante || def.trilhos) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = def.desce ?? -59.7; } if (def.colapso) Object.assign(B, window.Colapso(T, DZ)); if (def.trilhos) Object.assign(B, window.Metro(T, DZ)); if (def.trem) { Object.assign(B, window.Trem(T, DZ)); y = L.y0 = 4.05; } if (def.submundo) Object.assign(B, window.Submundo(T, DZ)); if (def.hotel) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = -59.7; Object.assign(B, window.Hotel(T, DZ)); } if (def.serra) Object.assign(B, (def.cross ? window.Cross : window.Serra)(T, DZ)); def.build(B); if (L.linhas) L.linhas.monta(); if (L.cena && L.cena.monta) L.cena.monta(); for (const c of L.cenas) if (c.monta) c.monta(); B.extras(); mirantes(); L.killY = Math.min(...L.roofs.map(r => r.y)) - 16; L.fimZ = L.finish ? L.finish.z : z;
+    if (window.Desastres) Object.assign(B, window.Desastres(T, DZ)); if (def.gigante || def.trilhos) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = def.desce ?? -59.7; } if (def.colapso) Object.assign(B, window.Colapso(T, DZ)); if (def.trilhos) Object.assign(B, window.Metro(T, DZ)); if (def.trem) { Object.assign(B, window.Trem(T, DZ)); y = L.y0 = 4.05; } if (def.tema && window.Telhados) { DZ.tel = window.Telhados(T, DZ, window.Telhados.TEMAS[def.tema]); Object.assign(B, DZ.tel.B); } if (def.submundo) Object.assign(B, window.Submundo(T, DZ)); if (def.hotel) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = -59.7; Object.assign(B, window.Hotel(T, DZ)); } if (def.serra) Object.assign(B, (def.cross ? window.Cross : window.Serra)(T, DZ)); def.build(B); if (L.linhas) L.linhas.monta(); if (L.cena && L.cena.monta) L.cena.monta(); for (const c of L.cenas) if (c.monta) c.monta(); B.extras(); mirantes(); L.killY = Math.min(...L.roofs.map(r => r.y)) - 16; L.fimZ = L.finish ? L.finish.z : z; if (DZ.tel) DZ.tel.fecha();
     if (def.gigante) { /* o caminho sobe 215 m: o limite da queda e a altura dos prédios em volta acompanham a altura de cada trecho */
       const R = L.roofs, baixo = v => { let m = 1e9; for (const r of R) if (r.z0 + 8 > v && r.z1 - 8 < v && r.y < m) m = r.y; if (m > 1e8) { let d = 1e9; for (const r of R) { const k = Math.min(Math.abs(r.z0 - v), Math.abs(r.z1 - v)); if (k < d) { d = k; m = r.y; } } } return m; };
       L.quedaEm = v => { const m = baixo(v); return m < -58 ? -90 : Math.max(m - 16, -57.4); }; L.perfil = v => { let a = 0; for (const k of [-70, -35, 0, 35, 70]) a += baixo(v + k); return a / 5; }; if (def.desce) { const p = L.perfil; L.perfil = v => Math.max(-59.7, Math.min(24, p(v) - 46)); } // na descida o prédio é o mais alto em volta
@@ -314,21 +315,23 @@ window.Fases = function (T, city) {
 
   /* ---------- os mapas ---------- */
   const LEVELS = [
-    { name: 'Primeiro salto', lema: 'Bairro de tijolos', hab: 'Corrida, vault e bordas', time: 170, hour: 15.2, fach: [0, 4, 2], ceu: 'limpo', semente: 11, build: B => {
+    { name: 'Primeiro salto', lema: 'Bairro de tijolos', hab: 'Corrida, vault e bordas', time: 170, hour: 15.2, fach: [0, 4, 2], ceu: 'limpo', semente: 11, tema: 'bairro', mapa: 2, build: B => {
       B.roof(18, 9).coins(.35, .9, 4).mureta(.55);
       B.rota('Marquises', { dif: 1 }, [[2.5, 6.6, -.6, 3, 2.4], [7.5, 7, .4, 3, 2.4], [13, 7, 1.2, 3.4, 2.4]]);
       B.gap(3).roof(13, 8).arc(3).chamine(.5, -2.2).espinhos(.6, 1.4, 3, 2);
-      B.gap(3.4, 0, 1.6).roof(22, 8).arc(3).mureta(.28).banco(.6, -1.6).jato(.6, 2, 1).coins(.8, .95, 2);
-      B.gap(2.5, 2.6).roof(16, 8).cp(.2).casinha(.62, 2.1, 3, 3.4).desafio('Topo da casinha', .62, 2.1, 2.4).laser(.85, 'baixo', 1, true);
+      B.gap(3, 0, 1.2).apartamento(21, 8, { acima: 7 }); // por dentro do prédio: sala, cozinha, quarto e a janela
+      B.gap(2.8, -1.8).roof(16, 9).arc(3).cp(.2).casinha(.62, 2.1, 3, 3.4).desafio('Topo da casinha', .62, 2.1, 2.4).laser(.85, 'baixo', 1, true);
       B.rota('Fundos do prédio', { seg: true, dif: 2 }, [[2, -5.4, -4.4, 4, 3], [7.4, -6.2, -3.6, 3, 3], [12.4, -6.2, -2.4, 3.4, 3]]);
-      B.gap(3, -2).roof(14, 7).arc(4).tank(.55, 1).se(2, b => b.mureta(.35));
-      B.gap(3, 0, -1).sotao(20, 8, 'Sótão da pensão', 1).janela(.68, -1.6).coins(.2, .5, 3, -1.6);
-      B.gap(3, -1.6).roof(18, 8).arc(3).cp(.15).espinhos(.42).degraus(.66, 2, -1.8).jato(.7, 2, 1);
-      B.gap(2.6, 1).quedas(2).roof(18, 8).jatos(.35, .6, 2, 1).mureta(.8);
+      B.gap(2.6).beiral(14, 1); // rente à fachada, com o vazio do outro lado
+      B.gap(2.6, 0, -1).sotao(20, 8, 'Sótão da pensão', 1).janela(.68, -1.6).coins(.2, .5, 3, -1.6);
+      B.gap(1.6, -.3).ladeira(22, -8.6, { obs: [[.3, -1.7], [.52, 1.9, 'mansarda'], [.76, -1.2], [.42, 0, 'fio'], [.9, 0, 'fio']], moedas: [[.16, 0], [.3, 1.6], [.52, -1.6], [.76, 1.8], [.9, 0]], pts: [[.1, .4], [.3, 1.5], [.52, -1.5], [.76, 1.6], [.93, .6]] });
+      B.gap(1.4, -.8).roof(17, 9).cp(.2).espinhos(.5).degraus(.72, 2, -1.8).jato(.76, 2, 1);
+      B.gap(2.6, 1).quedas(2).roof(17, 8).jatos(.35, .6, 2, 1).mureta(.8);
       B.andaime(3, 1.6).roof(17, 8).cp(.25).chamine(.6, 2.2).mureta(.7, -1.2, 4);
       B.veloz('Varal expresso', -1, [[5, .2], [14.6, .5], [24.4, .4]]);
       B.gap(3.4, -1.6).passarela(12, 3.4).mureta(.5, 0, 3.2, .8).roof(15, 8).coins(.2, .8, 4).se(1, b => b.espinhos(.6, -1.6, 3));
       B.chamineCai().roof(22, 9).cp(.12).mureta(.35).laser(.55, 'baixo', 0, true).coins(.4, .6, 3).finish(.82);
+      B.tempo([[0, 0, .22], [.3, .05, .3], [.5, .55, .75], [.68, .72, 1], [.86, .3, .6], [1, 0, .3]]);
     } },
     { name: 'Dutos e molas', lema: 'Distrito industrial', hab: 'Deslize, vapor e tubulações', time: 200, hour: 16.4, fach: [1, 4, 1], ceu: 'fumaca', semente: 12, build: B => {
       B.roof(18, 9).duct(.55).coins(.45, .65, 3, 0, .6);
