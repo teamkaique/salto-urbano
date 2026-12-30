@@ -36,7 +36,8 @@ window.Efeitos = function (T, renderer, scene, camera, low) {
   // pássaros ao longe
   const BN = low ? 8 : 16, bg = new T.BufferGeometry(), bp = new Float32Array(BN * 18); bg.setAttribute('position', new T.BufferAttribute(bp, 3)); const aves = new T.Mesh(bg, new T.MeshBasicMaterial({ color: 0x23262b, side: T.DoubleSide })); aves.frustumCulled = false; scene.add(aves); let bt = 0;
   const voa = dt => { bt += dt; const c = camera.position; for (let i = 0; i < BN; i++) { const a = bt * .16 + i * .09 + (i % 3) * .05, R = 46 + (i % 5) * 3, x = c.x + Math.cos(a) * R, z = c.z - 30 + Math.sin(a) * R, y = c.y + 13 + (i % 4) * 1.6 + Math.sin(bt * .7 + i) * 1.2, f = Math.sin(bt * 9 + i * 2) * .42, dx = -Math.sin(a), dz = Math.cos(a), sx = dz, sz = -dx, w = .85; bp.set([x + dx * .35, y, z + dz * .35, x - dx * .3, y, z - dz * .3, x + sx * w, y + f, z + sz * w, x + dx * .35, y, z + dz * .35, x - sx * w, y + f, z - sz * w, x - dx * .3, y, z - dz * .3], i * 18); } bg.attributes.position.needsUpdate = true; };
-  function setClima(c, noite) { chuva.visible = c === 'chuva'; aves.visible = c !== 'chuva' && c !== 'serra' && !noite; }
+  let chv = 0, chB = 0; /* chuva da fase, ou garoa de passagem; some debaixo de teto */ function chove(k, dentro) { const q = dentro ? 0 : Math.max(chB, k || 0); chv += (q - chv) * .12; chuva.visible = chv > .03; chuva.material.opacity = .32 * chv; }
+  function setClima(c, noite) { chB = chv = c === 'chuva' ? 1 : 0; chuva.material.opacity = .32; chuva.visible = c === 'chuva'; aves.visible = c !== 'chuva' && c !== 'serra' && !noite; }
   let blur = 0, trail = 0;
   function impact(x, y, z, s) { ring.position.set(x, y + .04, z); ringT = 1; ringS = s; ring.visible = true; }
   function update(dt, o) { // o: {speed, air, hands:[v,v], fp}
@@ -60,5 +61,5 @@ window.Efeitos = function (T, renderer, scene, camera, low) {
     final.uniforms.bl.value = blur; final.uniforms.gl.value = .16 + .62 * night; draw(final, null); return info;
   }
   resize();
-  const api = { quem: null, liga(i) { imagem = i; [main, a, b].forEach(r => r.dispose()); resize(); }, get imagem() { return imagem; }, update, render, resize, impact, setClima, setRastro, set simples(v) { simples = v; }, get simples() { return simples; } }; return api;
+  const api = { quem: null, liga(i) { imagem = i; [main, a, b].forEach(r => r.dispose()); resize(); }, get imagem() { return imagem; }, update, render, resize, impact, setClima, chove, setRastro, set simples(v) { simples = v; }, get simples() { return simples; } }; return api;
 };
