@@ -3,7 +3,7 @@
    Em pé e deitado são duas arrumações separadas. */
 window.Botoes = function (g) {
   const $ = id => document.getElementById(id), corpo = document.body, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-  const NOME = { tJump: 'PULAR', tSlide: 'DESLIZAR', tFlip: 'MORTAL', tAtk: 'GOLPE', tDef: 'DEFESA', tHab: 'LENTO', tEq: 'COSTAS', tGn: 'GANCHO', tBi: 'VEÍCULO', tTu: 'TURBO', tPause: 'PAUSA', tCam: 'CÂMERA' }, IDS = Object.keys(NOME);
+  const NOME = { tJump: 'PULAR', tSlide: 'DESLIZAR', tFlip: 'MORTAL', tAtk: 'GOLPE', tDef: 'DEFESA', tHab: 'LENTO', tEq: 'COSTAS', tBi: 'VEÍCULO', tTu: 'TURBO', tPause: 'PAUSA', tCam: 'CÂMERA' }, IDS = Object.keys(NOME);
   const lado = () => innerWidth > innerHeight ? 'l' : 'p', tam = id => id === 'tPause' || id === 'tCam' ? 48 : (id === 'tJump' ? 92 : 74) * (g.cfg().bt || 1), guardadas = () => (g.cfg().pos || {})[lado()] || {};
   /* de medida guardada para o centro na tela, e de volta */
   const centro = (id, [h, dx, v, dy]) => { const direita = !!h !== !!g.cfg().canhoto, r = tam(id) / 2 + 2; return [clamp(direita ? innerWidth - dx : dx, r, innerWidth - r), clamp(v ? dy : innerHeight - dy, r, innerHeight - r)]; };

@@ -24,6 +24,7 @@ window.Fases = function (T, city) {
         const n = L.roofs.length, bx = o.oco ? 3.4 : 0; city.building(o.torre ? 3 : fach[n % fach.length], x, z - len / 2, w, len, y - bx, PE(y), true, 2);
         addBox(x - w / 2, y - PE(y), z - len, x + w / 2, y - bx, z, null, { surf: o.surf });
         cur = { x, y, z0: z, z1: z - len, w, len }; L.roofs.push(cur); if (o.surf === 'terra') put(M.leaf, box(w - .6, .03, len, 2), x, y + .012, z - len / 2, { cast: false });
+        if (!o.limpo && !o.surf && !DZ.aoTelhado && !def.gigante && !def.demolicao && !def.trilhos) (L.pelos ||= []).push({ k: 'beira', x, y, z0: z, z1: z - len, w }); /* musgo junto da mureta: só enfeite (pelo.js) */
         if (!o.limpo) for (const e of [-1, 1]) {
           addBox(x + e * w / 2 - (e > 0 ? .3 : 0), y, z - len, x + e * w / 2 + (e < 0 ? .3 : 0), y + .35, z, M.conc, { grab: false }); put(M.steel, box(.36, .04, len), x + e * (w / 2 - .15), y + .37, z - len / 2);
           if (rng() < .6) { const px = x + e * (w / 2 - .55); put(M.steel, cyl(.05, len * .8, 8), px, y + .1, z - len / 2, { rx: Math.PI / 2 }); for (let k = 0; k < 4; k++) put(M.dark, box(.2, .08, .1), px, y + .04, z - len * (.2 + k * .2)); }

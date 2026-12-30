@@ -148,8 +148,8 @@ window.Hotel.Frente = function (T, g) {
   const quedaChefe = e => { e.brilho.visible = false; e.h.m = 'caido'; e.h.t = -6; e.c.derrubar({ x: 1.5, y: 2, z: -4 }); chefeFora = true; g.pontos(1200); g.toast('O chefe caiu com o letreiro', ''); };
 
   /* ================= bicicletas ================= */
-  const BC = window.Bicicleta(T), biciG = []; function novaBici() { /* o modelo está em bicicleta.js, o mesmo do acessório; aqui, com os materiais do hotel */
-    const G = BC.modelo({ ac: city.M.hoVelu || city.M.steel, pr: city.M.hoPret || city.M.dark, al: city.M.hoAco || city.M.steel }); world.add(G); if (city.sonda && city.sonda.oculta) city.sonda.oculta.push(G); biciG.push(G); return G;
+  const BC = window.Bicicleta(T), biciG = []; function novaBici() { /* o mesmo modelo do acessório */
+    const G = BC.modelo(); if (city.compart) city.compart.add(G.mat); world.add(G); if (city.sonda && city.sonda.oculta) city.sonda.oculta.push(G); biciG.push(G); return G;
   }
   for (let i = 0; i < 5; i++) novaBici();
   function chamaBici(d) {
