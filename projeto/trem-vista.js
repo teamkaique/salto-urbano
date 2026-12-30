@@ -181,8 +181,8 @@ window.Trem.Frente = function (T, g) {
     passo(dt, p) { if (RG.morte && !morteTipo) { morteTipo = RG.morte; return true; } return false; },
     cinema(dt) { if (!trava) return false; trava.t += dt; const f = P.p.z < L.finish.z + 12 && P.p.z > L.finish.z - 30 ? { x: P.p.x, y: P.p.y, z: P.p.z } : L.finish, al = bat ? bat.alvo : { x: 0, y: 3, z: f.z + 30 }, t = trava.t;
       /* duas tomadas: primeiro rente aos destroços pegando fogo, enchendo a tela; depois ao lado de quem chegou, com a batida atrás */
-      if (t < 3) { const u = sm(t / 3), sx = f.x < al.x ? -1 : 1; camera.position.set(al.x + sx * mix(13, 8.5, u), mix(2.2, 3.6, u), al.z + mix(-16, -9, u)); camera.lookAt(al.x - sx * 1.5, 2.6, al.z + 2); }
-      else { const u = sm((t - 3) / 3.4), dz = Math.sign(al.z - f.z) || 1; camera.position.set(f.x - 3.2 - u * 2, f.y + mix(1.6, 3.4, u), f.z - dz * mix(5.5, 9, u)); camera.lookAt(mix(f.x, al.x, .35), mix(f.y + 1.2, 3, .3), mix(f.z, al.z, .4)); }
+      if (t < 3) { const u = sm(t / 3), sx = f.x < al.x ? -1 : 1; camera.position.set(al.x + sx * mix(9.6, 7.4, u), mix(2.2, 3.6, u), al.z + mix(-16, -9, u)); camera.lookAt(al.x - sx * 1.5, 2.6, al.z + 2); }
+      else { const u = sm((t - 3) / 3.4), dz = Math.sign(al.z - f.z) || 1; camera.position.set(f.x + (f.x < 0 ? 1 : -1) * (3.2 + u * 1.6), f.y + mix(1.6, 3.2, u), f.z - dz * mix(5.5, 9, u)); camera.lookAt(mix(f.x, al.x, .35), mix(f.y + 1.2, 3, .3), mix(f.z, al.z, .4)); }
       if (t > 6.4) trava = null; return true; },
     desenha(dt, p, cm, vivo) {
       if (trava && g.jogando && !g.jogando()) W.t += dt; /* na cena final o trem segue andando e a batida continua ao fundo */
