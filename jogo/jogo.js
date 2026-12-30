@@ -603,10 +603,11 @@ function after(dt) {
   city.update(dt, P.p, camera.position, mode === 'play' && save.hora === 'ciclo' && !treino ? dt * (def.dia || (emAv() ? .006 : .03)) : 0); const ar = P.st === 'ar' || P.st === 'queda' && true, jogando = mode === 'play', v = Math.hypot(P.v.x, P.v.y, P.v.z);
   alvoT -= dt; if (alvoT <= 0) { alvoT = .03; pousoAlvo = jogando && ar && !emAv() && P.airT > .1 && (treino || DIF[save.dif].k < 2) ? fis.prever() : null; if (pousoAlvo && P.p.y - pousoAlvo.y < .3 && P.v.y < 0) pousoAlvo = null; quedaAlta = null; if (jogando && ar && W.terr && P.airT > .1) { const q = fis.prever(); if (q && P.leve === 1 && q.imp > 15.5 && q.imp > W.eq.amort) quedaAlta = q; } } else if (quedaAlta) quedaAlta.t = Math.max(0, quedaAlta.t - dt);
   avisoQueda(jogando && ar ? quedaAlta : null);
+  if (city.garoa !== undefined && L) { const zg = P.p.z; fx.chove(city.garoa, !!L.interiores && L.interiores.some(i => zg < i[0] - .5 && zg > i[1] + .5)); }
   fx.update(dt, { speed: jogando && !emAv() ? W.terr ? 6 + Math.max(0, v - 15) * .28 : v : 0, air: ar && !W.terr, kick: P.boostT > 0 || !emAv() && P.st === 'parede', trail: jogando && !emAv() && (ar && P.airT > .12 || P.boostT > 0 || P.st === 'parede'), hands: hero.hands(), fp, alvo: quedaAlta ? null : pousoAlvo, anel: jogando && ar ? quedaAlta : null });
   const vj = equip.atualizar(dt, { L, jogando: jogando && !treino || jogando && treino, fp, foco: hbT > 0 }); if (jogando) mostrarMedidores(vj);
   if (gigante()) { const h = P.p.y + 60; som.altura(jogando ? clamp(1 - h / 70, 0, 1) : 0, jogando ? clamp((h - 30) / 130, 0, 1) : 0); }
-  som.ar(jogando ? v : 0, jogando && (ar), jogando && def.ceu === 'chuva');
+  som.ar(jogando ? v : 0, jogando && (ar), jogando && (def.ceu === 'chuva' || city.garoa > .3));
 }
 
 /* ---------------- painel ---------------- */
