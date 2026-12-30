@@ -70,6 +70,8 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     for (const k of ['tunel', 'ponte']) { const u = est[k], e = EV[k]; if (!u) continue; if (z <= e.fim) { u.s1 = Math.min(u.s1, sp - 160); u.s0 = Math.min(u.s0, u.s1 - 40); if (k === 'tunel') u.v1 = Math.min(u.v1, u.s1 - 60); } else if (sp < u.s0 || sp > u.s1 - 30) { const s0 = sp - 60, s1 = sp + (z - e.fim) * (V + VN) / VN + 60; Object.assign(u, { s0, s1 }); if (k === 'tunel') Object.assign(u, { v0: s0 + 30, v1: s1 - 60 }); } }
     if (est.desaba && !est.desaba.s) est.desaba.s = sp;
     est.graca = { s: sp, t: W.t + 2.4 };
+    /* quem volta num posto depois do ramal não pode encontrá-lo de novo mais à frente, na ponte */
+    if (est.estreito && z <= EV.estreito.comp.z1) { est.estreito.s0 = sp - 3000; est.estreito.s1 = sp - 2900; }
     if (est.estreito && z > (EV.estreito.comp.z1)) { const u = est.estreito, zA = S() - u.s0, zB = S() - u.s1; if (z < zA + 30 && z > zB - 30) { u.s0 = sp + 300; u.s1 = u.s0 + EV.estreito.len; } }
     if (inicio) { P.v.z = -7.2; P.face = Math.PI; } solidos();
   }

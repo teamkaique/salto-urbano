@@ -21,7 +21,7 @@ window.TremMateria = function (T, city, low) {
       if(uTun>.01){float t=(7.8-p.y)/max(r.y,.03);vec3 q=p+r*t;float s=uS-q.z,l=abs(fract(s/10.)-.5)*10.,w=.5+ro*t*.6;float lz=exp(-l*l/(w*w))*exp(-pow((abs(q.x)-5.)/(1.2+ro*t*.5),2.))*step(.02,r.y);rad=mix(rad,vec3(.012,.014,.017)+vec3(2.6,1.9,1.1)*lz*min(1.,1.4/w),uTun);}
       return rad;}
     /* no túnel, as luminárias do teto passam por cima: cada uma acende e apaga o que está embaixo */
-    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,7.8,uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5);}return l*vec3(1.,.74,.46)*15.;}
+    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,7.8,uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5);}return l*vec3(1.,.78,.52)*40.;}
     float vaoT(vec3 p){float d=smoothstep(11.2,10.,abs(p.x));return mix(1.,mix(.16,1.,smoothstep(.1,3.7,p.y)),d);}
     vec3 cor2(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb;return c*c*(c*.305306+.682171)+c*.012523;}
     vec3 dobra(vec3 N,vec2 uv,vec2 g){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(uv),b=dFdy(uv);vec3 p1=cross(dy,N),p2=cross(N,dx),t=p1*a.x+p2*b.x,bt=p1*a.y+p2*b.y;float q=max(dot(t,t),dot(bt,bt));q=q>0.?inversesqrt(q):0.;return normalize(N-(t*g.x+bt*g.y)*q);}\n`;
@@ -29,7 +29,7 @@ window.TremMateria = function (T, city, low) {
   if (LUZ === SC.lights_fragment_begin) console.warn('trem: sol entre prédios indisponível');
   const MAPA = SC.lights_fragment_maps + `
     #if defined( RE_IndirectSpecular )
-    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.4,.16,uTun)*va;iblIrradiance*=mix(1.,.16,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
+    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.4,.5,uTun)*va;iblIrradiance*=mix(1.,.5,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
     #endif`;
   const feitos = {};
   /* corpo: o GLSL que preenche cor, ro (aspereza), me (metal), ao, em (luz própria) e inc (inclinação da superfície em uv) */
@@ -121,6 +121,8 @@ window.TremMateria = function (T, city, low) {
   /* peças miúdas: a cor vem em cada ponto. Tinta, metal e borracha */
   const SUJO = 'float g=texture2D(tRui,vU*.21).r*.6+texture2D(tRui,vU*.83+.3).g*.4;';
   M.trPecaT = mat('pecaT', `${SUJO}cor=tinta*(.55+.85*g);ro=clamp(.42+(g-.5)*.7,.2,.95);me=.12;`, { vc: 1, liso: 1 });
+  /* dentro do vagão: a luz do salão é própria, vem do teto e não depende do sol nem do túnel */
+  M.trPecaI = mat('dentro', `${SUJO}cor=tinta*(.7+.5*g);ro=.5;me=0.;float al=clamp((vWP.y-1.1)/2.4,0.,1.);em=cor*vec3(1.,.88,.70)*(.20+.45*al)*(.75+.35*max(0.,abs(vWN.x)+max(vWN.y,0.)));`, { vc: 1, liso: 1 });
   M.trPecaM = mat('pecaM', `${SUJO}cor=tinta*(.5+.9*g);ro=clamp(.34+(g-.5)*.8,.16,.9);me=.9;`, { vc: 1, liso: 1 });
   M.trPecaB = mat('pecaB', `${SUJO}cor=tinta*(.6+.7*g);ro=.82;me=0.;`, { vc: 1, liso: 1 });
   M.trLuzV = mat('luzV', 'cor=vec3(.02);ro=.4;em=tinta*6.;', { vc: 1, liso: 1 });
@@ -149,7 +151,7 @@ window.TremMateria = function (T, city, low) {
   const folhas = folha(256, 256, o => { for (let i = 0; i < 230; i++) { const a = R(0, 6.28), r = Math.sqrt(R()) * 112, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, s = R(5, 11), t = R(0, 6.28), v = R(.55, 1); o.cada({ c: `rgb(${255 * v | 0},${255 * v | 0},${255 * v | 0})`, e: 1 }, g => { g.save(); g.translate(x, y); g.rotate(t); g.beginPath(); g.ellipse(0, 0, s, s * .48, 0, 0, 7); g.fill(); g.restore(); }); } }, { cor: '#6a6a6a', alt: .5, rug: .8 });
   M.trFolhas = mat('folhas', 'vec3 m=texture2D(tFoM,vU).rgb;if(m.b<.42)discard;vec3 c=texture2D(tFoC,vU).rgb;cor=tinta*c*c*1.25;ro=.75;me=0.;em=cor*.10*uCeuC+cor*uLuzC*.55*solRua(vWP)*(1.-uTun);', { vc: 1, liso: 1, dois: 1, ...TX('Fo', folhas, 256, 256) });
   /* nomes de peça -> material e cor */
-  const PAL = {}; for (const [n, m, c] of [['tPrata', 'M', '#b4bcc3'], ['tPrataE', 'M', '#868e96'], ['tAzul', 'T', '#1c4f98'], ['tVerm', 'T', '#a8281f'], ['tAmar', 'T', '#dd9c12'], ['tGraf', 'T', '#3a4047'], ['tEsc', 'B', '#17191c'], ['tRoda', 'M', '#6b7076'], ['tBorr', 'B', '#0c0d0e'], ['tInt', 'T', '#cfc6b4'], ['tBanco', 'B', '#284b7f'], ['tCabo', 'B', '#161616'], ['tFerr', 'T', '#5e3825'], ['tMarrom', 'T', '#7a3a26'], ['tVerde', 'T', '#2f6348'], ['tCinza', 'T', '#8b9298'], ['tPreto', 'T', '#1b1d20'], ['tBranco', 'T', '#dcdcd6'], ['tMad', 'B', '#8a6a48'], ['tPisoI', 'B', '#55585c'], ['tC1', 'T', '#a83c28'], ['tC2', 'T', '#22588f'], ['tC3', 'T', '#cf9420'], ['tC4', 'T', '#2f7a48'], ['tC5', 'T', '#7a7f86'], ['trConc', 'B', '#8d8a84'], ['trConcE', 'B', '#5f5d5a'], ['trAco', 'T', '#39424c'], ['trAcoV', 'T', '#2b4a66'], ['trTrilho', 'M', '#9a9da0'], ['trFio', 'B', '#141414'], ['trTronco', 'B', '#3d3025']]) PAL[n] = [M['trPeca' + m], C(c)];
+  const PAL = {}; for (const [n, m, c] of [['tPrata', 'M', '#b4bcc3'], ['tPrataE', 'M', '#868e96'], ['tAzul', 'T', '#1c4f98'], ['tVerm', 'T', '#a8281f'], ['tAmar', 'T', '#dd9c12'], ['tGraf', 'T', '#3a4047'], ['tEsc', 'B', '#17191c'], ['tRoda', 'M', '#6b7076'], ['tBorr', 'B', '#0c0d0e'], ['tInt', 'I', '#cfc6b4'], ['tBanco', 'I', '#284b7f'], ['tCabo', 'B', '#161616'], ['tFerr', 'T', '#5e3825'], ['tMarrom', 'T', '#7a3a26'], ['tVerde', 'T', '#2f6348'], ['tCinza', 'T', '#8b9298'], ['tPreto', 'T', '#1b1d20'], ['tBranco', 'T', '#dcdcd6'], ['tMad', 'B', '#8a6a48'], ['tPisoI', 'I', '#55585c'], ['tC1', 'T', '#a83c28'], ['tC2', 'T', '#22588f'], ['tC3', 'T', '#cf9420'], ['tC4', 'T', '#2f7a48'], ['tC5', 'T', '#7a7f86'], ['trConc', 'B', '#8d8a84'], ['trConcE', 'B', '#5f5d5a'], ['trAco', 'T', '#39424c'], ['trAcoV', 'T', '#2b4a66'], ['trTrilho', 'M', '#9a9da0'], ['trFio', 'B', '#141414'], ['trTronco', 'B', '#3d3025']]) PAL[n] = [M['trPeca' + m], C(c)];
   for (const [n, c, k] of [['tJan', '#ffd08a', .3], ['tLuz', '#fff1d0', 1.6], ['tLanterna', '#ff2412', 1], ['tTeto', '#ffeccc', .5], ['tAmbar', '#ffa21a', .9], ['trLamp', '#ffe2b0', 1.2], ['trSinalV', '#ff2a14', 1.1], ['trSinalG', '#25ff70', .7]]) PAL[n] = [M.trLuzV, C(c).multiplyScalar(k)];
   PAL.tVid = [M.trVidro, null];
   const cinz = new T.Color(1, 1, 1), acha = (n, cor) => { const p = PAL[n]; return p ? [p[0], cor || p[1]] : [M[n], cor || cinz]; };
