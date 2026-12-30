@@ -66,3 +66,4 @@ O relevo, a agua, as nuvens, a poeira, a ponte, as casas e tudo o que se move na
 
 Versao 18, telhados vivos: pisos, paredes, roupas no varal, marcas e grafites desenhados pelo proprio jogo a partir das
 texturas ja creditadas acima; objetos, casas, pombos, pipas e folhas modelados para este jogo. Nenhum arquivo novo.
+As dobras, a folga da roupa e as mechas de cabelo dos corredores (panos.js) sao calculadas pelo proprio jogo.
