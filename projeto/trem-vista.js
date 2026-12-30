@@ -39,9 +39,11 @@ window.Trem.Frente = function (T, g) {
   const ramais = Array.from({ length: 8 }, () => { const o = instancia(CN.ramal, 'ramal'); o.visible = false; grupo.add(o); return o; }), porta = instancia(CN.porta, 'porta'); porta.visible = false; grupo.add(porta);
   /* ---------- luz: sol baixo na frente, à direita; reflexo da rua assado uma vez para cada lugar ---------- */
   const apagadas = []; scene.traverse(o => { if (o.isPointLight && o.visible) { o.visible = false; apagadas.push(o); } }); /* cada lâmpada ligada custa em todos os pontos da tela: aqui bastam duas */
-  const SOL = new T.Vector3(.50, .37, -.78).normalize(); let envR = null, horaL = -99;
+  const SOL = new T.Vector3(.50, .37, -.78).normalize(); let envR = null, horaL = -99, diaL = null;
   function luzDoDia() {
-    if (city.time.hour === horaL && envR) return; horaL = city.time.hour; const dia = city.time.night < .5; if (dia) { city.U.sd.value.copy(SOL); city.lightDir.copy(SOL); } U.uSolD.value.copy(city.lightDir);
+    const dia = city.time.night < .5; if (dia) { city.U.sd.value.copy(SOL); city.lightDir.copy(SOL); } U.uSolD.value.copy(city.lightDir);
+    /* o relógio da fase anda sem parar: o reflexo do céu só é assado de novo quando a luz mudou de verdade, porque custa caro */
+    if (envR && dia === diaL && Math.abs(city.time.hour - horaL) < .35) return; horaL = city.time.hour; diaL = dia;
     if (envR) for (const k in envR) envR[k].dispose(); envR = {}; if (!g.renderer) return; const pm = new T.PMREMGenerator(g.renderer), cena = new T.Scene(), ceu = new T.Mesh(new T.SphereGeometry(500, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { ...city.U, env: { value: 1 } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: city.vis.CEU })); cena.add(ceu);
     const k = U.uDia.value = dia ? 1 : .25, solido = (c, w, h, d, x, y, z) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(...c).multiplyScalar(k), fog: false, toneMapped: false })); m.position.set(x, y, z); cena.add(m); };
     solido([.10, .10, .11], 900, 1, 900, 0, -8, 0); envR.aberto = pm.fromScene(cena, .01, .1, 1000); solido([.085, .10, .13], 10, 46, 900, 22, 14, 0); solido([.22, .155, .105], 10, 60, 900, -22, 20, 0); solido([.16, .13, .11], 40, 8, 900, 0, -8, 0); envR.rua = pm.fromScene(cena, .01, .1, 1000); pm.dispose(); }
