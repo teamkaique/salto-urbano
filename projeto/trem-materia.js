@@ -29,7 +29,7 @@ window.TremMateria = function (T, city, low) {
   if (LUZ === SC.lights_fragment_begin) console.warn('trem: sol entre prédios indisponível');
   const MAPA = SC.lights_fragment_maps + `
     #if defined( RE_IndirectSpecular )
-    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.1,.16,uTun)*va;iblIrradiance*=mix(1.,.16,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
+    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.4,.16,uTun)*va;iblIrradiance*=mix(1.,.16,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
     #endif`;
   const feitos = {};
   /* corpo: o GLSL que preenche cor, ro (aspereza), me (metal), ao, em (luz própria) e inc (inclinação da superfície em uv) */
@@ -73,7 +73,7 @@ window.TremMateria = function (T, city, low) {
     for (const m of [1.24, 1.96]) o.ret(m * M - 2, 0, 4, h, { c: '#2c3137', a: .3 });
     for (const y0 of [0, 3.2]) { const y = y0 * L; o.ret(0, y, w, 5, { c: '#20242a', a: .15, r: .8 }); o.ret(0, y + 5, w, 26, { c: '#7d8690', a: .66, r: .42 }); for (let x = 14; x < w; x += 34) { o.bola(x + 1.5, y + 19.5, 5, { c: '#2a2e34' }); o.bola(x, y + 18, 4.2, { c: '#b8c0c8', a: .95 }); } for (let i = 0; i < 46; i++) o.ret(R(0, w), y + 28, R(2, 9), R(30, 200), { c: '#2b2a2a', al: R(.06, .28), r: .72 }); }
     o.redondo(1.3 * M, 1.1 * L, .6 * M, .95 * L, 10, { c: '#3a4048', a: .3 }); o.redondo(1.32 * M, 1.13 * L, .56 * M, .89 * L, 8, { c: '#8a939d', a: .72, r: .5 }); for (const [a, b] of [[1.36, 1.18], [1.84, 1.18], [1.36, 1.96], [1.84, 1.96]]) o.bola(a * M, b * L, 5, { c: '#41474f', a: .9 }); o.ret(1.5 * M, 1.5 * L, .2 * M, 8, { c: '#23272c', a: 1 });
-    for (let i = 0; i < 90; i++) { const x = R(1.2, 2.0) * M, y = R(0, h); o.risco(x, y, x + R(-14, 14), y + R(10, 90), R(.6, 1.6), { c: P(['#c9d0d6', '#3c4249']), al: R(.2, .5), r: .25 }); } o.suja(.55, .8, 1, .45);
+    for (let i = 0; i < 90; i++) { const x = R(1.2, 2.0) * M, y = R(0, h); o.risco(x, y, x + R(-14, 14), y + R(10, 90), R(.6, 1.6), { c: P(['#c9d0d6', '#3c4249']), al: R(.2, .5), r: .25 }); } o.suja(.35, .8, 1, .45);
   }, { cor: '#79828c', alt: .5, rug: .36 });
   /* lateral do metrô: 22 m por 2,6 m. Portas duplas, janelas acesas com gente dentro, frisos, faixa laranja, sujeira embaixo */
   const lado = folha(2048, 256, o => {
@@ -113,11 +113,11 @@ window.TremMateria = function (T, city, low) {
 
   const M = {};
   /* vU em metros nos tetos e laterais; cada material diz quantos metros tem a folha */
-  M.trTeto = mat('teto', `${LE('Te', 'vU/vec2(3.2,6.4)', 2.4)}float g=texture2D(tRui,vU*vec2(.31,.043)+3.7).r;cor*=mix(.62,1.1,g)*tinta;ro=clamp(ro+(g-.5)*.34,.16,.85);me=.9;`, { vc: 1, ...TX('Te', teto, 1024, 1024) });
-  M.trLado = mat('lado', `${LE('La', 'vec2(vU.x/22.,vU.y/2.6)', 1.6)}float e=m_.b;me=.85*(1.-step(.05,e));em=cor*e*mix(1.7,2.4,uTun);cor*=mix(tinta,vec3(.35),step(.05,e));`, { vc: 1, ...TX('La', lado, 2048, 256) });
+  M.trTeto = mat('teto', `${LE('Te', 'vU/vec2(3.2,6.4)', 2.4)}float g=texture2D(tRui,vU*vec2(.31,.043)+3.7).r;cor=mix(cor,vec3(dot(cor,vec3(.33))),.5)*mix(1.05,1.75,g)*tinta;ro=clamp(ro+.06+(g-.5)*.34,.22,.85);me=.42;`, { vc: 1, ...TX('Te', teto, 1024, 1024) });
+  M.trLado = mat('lado', `${LE('La', 'vec2(vU.x/22.,vU.y/2.6)', 1.6)}float e=m_.b;me=.85*(1.-step(.05,e));float vz=hs1(floor(vU.x/1.63)+floor(vWP.x*.24)*13.);em=cor*e*mix(1.25,2.2,uTun)*mix(.10,1.,step(.52,vz));cor*=mix(tinta,vec3(.35),step(.05,e));`, { vc: 1, ...TX('La', lado, 2048, 256) });
   M.trFrente = mat('frente', `${LE('Fr', 'vU', 1.4)}float e=m_.b;me=.6*(1.-step(.05,e));em=cor*e*e*7.;`, TX('Fr', frente, 512, 512));
-  M.trCarga = mat('carga', `${LE('Ca', 'vU/vec2(6.,2.6)', 2.6)}float fe=smoothstep(.10,.30,(cor.r-cor.b)/max(cor.r,.01));float g=texture2D(tRui,vU*.07+tinta.rg*7.).r;cor=mix(cor*tinta*(.55+.75*g),cor*vec3(.75,.7,.65),fe);ro=mix(ro*.85+.12*(g-.5),.9,fe);me=mix(.25,.1,fe);ao=mix(.75,1.,m_.r);`, { vc: 1, ...TX('Ca', carga, 1024, 512) });
-  M.trTampo = mat('tampo', `${LE('Tp', 'vU/vec2(3.,6.)', 2.2)}float fe=smoothstep(.10,.30,(cor.r-cor.b)/max(cor.r,.01));float g=texture2D(tRui,vU*vec2(.13,.05)+tinta.gb*5.).r;cor=mix(cor*tinta*(.55+.8*g),cor*vec3(.8,.72,.66),fe);ro=clamp(mix(ro+(g-.5)*.4,.88,fe),.2,1.);me=mix(.55,.15,fe);`, { vc: 1, ...TX('Tp', tampo, 1024, 1024) });
+  M.trCarga = mat('carga', `${LE('Ca', 'vU/vec2(6.,2.6)', 2.6)}float fe=smoothstep(.10,.30,(cor.r-cor.b)/max(cor.r,.01));float g=texture2D(tRui,vU*.07+tinta.rg*7.).r;cor=mix(cor*tinta*(.85+.9*g),cor*vec3(.75,.7,.65),fe);ro=mix(ro*.85+.12*(g-.5),.9,fe);me=mix(.25,.1,fe);ao=mix(.75,1.,m_.r);`, { vc: 1, ...TX('Ca', carga, 1024, 512) });
+  M.trTampo = mat('tampo', `${LE('Tp', 'vU/vec2(3.,6.)', 2.2)}float fe=smoothstep(.10,.30,(cor.r-cor.b)/max(cor.r,.01));float g=texture2D(tRui,vU*vec2(.13,.05)+tinta.gb*5.).r;cor=mix(cor*tinta*(.85+.9*g),cor*vec3(.8,.72,.66),fe);ro=clamp(mix(ro+(g-.5)*.4,.88,fe),.2,1.);me=mix(.55,.15,fe);`, { vc: 1, ...TX('Tp', tampo, 1024, 1024) });
   /* peças miúdas: a cor vem em cada ponto. Tinta, metal e borracha */
   const SUJO = 'float g=texture2D(tRui,vU*.21).r*.6+texture2D(tRui,vU*.83+.3).g*.4;';
   M.trPecaT = mat('pecaT', `${SUJO}cor=tinta*(.55+.85*g);ro=clamp(.42+(g-.5)*.7,.2,.95);me=.12;`, { vc: 1, liso: 1 });
