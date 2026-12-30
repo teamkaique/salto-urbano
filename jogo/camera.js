@@ -48,7 +48,7 @@ window.CameraJogo = function (T, camera, g) {
     const q = g.alvo, w = q && noAr && P.v.y < 2 ? clamp(1 - Math.hypot(q.x - p.x, q.z - p.z) / 14, 0, 1) * .16 : 0; mira.x += ((w ? (q.x - foco.x) * w : 0) - mira.x) * k(4); mira.y += ((w ? (q.y - foco.y) * w : 0) - mira.y) * k(4); mira.z += ((w ? (q.z - foco.z) * w : 0) - mira.z) * k(4);
   }
   ant.set(foco.x - dx * 2 + mira.x, foco.y + .25 - dy * 2 + mira.y, foco.z - dz * 2 + mira.z); camera.lookAt(ant); const tl = (calmo || !g.cfg.tremor) ? 0 : paredeLado * .09 + clamp(yawV * .02, -.03, .03) + C.inclina; tilt += (tl - tilt) * k(7); camera.rotateZ(tilt);
-    fov((retrato ? 72 : g.av && g.mode === 'play' ? 53 : 58) + g.alto * 5 + (P.boostT > 0 ? 7 : 0) + clamp((hs - 4) * 1.3, 0, g.av ? 4 : 8) + (g.descida || tri ? clamp((hs - 9.5) * 1.7, 0, 10) : 0) + (g.terr ? clamp((hs - 11) * .8, 0, 10) : 0), k(4)); g.after(dt);
+    fov((retrato ? 72 : g.av && g.mode === 'play' ? 53 : 58) + g.alto * 5 + (P.boostT > 0 ? 7 : 0) + clamp((hs - 4) * 1.3, 0, g.av ? 4 : 8) + (g.descida || tri ? clamp((hs - 9.5) * 1.7, 0, 10) : 0) + (g.terr ? clamp((hs - 11) * .8, 0, 10) : 0) + (g.veloz || 0), k(4)); g.after(dt);
   }
   /* tela inicial: o corpo fica de frente, do tamanho e no lugar do palco (q: centro e altura em fração da tela). Se houver parede atrás da lente, ela chega perto e abre o ângulo */
   const cx_ = new T.Vector3(), dir_ = new T.Vector3(), lado_ = new T.Vector3(), cima_ = new T.Vector3(), LB = { x: .5, y: .5, h: .5, yaw: 0, t: 0 };
