@@ -6,8 +6,8 @@ const manda = (n, b64) => { if (!LOG) return fs.writeFileSync(`${pasta}/${n}.jpg
 (async () => {
   const tela = process.env.TELA === 'pc' ? { v: { width: 1280, height: 720 } } : process.env.TELA === 'pe' ? { v: { width: 390, height: 844 }, d: 2, t: true } : { v: { width: 844, height: 390 }, d: +(process.env.DPR || 2), t: true };
   const x = await nav({ ...tela, save: { v: 5, hotel: 1, modo: 'livre', unlocked: 12, dif: process.env.D || 'normal', ...(process.env.HORA ? { hora: process.env.HORA } : {}), best: {}, rank: {}, grana: 100, pessoa: process.env.PESSOA || '10', cfg: { qual: process.env.Q || 'auto', fantasma: false } } }), p = x.p;
-  await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 }); await p.evaluate(f => __dbg.start(f), f); await p.waitForTimeout(1500);
-  if (quais[0].startsWith('tudo')) { const fim = await p.evaluate(() => __dbg.L.fimZ), passo = +(quais[0].split(':')[1] || 30); quais = []; for (let z = -1.5; z > fim; z -= passo) quais.push(`z:${z.toFixed(0)}:1.2`); }
+  await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 }); await p.evaluate(([f, s]) => { window.__sorte = s; __dbg.start(f); }, [f, +(process.env.SORTE || 0)]); await p.waitForTimeout(1500);
+  if (quais[0].startsWith('tudo')) { const fim = await p.evaluate(() => __dbg.L.fimZ), passo = +(quais[0].split(':')[1] || 30); quais = []; for (let z = -1.5; z > fim + 12; z -= passo) quais.push(`z:${z.toFixed(0)}:1.2`); }
   for (const q of quais) {
     const [, z, s = '1', yaw = '', pit = '', dist = ''] = q.split(':');
     const r = await p.evaluate(async ({ z, s, yaw, pit, dist }) => {
