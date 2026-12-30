@@ -131,7 +131,7 @@ window.TremMateria = function (T, city, low) {
     vec2 q=vec2(vU.x,vU.y-4.6)/ce,id=floor(q),f=q-id,d=max(fwidth(q),vec2(.004));vec2 a=smoothstep(ja.xz-d,ja.xz+d,f)*(1.-smoothstep(ja.yw-d,ja.yw+d,f));float jn=a.x*a.y,an=vU.y>4.6?1.:0.;
     float g=texture2D(tRui,vU*vec2(.05,.018)+sd).r,g2=texture2D(tRui,vU*.31+sd).g;vec3 pa=tp<.5?mix(vec3(.05,.06,.075),vec3(.13,.13,.14),tom):tp<1.5?mix(vec3(.27,.085,.045),vec3(.36,.18,.10),tom):tp<2.5?mix(vec3(.30,.28,.25),vec3(.44,.38,.31),tom):mix(vec3(.36,.29,.21),vec3(.46,.40,.33),tom);
     if(tp>.5&&tp<1.5){vec2 t=vU*vec2(4.,12.);t.x+=.5*step(1.,mod(t.y,2.));vec2 k=fract(t);float ju=step(.94,k.x)+step(.86,k.y);pa*=mix(1.,1.45,min(ju,1.)*(1.-smoothstep(.1,.5,d.y*12.)))*(.8+.4*hs2(floor(t)));}
-    pa*=.55+.75*g+.25*(g2-.5);pa*=1.-.45*smoothstep(ja.z,ja.z-.30,f.y)*step(ja.x,f.x)*step(f.x,ja.y)*g;
+    pa*=(.55+.75*g+.25*(g2-.5))*.82;pa*=1.-.45*smoothstep(ja.z,ja.z-.30,f.y)*step(ja.x,f.x)*step(f.x,ja.y)*g;
     float h=hs2(id+sd),ac=step(tp<.5?.74:.70,h)*an;float som=smoothstep(ja.w-.28,ja.w,f.y)*.75+smoothstep(ja.x+.14,ja.x,f.x)*.4;
     cor=mix(pa,vec3(.34,.38,.42),jn*(1.-ac));ro=mix(.82,.06,jn*(1.-ac));me=jn*(1.-ac);ao=1.-.6*jn*som;
     float cx=abs(f.x-.5);float mo=step(cx,.018+d.x*.3)*step(.5,tp);cor=mix(cor,vec3(.05),mo*jn);me*=1.-mo*jn;
