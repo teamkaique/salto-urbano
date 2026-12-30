@@ -1,0 +1,11 @@
+/* o corredor de perto, correndo, para julgar roupa e cabelo. uso: node perto.js <pessoa 10|04|18|F2> [vista,...]  vistas: costas frente lado cabeca nuca rosto pernas
+   JOGO=outra versão; PASTA=saída; T=segundos correndo; TRAJE=nome da roupa; LEVE=0 em tela de computador */
+const nav = require('./nav.js'), fs = require('fs'), id = process.argv[2] || '10', quais = (process.argv[3] || 'costas,frente,lado,cabeca,nuca').split(','), pasta = process.env.PASTA || '/tmp/perto'; fs.mkdirSync(pasta, { recursive: true });
+const V = { costas: [0, 1.15, 2.5, 1.0], frente: [2.7, 1.2, 2.5, 1.0], lado: [1.5, 1.1, 2.4, .95], cabeca: [.9, 1.75, .85, 1.62], nuca: [-.35, 1.78, .8, 1.62], rosto: [2.75, 1.68, .75, 1.6], pernas: [.7, .7, 1.4, .5], jogo: [.12, 1.9, 4.2, 1.2] };
+(async () => {
+  const x = await nav({ ...(process.env.LEVE === '0' ? { v: { width: 700, height: 700 } } : { v: { width: 560, height: 560 }, d: 1.25, t: true }), save: { v: 5, hotel: 1, modo: 'livre', unlocked: 12, dif: 'normal', best: {}, rank: {}, grana: 100, pessoa: id, ...(process.env.TRAJE ? { traje: process.env.TRAJE } : {}), cfg: { qual: 'auto', fantasma: false } } }), p = x.p;
+  await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 }); await p.evaluate(() => __dbg.start(0)); await p.waitForTimeout(1200);
+  await p.evaluate(s => { const d = __dbg; d.fx.render_ = d.fx.render; d.fx.render = () => {}; for (let k = 0; k < s * 120; k++) { d.passo({ x: 0, z: -1, hold: true, sprint: true }); if (k % 4 === 0) d.mostrar(1 / 30); } d.P.inv = 0; d.fx.render = d.fx.render_; }, +(process.env.T || .9));
+  for (const q of quais) { const b = await p.evaluate(v => { const d = __dbg, c = d.camera, P = d.P.p; d.mostrar(1 / 600); c.position.set(P.x + Math.sin(v[0]) * v[2], P.y + v[1], P.z + Math.cos(v[0]) * v[2]); c.fov = 42; c.updateProjectionMatrix(); c.lookAt(P.x, P.y + v[3], P.z - (v[2] < 1 ? .12 : 0)); c.updateMatrixWorld(true); d.fx.render(0); return document.querySelector('canvas').toDataURL('image/jpeg', .9).split(',')[1]; }, V[q]); fs.writeFileSync(`${pasta}/${id}_${q}.jpg`, Buffer.from(b, 'base64')); }
+  console.log(id, 'erros', JSON.stringify(x.erros.slice(0, 4))); await x.fim(); process.exit(0);
+})().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); });
