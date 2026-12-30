@@ -70,7 +70,7 @@ window.Trem = function (T, q) {
   };
 };
 
-window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 16.2, dia: .003, ceu: 'serra', semente: 91, livre: true, trem: true, build: B => {
+window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 17.0, dia: .003, ceu: 'serra', semente: 91, livre: true, trem: true, build: B => {
   const D = B.nivel, X = B.X, dif = (a, b, c) => [a, b, c][D], gap = 1.0;
   /* --------- 1. INÍCIO: no teto do expresso de passageiros, já correndo --------- */
   const A = B.trem('A', 2, 8, [['pass', { lanterna: true, teto: [['ant', .45, -.8], ['panto', .78]] }], ['pass', { teto: [['ac', .25], ['elev', .58], ['cabo', .86]] }], ['pass', { teto: [['fan', .15, .5], ['ac', .38], ['elev', .66, 0, { l: 4.2 }], ['ant', .9, -.6]] }], ['dd', { teto: [['ac', .3, 0], ['resist', .58], ['fan', .82, .6]] }],
@@ -79,7 +79,8 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   /* as cinco linhas ocupadas desde o começo: tanques à esquerda e porta-contêineres altos à direita, cada um no seu ritmo */
   B.trem('N0', 0, 30, ['tank', ['tank', { tinta: 'tPreto' }], 'gond', 'tank', ['tank', { tinta: 'tPreto' }], ['loco', { tinta: 'tVerde' }]], { mover: { ax: 'z', amp: 10, per: 13, ph: 3 } });
   B.trem('N4', 4, 42, ['stack', 'stack', 'stack', 'stack', 'stack', ['loco', { tinta: 'tAmar' }]], { mover: { ax: 'z', amp: 8, per: 9.5, ph: .5 } });
-  B.trem('N1', 1, 30, ['hopper', 'hopper', ['hopper', { tinta: 'tVerde' }], 'hopper', 'hopper', ['hopper', { tinta: 'tVerde' }], 'hopper', 'hopper', 'loco'], { mover: { ax: 'z', amp: 9, per: 11, ph: 1 } });
+  B.trem('N1', 1, 30, [['pass', { teto: [['ac', .3], ['fan', .8]] }], ['pass', { teto: [['resist', .5]] }], 'pass', ['pass', { teto: [['ac', .6], ['barra', .25]] }], ['pass', { teto: [['fan', .4]] }], 'loco'], { mover: { ax: 'z', amp: 9, per: 11, ph: 1 } });
+  B.trem('N5', 3, 34, [['pass', { teto: [['ac', .5]] }], ['pass', { teto: [['fan', .3], ['barra', .7]] }], ['pass', { teto: [['resist', .6]] }], ['pass', { teto: [['ac', .4]] }], ['pass', { teto: [['fan', .6]] }]], { mover: { ax: 'z', amp: 2, per: 9, ph: 4 } });
   const Bx = B.trem('B', 3, -96, ['box', 'box', ['box', { tinta: 'tFerr' }], 'box', 'box', ['box', { tinta: 'tVerde' }], 'box', 'box', ['loco', { tinta: 'tAmar' }]], { mover: { ax: 'z', amp: dif(3.5, 4.5, 5.5), per: 7.5, ph: 2 } });
   const a = A.cars; B.posto(a[2], .35); B.moedas(a[0], .35, .95, 4); B.moedas(a[1], .1, .55, 4); B.moedas(a[2], .55, .95, 3); B.moedas(a[3], .05, .3, 3); B.moedas(a[4], .45, .5, 1, 0, 1.6); B.moedas(a[5], .3, .7, 4); B.moedas(a[6], .1, .3, 3);
   for (const [c, fs] of [[a[0], [.3, .9]], [a[1], [.12, .5, .85]], [a[2], [.12, .4, .65, .92]], [a[3], [.15, .55, .9]], [a[4], [.15, .45, .8, .97]], [a[5], [.1, .35, .65, .95]], [a[6], [.2, .6, .95]], [a[7], [.3, .7]]]) for (const f of fs) B.sobre(c, f);
@@ -131,6 +132,13 @@ window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha
   B.evento('obst2', { ...VI, xb: X[3] + 1.8, gat: Bx.cars[6].z0, lead: dif(240, 220, 200) }); /* passarela de sinais sobre as quatro linhas da esquerda: no cargueiro fechado se desliza; os contêineres passam ao lado dela */ /* chega enquanto o cargueiro fechado ainda corre ao lado dos contêineres: dá para descer nele e deslizar */
   B.evento('obst3', { tipo: 'obst', forma: 'portico', gat: d[1].z0, lead: dif(230, 210, 190), y0: 4.5, y1: 4.9, xa: X[2] - 2.2, xb: X[4] + 2.2, dz: .55 });
   B.evento('obst4', { tipo: 'obst', forma: 'portico', gat: l[1].z0, lead: dif(220, 200, 185), y0: 4.3, y1: 4.7, xa: X[1] - 2.2, xb: X[1] + 2.2, dz: .55 });
+  /* as linhas que sobrariam vazias levam composições curtas, coladas nas vizinhas: não há campo aberto em volta, e servem de caminho para quem inventar o seu */
+  const enche = (n, f, zA, zB, l, amp, per, ph) => { const LEN = { pass: 22, dd: 22, box: 17, hopper: 15, stack: 18, tank: 16, gond: 17, flat: 18, loco: 20 }; let z = zA, parte = 0, cars = [], ini = zA; const fecha = () => { if (cars.length) B.trem(n + parte++, f, ini, cars, { mover: { ax: 'z', amp, per, ph: ph + parte * 1.7 } }); cars = []; }; for (let i = 0; ; i++) { const t = l[i % l.length], q = (Array.isArray(t) ? LEN[t[0]] : LEN[t]) + 1; if (z - q < zB) break; cars.push(t); z -= q; if (cars.length === 5) { fecha(); z -= amp * 4 + 1; ini = z; } } fecha(); };
+  const ps = (...t) => ['pass', { teto: t }];
+  enche('V1', 1, -130, -448, [ps(['ac', .4]), 'dd', ps(['fan', .3], ['ac', .7]), 'pass', ps(['barra', .5])], 1, 8, 0);
+  enche('V2', 2, -250, -368, [ps(['ac', .3]), ps(['resist', .6]), 'dd', 'pass'], 1, 9, 1); enche('W2', 2, -512, -786, ['box', ['box', { tinta: 'tVerde' }], ps(['ac', .5]), 'box', 'dd'], 1.2, 9, 2);
+  enche('V3', 3, -470, -915, [ps(['ac', .5]), 'box', ps(['fan', .4]), 'dd', ['box', { tinta: 'tFerr' }]], 1.2, 10, 3);
+  enche('V4', 4, -76, -182, ['pass', ps(['ac', .5]), 'pass', 'dd'], 1, 8, 2); enche('W4', 4, -328, -690, ['stack', 'pass', 'hopper', 'dd', 'box'], 1.5, 11, 4);
   B.zona(40, 'cidade').zona(-430, 'fabrica').zona(-900, 'fabrica');
   B.perigos();
 } };

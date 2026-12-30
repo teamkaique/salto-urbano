@@ -16,7 +16,7 @@ window.TremMateria = function (T, city, low) {
     vec3 ruaR(vec3 p,vec3 r,float ro,vec3 rad){
       if(uCid>.01){float ax=max(abs(r.x),.02),t=(16.4-sign(r.x)*p.x)/ax;vec3 q=p+r*t;float s=uS-q.z,h=altR(r.x,s),b=.5+ro*t*.55,k=(1.-smoothstep(h-b,h+b,q.y))*smoothstep(330.,150.,t);
         float jan=smoothstep(.35,.65,fract(q.y/3.5))*step(.62,hs2(floor(vec2(s/3.2,q.y/3.5))))*(1.-smoothstep(.12,.45,ro))*step(4.,q.y);
-        float lado=r.x*uSolD.x<0.?1.:.0;vec3 par=mix(vec3(.055,.065,.085),vec3(.30,.20,.125),lado*smoothstep(12.,34.,q.y));par*=.65+.7*hs1(floor(s/20.)+sign(r.x)*7.);
+        float lado=r.x*uSolD.x<0.?1.:.0;vec3 par=mix(vec3(.12,.135,.165),vec3(.55,.40,.27),lado*smoothstep(12.,34.,q.y));par*=.65+.7*hs1(floor(s/20.)+sign(r.x)*7.);
         par+=vec3(1.5,.86,.40)*(jan*.55+smoothstep(4.6,3.2,q.y)*.5*(1.-ro));rad=mix(rad,par,k*uCid);}
       if(uTun>.01){float t=(7.8-p.y)/max(r.y,.03);vec3 q=p+r*t;float s=uS-q.z,l=abs(fract(s/10.)-.5)*10.,w=.5+ro*t*.6;float lz=exp(-l*l/(w*w))*exp(-pow((abs(q.x)-5.)/(1.2+ro*t*.5),2.))*step(.02,r.y);rad=mix(rad,vec3(.012,.014,.017)+vec3(2.6,1.9,1.1)*lz*min(1.,1.4/w),uTun);}
       return rad;}
@@ -29,7 +29,7 @@ window.TremMateria = function (T, city, low) {
   if (LUZ === SC.lights_fragment_begin) console.warn('trem: sol entre prédios indisponível');
   const MAPA = SC.lights_fragment_maps + `
     #if defined( RE_IndirectSpecular )
-    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(1.,.16,uTun)*va;iblIrradiance*=mix(1.,.16,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
+    {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.1,.16,uTun)*va;iblIrradiance*=mix(1.,.16,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
     #endif`;
   const feitos = {};
   /* corpo: o GLSL que preenche cor, ro (aspereza), me (metal), ao, em (luz própria) e inc (inclinação da superfície em uv) */
@@ -46,6 +46,8 @@ window.TremMateria = function (T, city, low) {
   const variantes = new Map(); const vel = (m, v) => { const n = m.userData && m.userData.trem; if (!n) return m; const k = n + v; if (!variantes.has(k)) { const [c, o] = feitos[n], q = mat(n, c, { ...o, vel: v }); feitos[n] = [c, o]; variantes.set(k, q); } return variantes.get(k); };
 
   /* ---------- folhas de desenho ---------- */
+  /* a foto de ruído é colorida: aqui só interessa o claro e escuro, senão vira confete */
+  let rc; const cinza = () => { const n = im['tx_ruido.png']; if (!n) return null; if (rc) return rc; rc = document.createElement('canvas'); rc.width = rc.height = 512; const x = rc.getContext('2d'); x.drawImage(n, 0, 0, 512, 512); const d = x.getImageData(0, 0, 512, 512), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = Math.max(0, Math.min(255, (a[i] - 128) * 1.5 + 150)); a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } x.putImageData(d, 0, 0); return rc; };
   let sr = 77; const R = (a = 0, b = 1) => { sr = (sr * 16807) % 2147483647; return a + sr / 2147483647 * (b - a); }, P = l => l[(R() * l.length) | 0];
   function folha(w, h, f, base = {}) {
     const cv = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }), g = cv.map(c => c.getContext('2d')), cz = v => { v = Math.max(0, Math.min(255, v * 255 | 0)); return `rgb(${v},${v},${v})`; };
@@ -56,7 +58,7 @@ window.TremMateria = function (T, city, low) {
       redondo: (x, y, a, b, r, q) => cada(q, c => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + a, y, x + a, y + b, r); c.arcTo(x + a, y + b, x, y + b, r); c.arcTo(x, y + b, x, y, r); c.arcTo(x, y, x + a, y, r); c.fill(); }),
       texto: (t, x, y, s, q, f2 = 'Barlow Condensed, sans-serif', al = 'center') => cada(q, c => { c.font = `800 ${s}px ${f2}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }),
       /* sujeira: a foto de ruído do jogo por cima, escurecendo a cor e mexendo na aspereza */
-      suja(k, kr, esc = 1, ex = 1) { const n = im['tx_ruido.png']; if (!n) return; for (const [i, op, a] of [[0, 'multiply', k], [2, 'overlay', kr]]) { const x = g[i]; x.save(); x.globalCompositeOperation = op; x.globalAlpha = a; x.scale(esc * ex, esc); for (let X = 0; X < w / esc / ex; X += n.width) for (let Y = 0; Y < h / esc; Y += n.height) x.drawImage(n, X, Y); x.restore(); } } };
+      suja(k, kr, esc = 1, ex = 1) { const n = cinza(); if (!n) return; for (const [i, op, a] of [[0, 'multiply', k], [2, 'overlay', kr]]) { const x = g[i]; x.save(); x.globalCompositeOperation = op; x.globalAlpha = a; x.scale(esc * ex, esc); for (let X = 0; X < w / esc / ex; X += n.width) for (let Y = 0; Y < h / esc; Y += n.height) x.drawImage(n, X, Y); x.restore(); } } };
     f(o); const px = g.map(x => x.getImageData(0, 0, w, h).data), sai = g[1].createImageData(w, h), d = sai.data; for (let i = 0; i < d.length; i += 4) { d[i] = px[1][i]; d[i + 1] = px[2][i]; d[i + 2] = px[3][i]; d[i + 3] = 255; } g[1].putImageData(sai, 0, 0);
     const tex = c => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = low ? 4 : 8; return t; }; return { c: { value: tex(cv[0]) }, m: { value: tex(cv[1]) } };
   }

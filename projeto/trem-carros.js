@@ -79,7 +79,7 @@ window.TremCarros = function (T, q) {
       if (!o.fim) { c.bx(x - .75, 4.5, c.z1 - 1.02, x + .75, 4.65, c.z1 + .1, { surf: 'metal', grab: false }); Q_('tGraf', 1.5, .1, 1.4, x, 4.6, c.z1 - .5, { b: .02 }); } },
     },
     /* locomotiva diesel: capô com passadiço dos lados, cabine na frente, ventoinhas e escapamento no teto */
-    loco: { len: 20, top: 4.3, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, t = cor(o.tinta || 'tVerm'), zcab = c.z1 + 2.2, lh = L - 4.9, zh = c.z0 - .6 - lh / 2, T_ = { cor: t };
+    loco: { len: 20, top: 4.3, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, t = cor(o.tinta || 'tVerm').clone().multiplyScalar(.62).lerp(new T.Color(.05, .055, .06), .25), zcab = c.z1 + 2.2, lh = L - 4.9, zh = c.z0 - .6 - lh / 2, T_ = { cor: t };
       c.bx(x - 1.55, .95, c.z1 + .6, x + 1.55, 1.65, c.z0 - .2, { surf: 'metal' }); c.bx(x - 1.2, 1.65, c.z1 + 4.2, x + 1.2, 4.3, c.z0 - .6, { surf: 'metal' }); c.bx(x - 1.5, 1.65, c.z1 + 1.6, x + 1.5, 4.42, c.z1 + 4.2, { surf: 'metal' }); c.bx(x - 1.4, 1.65, c.z1 + .6, x + 1.4, 2.7, c.z1 + 1.6, { surf: 'metal' });
       Q_('tEsc', 3.1, .7, L - .8, x, 1.3, zc, { b: .04 }); for (const e of [-1, 1]) { P_('tAmar', .02, .12, L - .9, x + e * 1.556, 1.52, zc, { cast: false }); add('trPecaT', chapa(e, lh, 2.35, lh, 2.35), x + e * 1.22, 2.82, zh, T_); }
       add('trPecaT', casca(TETO_L, lh, 0), x, 0, zh, T_); add('trPecaT', chapa(2, 2.44, 2.62), x, 2.95, c.z0 - .6, T_);
