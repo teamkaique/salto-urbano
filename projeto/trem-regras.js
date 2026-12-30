@@ -63,7 +63,7 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     morte = null; causa = 'trilhos'; avisos.length = 0; antG = true; antB = null; for (const m of E.movers) m.w = m.w0; /* as dificuldades do jogo mudam o ritmo das plataformas; aqui o ritmo é desenhado à mão */
     for (const [k, e] of lista()) {
       if (z > e.gat - .1) { disp[k] = false; est[k] = null; if (k === 'separa') for (const c of EV.descarrila.comp.cars) { for (const m of c.mov || []) m.amp = 0; c.desl = 0; } const C = e.comp; if (C && k !== 'estreito') for (const c of C.cars) { c.ev = {}; fora(c, false); } }
-      else if (!disp[k]) { disp[k] = true; (DISPARA[k] || DISPARA[e.tipo])(e, W.t, k); }
+      else if (!disp[k]) { disp[k] = true; (DISPARA[k] || DISPARA[e.tipo])(e, W.t, k); if (e.tipo === 'obst' && z < e.gat - 90) est[k].s = S() - z - 3000; /* viaduto que já ficou para trás não aparece de novo mais à frente */ }
     }
     /* acidentes que já passaram ficam passados: os vagões caídos não voltam */
     for (const k of ['descarrila', 'desaba', 'batida', ...Object.keys(EV).filter(k => EV[k].tipo === 'tomba')]) if (disp[k] && EV[k]) for (const c of EV[k].comp.cars) { if (!c.ev.off) { c.ev.off = true; c.ev.tF = W.t - 30; c.ev.tA = W.t - 31; } fora(c, true); }

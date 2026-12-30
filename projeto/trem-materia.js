@@ -22,7 +22,7 @@ window.TremMateria = function (T, city, low) {
       if(uTun>.01){float t=(${HL}-p.y)/max(r.y,.03);vec3 q=p+r*t;float s=uS-q.z,l=abs(fract(s/10.)-.5)*10.,w=.5+ro*t*.6;float lz=exp(-l*l/(w*w))*exp(-pow((abs(q.x)-5.)/(1.2+ro*t*.5),2.))*step(.02,r.y);rad=mix(rad,vec3(.012,.014,.017)+vec3(2.6,1.9,1.1)*lz*min(1.,1.4/w),uTun);}
       return rad;}
     /* no túnel, as luminárias do teto passam por cima: cada uma acende e apaga o que está embaixo */
-    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,${HL},uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5);}return l*vec3(1.,.78,.52)*${KL};}
+    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,${HL},uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5)*(.5+1.1*exp(-d.z*d.z*.16));}return l*vec3(1.,.78,.52)*${KL};}
     float vaoT(vec3 p){float d=smoothstep(11.2,10.,abs(p.x));return mix(1.,mix(.16,1.,smoothstep(.1,3.7,p.y)),d);}
     vec3 cor2(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb;return c*c*(c*.305306+.682171)+c*.012523;}
     vec3 dobra(vec3 N,vec2 uv,vec2 g){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(uv),b=dFdy(uv);vec3 p1=cross(dy,N),p2=cross(N,dx),t=p1*a.x+p2*b.x,bt=p1*a.y+p2*b.y;float q=max(dot(t,t),dot(bt,bt));q=q>0.?inversesqrt(q):0.;return normalize(N-(t*g.x+bt*g.y)*q);}\n`;
