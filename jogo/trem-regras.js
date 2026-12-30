@@ -1,9 +1,10 @@
 /* Trem Fora de Controle: as regras, sem nada de desenho (rodam igual no jogo e no robô de teste).
-   O mundo anda S = 26 m/s × tempo. Um ponto parado do mundo, na coordenada s, está em z = S - s no ritmo do trem.
+   O mundo anda S = 40 m/s × tempo. Um ponto parado do mundo, na coordenada s, está em z = S - s no ritmo do trem.
    Cada acontecimento dispara quando a pessoa passa pelo seu ponto (gat) e depois segue o relógio: túnel e ponte ganham lugar no mundo à frente dela,
    o descarrilamento e a batida avançam pelos vagões numa velocidade fixa. Voltar a um posto antes do ponto rearma tudo. */
 window.Trem.Regras = function ({ L, W, P, D }) {
-  const E = L.trem, V = E.V, est = E.est, EV = E.ev, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => (t = clamp(t, 0, 1)) * t * (3 - 2 * t), VN = 7;
+  const E = L.trem, V = E.V, est = E.est, EV = E.ev, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = t => (t = clamp(t, 0, 1)) * t * (3 - 2 * t), VN = 7 * E.RITMO, R = E.RITMO, K = E.K;
+  /* as distâncias do percurso foram desenhadas para o mundo a 26 m/s e quem corre a 8,3: K leva cada uma para o ritmo de agora, e tudo chega no mesmo lugar do trem */
   const S = () => V * W.t, LONGE = 1e7, TT = 1.25; /* TT: tempo que um vagão balança antes de sair do trilho */
   let disp = {}, morte = null, causa = 'trilhos', avisos = [];
   const fora = (c, v) => { for (const b of c.boxes) b.off = v; };
@@ -13,15 +14,15 @@ window.Trem.Regras = function ({ L, W, P, D }) {
   function avisa(k, a, b) { avisos.push([k, a, b]); }
   /* ---------- disparos ---------- */
   const DISPARA = {
-    descarrila(e, t) { est.descarrila = { t0: t, v: e.v, z0: e.comp.z0 + (e.folga || 0) }; avisa('descarrila'); },
+    descarrila(e, t) { est.descarrila = { t0: t, v: e.v * R, z0: e.comp.z0 + (e.folga || 0) }; avisa('descarrila'); },
     separa(e, t) { est.separa = { t0: t }; avisa('separa'); },
-    tunel(e, t) { const sp = S() - P.p.z, s0 = sp + e.lead, s1 = sp + (P.p.z - e.fim) * (V + VN) / VN + 60; est.tunel = { t0: t, s0, s1, v0: s0 + 90, v1: s1 - 60, passo: e.passo, y0: e.y0, y1: e.y1 }; avisa('tunel'); },
-    estreito(e, t) { const s0 = S() - P.p.z + e.lead; est.estreito = { t0: t, s0, s1: s0 + e.len, x: e.x }; avisa('estreito'); },
-    ponte(e, t) { const sp = S() - P.p.z, s0 = sp + e.lead, s1 = sp + (P.p.z - e.fim) * (V + VN) / VN + 80; est.ponte = { t0: t, s0, s1, rajada: 0, aviso: 0, n: -1 }; avisa('ponte'); },
-    desaba(e, t) { est.desaba = { t0: t, s: S() - P.p.z + e.lead, x: e.x }; avisa('desaba'); },
-    obst(e, t, k) { est[k] = { obst: 1, t0: t, s: S() - P.p.z + e.lead, forma: e.forma, y0: e.y0, y1: e.y1, yt: e.yt, xa: e.xa, xb: e.xb, dz: e.dz }; avisa(k); },
+    tunel(e, t) { const sp = S() - P.p.z, s0 = sp + e.lead * K, s1 = sp + (P.p.z - e.fim) * (V + VN) / VN + 60 * K; est.tunel = { t0: t, s0, s1, v0: s0 + 90 * K, v1: s1 - 60 * K, passo: e.passo * K, y0: e.y0, y1: e.y1 }; avisa('tunel'); },
+    estreito(e, t) { const s0 = S() - P.p.z + e.lead * K; est.estreito = { t0: t, s0, s1: s0 + e.len * K, x: e.x }; avisa('estreito'); },
+    ponte(e, t) { const sp = S() - P.p.z, s0 = sp + e.lead * K, s1 = sp + (P.p.z - e.fim) * (V + VN) / VN + 80 * K; est.ponte = { t0: t, s0, s1, rajada: 0, aviso: 0, n: -1 }; avisa('ponte'); },
+    desaba(e, t) { est.desaba = { t0: t, s: S() - P.p.z + e.lead * K, x: e.x }; avisa('desaba'); },
+    obst(e, t, k) { est[k] = { obst: 1, t0: t, s: S() - P.p.z + e.lead * K, forma: e.forma, y0: e.y0, y1: e.y1, yt: e.yt, xa: e.xa, xb: e.xb, dz: e.dz }; avisa(k); },
     tomba(e, t, k) { est[k] = { tomba: 1, t0: t }; avisa(k); },
-    batida(e, t) { const f = e.comp.cars[e.comp.cars.length - 1]; est.batida = { t0: t, tI: t + e.antes, zF: f.z1, onda: e.onda, caindo: [], bateu: false }; avisa('batida'); },
+    batida(e, t) { const f = e.comp.cars[e.comp.cars.length - 1]; est.batida = { t0: t, tI: t + e.antes / R, zF: f.z1, onda: e.onda * R, caindo: [], bateu: false }; avisa('batida'); },
   };
   const lista = () => { const l = []; for (const k in EV) { l.push([k, EV[k]]); if (EV[k].separa) l.push(['separa', EV[k].separa]); } return l; };
   /* ---------- passo de 1/120 s ---------- */
@@ -38,9 +39,9 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     /* composição vizinha que capota à vista de quem corre: cada vagão sai do trilho quando a pessoa chega a 'perto' metros dele, um atrás do outro */
     for (const k in est) { const u = est[k]; if (!u || !u.tomba) continue; const e = EV[k]; for (const c of e.comp.cars) { if (c.ev.off) continue; if (c.ev.tA == null && p.z - c.z0 < e.perto) c.ev.tA = t; if (c.ev.tA != null) { const q = (t - c.ev.tA) / .8; c.ev.lado = e.lado; c.ev.inc = sm(q) * .2; if (q >= 1) derruba(c, 'descarrilou', t); } } }
     /* engate que arrebenta: a parte da frente toma distância */
-    const sp = est.separa; if (sp) { const e = EV.descarrila.separa, u = sm((t - sp.t0) / e.t), o = -e.max * u; for (const c of EV.descarrila.comp.cars.slice(e.k)) for (const m of c.mov) m.amp = o; for (const c of EV.descarrila.comp.cars) c.desl = desloc(c); }
+    const sp = est.separa; if (sp) { const e = EV.descarrila.separa, u = sm((t - sp.t0) / e.t * R), o = -e.max * u; for (const c of EV.descarrila.comp.cars.slice(e.k)) for (const m of c.mov) m.amp = o; for (const c of EV.descarrila.comp.cars) c.desl = desloc(c); }
     /* túnel: as vigas passam no ritmo do mundo; a armadilha só chega perto da pessoa quando uma viga está a menos de 12 m */
-    const tu = est.tunel; E.tViga.z = LONGE; if (tu) { const sp2 = s - p.z, k = Math.round((sp2 - tu.v0) / tu.passo), sv = tu.v0 + k * tu.passo; if (sv >= tu.v0 - 1 && sv <= tu.v1 && Math.abs(sv - sp2) < 12) E.tViga.z = p.z; }
+    const tu = est.tunel; E.tViga.z = LONGE; if (tu) { const sp2 = s - p.z, k = Math.round((sp2 - tu.v0) / tu.passo), sv = tu.v0 + k * tu.passo; if (sv >= tu.v0 - 1 && sv <= tu.v1 && Math.abs(sv - sp2) < 14) E.tViga.z = p.z; }
     E.tObst.z = LONGE; for (const k in est) { const u = est[k]; if (u && u.obst && Math.abs(s - u.s - p.z) < 14) E.tObst.z = p.z; }
     const es = est.estreito; E.tEstreito.z = LONGE; if (es && Math.abs(p.x - es.x) < 3) { const zA = s - es.s0, zB = s - es.s1; if (p.z < zA + 12 && p.z > zB - 12) E.tEstreito.z = p.z; }
     /* ponte: rajadas de vento de lado, de tempos em tempos, com aviso antes */
@@ -63,6 +64,7 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     for (const [k, e] of lista()) {
       if (z > e.gat - .1) { disp[k] = false; est[k] = null; if (k === 'separa') for (const c of EV.descarrila.comp.cars) { for (const m of c.mov || []) m.amp = 0; c.desl = 0; } const C = e.comp; if (C && k !== 'estreito') for (const c of C.cars) { c.ev = {}; fora(c, false); } }
       else if (!disp[k]) { disp[k] = true; (DISPARA[k] || DISPARA[e.tipo])(e, W.t, k); }
+      if (e.tipo === 'obst' && est[k] && z < e.gat - 90) est[k].s = S() - z - 3000; /* viaduto que já ficou para trás não aparece de novo mais à frente */
     }
     /* acidentes que já passaram ficam passados: os vagões caídos não voltam */
     for (const k of ['descarrila', 'desaba', 'batida', ...Object.keys(EV).filter(k => EV[k].tipo === 'tomba')]) if (disp[k] && EV[k]) for (const c of EV[k].comp.cars) { if (!c.ev.off) { c.ev.off = true; c.ev.tF = W.t - 30; c.ev.tA = W.t - 31; } fora(c, true); }
@@ -70,13 +72,13 @@ window.Trem.Regras = function ({ L, W, P, D }) {
     if (est.separa) { est.separa.t0 = W.t - 30; passo(0); }
     /* túnel e ponte: quem volta no meio deles continua dentro, com as vigas longe por um instante */
     const sp = S() - z;
-    for (const k of ['tunel', 'ponte']) { const u = est[k], e = EV[k]; if (!u) continue; if (z <= e.fim) { u.s1 = Math.min(u.s1, sp - 160); u.s0 = Math.min(u.s0, u.s1 - 40); if (k === 'tunel') u.v1 = Math.min(u.v1, u.s1 - 60); } else if (sp < u.s0 || sp > u.s1 - 30) { const s0 = sp - 60, s1 = sp + (z - e.fim) * (V + VN) / VN + 60; Object.assign(u, { s0, s1 }); if (k === 'tunel') Object.assign(u, { v0: s0 + 30, v1: s1 - 60 }); } }
+    for (const k of ['tunel', 'ponte']) { const u = est[k], e = EV[k]; if (!u) continue; if (z <= e.fim) { u.s1 = Math.min(u.s1, sp - 160 * K); u.s0 = Math.min(u.s0, u.s1 - 40 * K); if (k === 'tunel') u.v1 = Math.min(u.v1, u.s1 - 60 * K); } else if (sp < u.s0 || sp > u.s1 - 30 * K) { const s0 = sp - 60 * K, s1 = sp + (z - e.fim) * (V + VN) / VN + 60 * K; Object.assign(u, { s0, s1 }); if (k === 'tunel') Object.assign(u, { v0: s0 + 30 * K, v1: s1 - 60 * K }); } }
     if (est.desaba && !est.desaba.s) est.desaba.s = sp;
     est.graca = { s: sp, t: W.t + 2.4 };
     /* quem volta num posto depois do ramal não pode encontrá-lo de novo mais à frente, na ponte */
     if (est.estreito && z <= EV.estreito.comp.z1) { est.estreito.s0 = sp - 3000; est.estreito.s1 = sp - 2900; }
-    if (est.estreito && z > (EV.estreito.comp.z1)) { const u = est.estreito, zA = S() - u.s0, zB = S() - u.s1; if (z < zA + 30 && z > zB - 30) { u.s0 = sp + 300; u.s1 = u.s0 + EV.estreito.len; } }
-    if (inicio) { P.v.z = -7.2; P.face = Math.PI; } solidos();
+    if (est.estreito && z > (EV.estreito.comp.z1)) { const u = est.estreito, zA = S() - u.s0, zB = S() - u.s1; if (z < zA + 30 && z > zB - 30) { u.s0 = sp + 300 * K; u.s1 = u.s0 + EV.estreito.len * K; } }
+    if (inicio) { P.v.z = -8.6; P.face = Math.PI; } solidos();
   }
   /* ---------- fotografia do estado, para o robô voltar no tempo ---------- */
   const carrosEv = () => { const l = []; for (const k in EV) if (EV[k].comp && k !== 'estreito') l.push(...EV[k].comp.cars); return l; };

@@ -1,11 +1,12 @@
 /* Trem Fora de Controle: os materiais da fase. Tudo o que é chapa, vidro, tinta e fachada aqui sabe onde está na rua: o teto do trem reflete os prédios
-   que passam, o sol só entra pelas frestas entre eles (faixas de luz que varrem os vagões a 26 m/s) e o vão entre dois trens é escuro.
+   que passam, o sol só entra pelas frestas entre eles (faixas de luz que varrem os vagões a 40 m/s) e o vão entre dois trens é escuro.
    As texturas são desenhadas na hora, em três camadas: cor, e outra com relevo (r), aspereza (g) e luz própria (b). Nada é baixado.
    A opacidade do material diz a velocidade da peça para o borrão de movimento: 1 parado em relação ao trem, .5 no ritmo do cenário, .05 na contramão. */
 window.TremMateria = function (T, city, low) {
   const im = window.Fotos ? Fotos.im : {}, vis = city.vis, SC = T.ShaderChunk, C = h => new T.Color(h).convertSRGBToLinear();
   const vazia = (() => { const t = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, T.RGBAFormat); t.needsUpdate = true; return t; })();
   /* uS: quanto o mundo já andou (dentro da volta de uPer metros); tRua: altura dos prédios de cada lado, a cada 4 m; uCid, uTun, uPon: quanto se está na cidade, no túnel, na ponte */
+  const HL = window.Trem.TUNEL.luz.toFixed(1), KL = '104.';
   const U = { uS: { value: 0 }, uPer: { value: 240 }, tRua: { value: vazia }, uCid: { value: 1 }, uTun: { value: 0 }, uPon: { value: 0 }, uSolD: { value: new T.Vector3(.6, .35, -.72) }, uTp: { value: 0 }, uLuzC: { value: new T.Color(1, .72, .42) }, uCeuC: { value: new T.Color(.42, .55, .78) }, tRui: vis.G.tRu };
   const CAB = `varying vec3 vWP,vWN;varying vec2 vU;uniform sampler2D tRua,tRui;uniform float uS,uPer,uCid,uTun,uPon,uTp;uniform vec3 uSolD,uLuzC,uCeuC,uHor,uZen,uGlo;uniform float uDia;
     float hs1(float n){return fract(sin(n*12.9898)*43758.5453);}float hs2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -18,10 +19,10 @@ window.TremMateria = function (T, city, low) {
         float jan=smoothstep(.35,.65,fract(q.y/3.5))*step(.62,hs2(floor(vec2(s/3.2,q.y/3.5))))*(1.-smoothstep(.12,.45,ro))*step(4.,q.y);
         float lado=r.x*uSolD.x<0.?1.:.0;vec3 par=mix(vec3(.12,.135,.165),vec3(.55,.40,.27),lado*smoothstep(12.,34.,q.y));par*=.65+.7*hs1(floor(s/20.)+sign(r.x)*7.);
         par+=vec3(1.5,.86,.40)*(jan*.55+smoothstep(4.6,3.2,q.y)*.5*(1.-ro));rad=mix(rad,par,k*uCid);}
-      if(uTun>.01){float t=(7.8-p.y)/max(r.y,.03);vec3 q=p+r*t;float s=uS-q.z,l=abs(fract(s/10.)-.5)*10.,w=.5+ro*t*.6;float lz=exp(-l*l/(w*w))*exp(-pow((abs(q.x)-5.)/(1.2+ro*t*.5),2.))*step(.02,r.y);rad=mix(rad,vec3(.012,.014,.017)+vec3(2.6,1.9,1.1)*lz*min(1.,1.4/w),uTun);}
+      if(uTun>.01){float t=(${HL}-p.y)/max(r.y,.03);vec3 q=p+r*t;float s=uS-q.z,l=abs(fract(s/10.)-.5)*10.,w=.5+ro*t*.6;float lz=exp(-l*l/(w*w))*exp(-pow((abs(q.x)-5.)/(1.2+ro*t*.5),2.))*step(.02,r.y);rad=mix(rad,vec3(.012,.014,.017)+vec3(2.6,1.9,1.1)*lz*min(1.,1.4/w),uTun);}
       return rad;}
     /* no túnel, as luminárias do teto passam por cima: cada uma acende e apaga o que está embaixo */
-    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,7.8,uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5);}return l*vec3(1.,.78,.52)*40.;}
+    vec3 lampT(vec3 p,vec3 n){vec3 l=vec3(0.);float s=uS-p.z,k=floor(s/10.);for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec3 d=vec3(i==0?-5.:5.,${HL},uS-(k+(j==0?.5:(fract(s/10.)>.5?1.5:-.5)))*10.)-p;float r=dot(d,d);l+=max(0.,dot(n,d)/sqrt(r)*.85+.15)/(r+1.5)*(.5+1.1*exp(-d.z*d.z*.16));}return l*vec3(1.,.78,.52)*${KL};}
     float vaoT(vec3 p){float d=smoothstep(11.2,10.,abs(p.x));return mix(1.,mix(.16,1.,smoothstep(.1,3.7,p.y)),d);}
     vec3 cor2(sampler2D t,vec2 u){vec3 c=texture2D(t,u).rgb;return c*c*(c*.305306+.682171)+c*.012523;}
     vec3 dobra(vec3 N,vec2 uv,vec2 g){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(uv),b=dFdy(uv);vec3 p1=cross(dy,N),p2=cross(N,dx),t=p1*a.x+p2*b.x,bt=p1*a.y+p2*b.y;float q=max(dot(t,t),dot(bt,bt));q=q>0.?inversesqrt(q):0.;return normalize(N-(t*g.x+bt*g.y)*q);}\n`;
