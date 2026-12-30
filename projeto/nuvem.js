@@ -66,12 +66,12 @@ window.Nuvem = function (g) {
   /* junta base, aparelho e nuvem, e grava as duas pontas na mesma tacada */
   function une3(F, base, t, n) {
     if (!mapa(t) || (t.v || 0) > prog.VERSAO) { aviso = 'Há uma versão nova do jogo no outro aparelho. Feche e abra o jogo aqui para atualizar.'; ate = Date.now() + 3600000; return false; }
-    if ((t.v || 0) < prog.VERSAO) t = pacote(prog.validar(clone(t))); t = canon(t); const v = canon(base || {}), o = pacote(g.save(), base), r = prog.junta(v, o, t); if (r.grana !== undefined) r.grana = Math.max(0, r.grana - repetidos(v, o, t)); return fecha(F, r, o, t, n);
+    if ((t.v || 0) < prog.VERSAO) t = pacote(prog.validar(clone(t))); t = canon(t); const v = canon(base || {}), o = pacote(g.save(), base), r = prog.junta(v, o, t); if (r.grana !== undefined) r.grana = Math.max(0, r.grana - repetidos(v, o, t) - prog.devolvidoDuasVezes(v, o, t)); return fecha(F, r, o, t, n);
   }
   /* o mesmo código de presente usado nos dois lados vale uma vez */
   function repetidos(v, o, t) { let q = 0; for (const h in o.pres || {}) if ((t.pres || {})[h] && !(v.pres || {})[h]) q += g.presentes[h] || 0; return q; }
   function fecha(F, r, o, t, n) {
-    const antes = localStorage.getItem(CHAVE); r.grana = Math.min(1e6, r.grana || 0); r = canon(r); F.base = t; F.n = n; F.pend = null; F.em = Date.now(); if (!guarda(F)) { aviso = 'O navegador está sem espaço para sincronizar.'; return false; }
+    const antes = localStorage.getItem(CHAVE); r.grana = Math.min(1e6, r.grana || 0); prog.devolve(r); r = canon(r); F.base = t; F.n = n; F.pend = null; F.em = Date.now(); if (!guarda(F)) { aviso = 'O navegador está sem espaço para sincronizar.'; return false; }
     const s = g.save(), cara = s.traje + s.pessoa, novo = prog.validar({ ...clone(s), ...clone(r) }); let mudou = false; for (const k of TUDO) if (!igual(r[k], o[k])) { mudou = true; if (mapa(s[k]) && mapa(novo[k])) poe(s[k], novo[k]); else s[k] = novo[k]; }
     if (mudou && !quieto(() => g.aplicou(cara !== s.traje + s.pessoa))) { try { antes === null ? localStorage.removeItem(CHAVE) : localStorage.setItem(CHAVE, antes); } catch (e) {} return false; } return true;
   }
@@ -84,6 +84,7 @@ window.Nuvem = function (g) {
     for (const k in o.rank || {}) if (((t.rank || {})[k] || []).some(b => o.rank[k].some(a => cor(a, b)))) return true; for (const k in o.best || {}) { const a = o.best[k], b = (t.best || {})[k]; if (b && a.time > 0 && a.time === b.time && a.score === b.score) return true; } return false;
   }
   function une2(o, t) {
+    t = prog.comDevolucao(clone(t)); /* a nuvem pode ter sido gravada antes de um acessório sair da loja */
     const r = prog.junta({}, o, t, '', false), irmao = mesmo(o, t), dois = (a, b) => irmao ? Math.max(a || 0, b || 0) : (a || 0) + (b || 0); r.grana = Math.min(1e6, irmao ? dois(o.grana, t.grana) : Math.max(o.grana || 0, t.grana || 0, dois(o.grana, t.grana) - repetidos({}, o, t)));
     for (const k of ['mortal', 'barreira', 'fantasma', 'dias', 'km']) (r.est ||= {})[k] = dois((o.est || {})[k], (t.est || {})[k]); const tem = { a: 0, l: 0, r: 0 }; for (const f in r.fichas || {}) for (const n in r.fichas[f]) { const c = g.AC.corFicha(f, n); if (c) tem[c]++; }
     r.fxG = {}; for (const c in tem) r.fxG[c] = Math.min(tem[c], dois((o.fxG || {})[c], (t.fxG || {})[c])); for (const k of GOSTO) if (t[k] !== undefined) r[k] = clone(t[k]); return { r: canon(r), irmao };

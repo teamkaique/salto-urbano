@@ -98,7 +98,7 @@ window.Metro.Linhas = function ({ W, P, L, D, avisa = () => {} }) {
   return {
     get faixa() { return i; }, get perto() { return perto; }, get pego() { return pego; }, foto: () => [i, ant, tT, rT, perto, pego], volta(s) { [i, ant, tT, rT, perto, pego] = s; W.trilho.x = X[i]; },
     reset(p) { i = 0; X.forEach((x, k) => { if (Math.abs(x - p.x) < Math.abs(X[i] - p.x)) i = k; }); ant = i; tT = 9; rT = perto = 0; pego = null; W.trilho = { x: X[i], v: L.linhas.v(p.z) }; },
-    passo(dt, I, c) { tT += dt; if (rT > 0) rT -= dt; if (perto > 0) perto -= dt; if (c.l) troca(-1); if (c.r) troca(1); W.trilho.v = L.linhas.v(P.p.z); I.x = 0; I.z = -1; I.jump = !!c.j; I.slide = !!c.s; I.hold = true; I.slideHold = false; I.walk = I.re = I.flip = I.eq = I.eqP = I.gancho = I.atq = I.forte = I.def = false; I.sprint = true; },
+    passo(dt, I, c) { tT += dt; if (rT > 0) rT -= dt; if (perto > 0) perto -= dt; if (c.l) troca(-1); if (c.r) troca(1); W.trilho.v = L.linhas.v(P.p.z); I.x = 0; I.z = -1; I.jump = !!c.j; I.slide = !!c.s; I.hold = true; I.slideHold = false; I.walk = I.re = I.flip = I.eq = I.atq = I.forte = I.def = false; I.sprint = true; },
     evento(id, d) {
       if (id === 'raspao') { if (rT > 0) return; if (tT < .8) { i = ant; W.trilho.x = X[i]; } tropeca('lado'); }
       else if (id === 'vault') { if (!d.pulou) tropeca('barreira'); }

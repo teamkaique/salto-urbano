@@ -11,7 +11,7 @@ Clicar duas vezes no index.html nao funciona: o jogo carrega varios arquivos e p
 
 COMANDOS (todos trocaveis em Ajustes)
 Teclado   WASD correr | Espaco pular | C ou Ctrl deslizar | Shift sprint | E ou F mortal no ar, mergulho no chao | Q andar | V camera | R checkpoint | Esc pausa
-Controle  analogicos correr e camera | A pular | B deslizar | Y mortal ou mergulho | X golpe | LB defesa | RT sprint | RB equipamento | direcional para cima tempo lento, para baixo gancho | R3 camera | Start pausa
+Controle  analogicos correr e camera | A pular | B deslizar | Y mortal ou mergulho | X golpe | LB defesa | RT sprint | RB equipamento | direcional para cima tempo lento, R3 camera | Start pausa
 Toque     lado esquerdo corre (puxe alem do circulo para o sprint), lado direito gira a camera, botoes mudam conforme a manobra
 
 Movimento para os lados: deslizar e mergulhar funcionam em qualquer direcao, para onde o comando estiver apontando.
@@ -55,15 +55,15 @@ Tela inicial: inicio.js (dados, destaques, desafios, fases e giro do personagem)
 Fichas: cada rota achada pela primeira vez vale uma ficha (azul 25, laranja 50, roxa 75 moedas de desconto), ate metade do preco
   de item epico ou lendario. A lista de cores esta em acessorios.js (ROTA); o gasto fica em save.fxG. Fase nova com rotas precisa entrar na lista.
 Acessorios: barra de baixo, Loja, aba Acessorios. Sao cinco espacos (costas, maos, corpo, bolso e veiculo), um item em cada.
-  Jetpack, asa-delta e paraquedas: tecla X, RB no controle ou o botao com o nome do item na tela.
-  Gancho: tecla G, direcional para baixo no controle ou botao GANCHO, com a argola acesa.
+  Jetpack: tecla X, RB no controle ou o botao com o nome do item na tela.
+  Gancho, asa-delta e paraquedas sairam em 30/12/2026. salvar.js (FORA) devolve o preco cheio a quem comprou, uma vez so; a marca fica em save.ac.dv_*.
   Relogio de foco: o mesmo comando do tempo lento (T).
   Bicicleta: tecla B, direcional para a esquerda no controle ou botao BICI. O mesmo comando monta e desce, so no chao. PULAR salta, DESLIZAR segurado
     abaixa sobre o guidao, o comando para tras freia e MORTAL gira com ela. Bateu ou caiu de muito alto: cai da bicicleta, sem morrer.
-    bicicleta.js: o modelo (o mesmo do hotel) e como ela se prende ao corpo; fisica.js (PEDALA): a conducao; preco e niveis em acessorios.js.
+    bike-modelo.js: o desenho (o mesmo do hotel); bicicleta.js: como ela se prende ao corpo; fisica.js (PEDALA): a conducao; preco e niveis em acessorios.js.
     No fantasma, no replay e na corrida com amigo ela sai da posicao das maos e dos pes: nada a mais e gravado nem enviado.
   Ima, detector, botas, luvas e escudo funcionam sozinhos.
-No hotel (fase 12) e no metro (fase 15), o item das costas, o gancho e a bicicleta ficam guardados. No treino, so a bicicleta.
+No hotel (fase 12) e no metro (fase 15), o jetpack e a bicicleta ficam guardados. No treino, so a bicicleta.
 
 ATENCAO: Ctrl junto com W fecha a aba em varios navegadores. O jogo pede confirmacao, mas C e mais seguro para deslizar.
 
@@ -114,3 +114,8 @@ Mantenha creditos.txt e as licencas da pasta lib junto do jogo.
 
 ARQUIVO UNICO
 Para hospedar com um arquivo so, rode "node testes/arquivo-unico.js . index-unico.html" nesta pasta, troque o nome para index.html e suba apenas ele. Assim o jogo nao abre sem internet.
+
+GRAMA E MUSGO EM CAMADAS (shell texturing), em pelo.js
+  A malha do chao e desenhada varias vezes, cada camada um pouco mais alta; uma textura de fios diz onde cada camada pinta. So enfeite: sem colisao.
+  Onde: beira das trilhas da Serra (serra-vista.js), musgo junto das muretas dos telhados (fases.js), paredes do submundo e campo da escola. As fases so anotam em L.pelos.
+  Camadas por perfil grafico: leve nenhuma, medio 9, alto 14, ultra 22. Se o aparelho nao segura 60 quadros, mede() corta sozinho.

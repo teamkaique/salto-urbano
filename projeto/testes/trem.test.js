@@ -36,7 +36,7 @@ const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = pr
     }
     if (modo !== 'mapa') { /* dentro do jogo */
     const nav = require('./nav.js'), x = await nav({ v: { width: 320, height: 200 }, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' } } }), p = x.p; await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
-    const lv = await p.evaluate(() => { const d = __dbg, i = d.LEVELS ? d.LEVELS.length - 1 : 18; d.start(18); return { trem: !!(d.L && d.L.trem), nome: document.getElementById('lvName').textContent, frente: !!window.Trem.ativo, eq: JSON.stringify([d.W.eq.jato, d.W.eq.bici, d.W.eq.gancho]) }; });
+    const lv = await p.evaluate(() => { const d = __dbg, i = d.LEVELS ? d.LEVELS.length - 1 : 18; d.start(18); return { trem: !!(d.L && d.L.trem), nome: document.getElementById('lvName').textContent, frente: !!window.Trem.ativo, eq: JSON.stringify([d.W.eq.jato, d.W.eq.bici]) }; });
     ok('A fase 19 abre pelo menu, aberta desde o começo', lv.trem && /19 · Trem Fora de Controle/.test(lv.nome) && lv.frente, lv.nome);
     await p.evaluate(src => { window.__nucleo = new Function('return ' + src)(); }, nucleo.toString());
     const r = await p.evaluate(async () => { const d = __dbg, P = d.P, W = d.W, L = d.L, Y = d.fis, RG = Trem.ativo.regras, vis = {}; let k = 0;
