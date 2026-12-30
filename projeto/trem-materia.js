@@ -27,7 +27,14 @@ window.TremMateria = function (T, city, low) {
     vec3 dobra(vec3 N,vec2 uv,vec2 g){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(uv),b=dFdy(uv);vec3 p1=cross(dy,N),p2=cross(N,dx),t=p1*a.x+p2*b.x,bt=p1*a.y+p2*b.y;float q=max(dot(t,t),dot(bt,bt));q=q>0.?inversesqrt(q):0.;return normalize(N-(t*g.x+bt*g.y)*q);}\n`;
   const LUZ = SC.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight ); directLight.color*=solRua(vWP);');
   if (LUZ === SC.lights_fragment_begin) console.warn('trem: sol entre prédios indisponível');
-  const MAPA = SC.lights_fragment_maps + `
+  /* no celular o céu e as paredes da rua entram por conta, sem ler o reflexo assado: são duas leituras caras a menos em cada ponto da tela. As cores vêm do mesmo céu */
+  Object.assign(U, { uHor: city.U.hor, uZen: city.U.zen, uGlo: city.U.glow, uDia: { value: 1 } });
+  const CONTA = `#if defined( RE_IndirectSpecular )
+    {vec3 nA=inverseTransformDirection(geometry.normal,viewMatrix),lad=mix(vec3(.10),mix(vec3(.22,.155,.105),vec3(.085,.10,.13),nA.x*.5+.5),uCid),cu=mix(uHor,uZen,.55)*mix(1.,.5,uCid)+lad*.5*uCid,am=nA.y>0.?mix(lad,cu,nA.y*nA.y*.5+nA.y*.5):mix(lad,vec3(.15,.125,.11),-nA.y);iblIrradiance+=am*uDia*PI*ENVI;
+    vec3 rA=inverseTransformDirection(normalize(mix(reflect(-geometry.viewDir,geometry.normal),geometry.normal,material.specularRoughness*material.specularRoughness)),viewMatrix);float sA=max(dot(rA,uSolD),0.),rg=material.specularRoughness;
+    radiance+=(rA.y>0.?mix(uHor,uZen,sqrt(rA.y))+uGlo*(pow(sA,mix(48.,5.,rg))*mix(.5,.2,rg)):vec3(.15,.125,.11)*uDia)*ENVI;}
+    #endif`;
+  const MAPA = (low ? CONTA : SC.lights_fragment_maps) + `
     #if defined( RE_IndirectSpecular )
     {vec3 rW=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix);radiance=ruaR(vWP,rW,material.specularRoughness,radiance);float va=vaoT(vWP)*ao;irradiance*=mix(2.4,.5,uTun)*va;iblIrradiance*=mix(1.,.5,uTun)*va;radiance*=mix(va,1.,.25);if(uTun>.01)irradiance+=lampT(vWP,inverseTransformDirection(geometry.normal,viewMatrix))*uTun*mix(1.,va,.6);}
     #endif`;
@@ -39,7 +46,7 @@ window.TremMateria = function (T, city, low) {
       s.fragmentShader = s.fragmentShader.replace('void main() {', CAB + (o.cab || '') + 'void main() {')
         .replace('#include <color_fragment>', '').replace('#include <map_fragment>', `vec3 tinta=${o.vc ? 'vColor' : 'vec3(1.)'},cor=vec3(.5),em=vec3(0.);float ro=.6,me=0.,ao=1.;vec2 inc=vec2(0.);{${corpo}}diffuseColor.rgb=cor;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ro,.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', o.liso ? '' : 'normal=dobra(normal,vU,inc);')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;').replace('#include <lights_fragment_begin>', o.sol ? LUZ.replace('*=solRua(vWP)', `*=solRua(vWP)*${o.sol.toFixed(2)}`) : LUZ).replace('#include <lights_fragment_maps>', MAPA); };
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;').replace('#include <lights_fragment_begin>', o.sol ? LUZ.replace('*=solRua(vWP)', `*=solRua(vWP)*${o.sol.toFixed(2)}`) : LUZ).replace('#include <lights_fragment_maps>', MAPA.replace(/ENVI/g, (o.env ?? 1).toFixed(2))); };
     m.customProgramCacheKey = () => 'trem_' + nome; m.userData.trem = nome; feitos[nome] = [corpo, o]; return m;
   }
   /* o mesmo material em outra velocidade (para o borrão) */
@@ -161,11 +168,16 @@ window.TremMateria = function (T, city, low) {
   const cinz = new T.Color(1, 1, 1), TIPO = new Map([[M.trPecaT, 0], [M.trPecaM, 1], [M.trPecaB, 2], [M.trLuzV, 3], [M.trListra, 4]]), acha = (n, cor) => { const p = PAL[n], m = p ? p[0] : M[n], c = cor || p && p[1] || cinz, k = TIPO.get(m); if (k === undefined) return [m, c]; const q = c.clone(); q.r = Math.min(1.98, q.r) + k * 2; return [M.trPeca, q]; };
   /* veste: quem corre recebe a mesma luz do cenário (sol entre os prédios, luminárias do túnel) e um contorno de luz, só nesta fase */
   const vestidos = new Set();
-  function veste(raiz) { raiz.traverse(o => { if (!o.isSkinnedMesh) return; const m = o.material; if (!m.isMeshStandardMaterial || vestidos.has(m)) return; vestidos.add(m); const f0 = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, c0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, e0 = m.envMapIntensity; m.userData.f0 = [f0, c0, e0];
+  function veste(raiz) { raiz.traverse(o => { if (!o.isSkinnedMesh) return; const m = o.material; if (!m.isMeshStandardMaterial || vestidos.has(m)) return; vestidos.add(m); const f0 = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, c0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null, e0 = m.envMapIntensity, n0 = m.normalScale && m.normalScale.x; m.userData.f0 = [f0, c0, e0, n0]; if (n0) m.normalScale.multiplyScalar(1.7); /* dobras da roupa mais fundas */
       m.onBeforeCompile = s => { if (f0) f0.call(m, s); Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vWP,vWN;varying vec2 vU;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvU=vec2(0.);vWN=vec3(0.,1.,0.);vWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-        s.fragmentShader = s.fragmentShader.replace('void main() {', CAB + 'void main() {\nfloat ao=1.;').replace('#include <lights_fragment_begin>', LUZ).replace('#include <lights_fragment_maps>', MAPA.replace('vaoT(vWP)', '1.')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        {vec3 nW=inverseTransformDirection(geometry.normal,viewMatrix),vW=inverseTransformDirection(geometry.viewDir,viewMatrix);float bo=pow(1.-clamp(dot(nW,vW),0.,1.),2.6);reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.8+.03)*bo*(uLuzC*1.5*smoothstep(-.2,.7,dot(nW,uSolD))+uCeuC*.8*smoothstep(-.1,.8,nW.y))*(1.-.7*uTun);}`); };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', CAB + 'void main() {\nfloat ao=1.;').replace('#include <lights_fragment_begin>', LUZ).replace('#include <lights_fragment_maps>', MAPA.replace('vaoT(vWP)', '1.').replace(/ENVI/g, '1.25')).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {vec3 nW=inverseTransformDirection(geometry.normal,viewMatrix),vW=inverseTransformDirection(geometry.viewDir,viewMatrix);float bo=pow(1.-clamp(dot(nW,vW),0.,1.),2.6);reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.8+.03)*bo*(uLuzC*1.5*smoothstep(-.2,.7,dot(nW,uSolD))+uCeuC*.8*smoothstep(-.1,.8,nW.y))*(1.6-1.1*uTun);
+        /* luz de recorte vinda de trás e da esquerda: dá volume às costas, que é o que se vê a fase inteira */ float ch=pow(max(dot(nW,normalize(vec3(-.62,.5,.52))),0.),1.8);reflectedLight.indirectDiffuse+=diffuseColor.rgb*ch*mix(vec3(.85,.72,.58),vec3(.35,.28,.2),uTun);
+        #ifdef USE_MAP
+        float tr=texture2D(tRui,vUv*7.).g*.6+texture2D(tRui,vUv*23.).r*.4;reflectedLight.indirectDiffuse*=mix(.74,1.26,tr);
+        #endif
+        }`); };
       m.customProgramCacheKey = () => 'tremV' + (c0 ? c0.call(m) : ''); m.envMapIntensity = e0 * 1.25; m.needsUpdate = true; }); }
-  function despe() { for (const m of vestidos) { const [f, c, e] = m.userData.f0; if (f) m.onBeforeCompile = f; else delete m.onBeforeCompile; if (c) m.customProgramCacheKey = c; else delete m.customProgramCacheKey; m.envMapIntensity = e; m.needsUpdate = true; } vestidos.clear(); }
+  function despe() { for (const m of vestidos) { const [f, c, e, n] = m.userData.f0; if (n) m.normalScale.multiplyScalar(1 / 1.7); if (f) m.onBeforeCompile = f; else delete m.onBeforeCompile; if (c) m.customProgramCacheKey = c; else delete m.customProgramCacheKey; m.envMapIntensity = e; m.needsUpdate = true; } vestidos.clear(); }
   return { veste, despe, PAL, acha, U, M, mat, vel, folha, R, C, CAB, LUZ, vazia };
 };
