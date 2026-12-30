@@ -39,7 +39,7 @@ window.TremMateria = function (T, city, low) {
       s.fragmentShader = s.fragmentShader.replace('void main() {', CAB + (o.cab || '') + 'void main() {')
         .replace('#include <color_fragment>', '').replace('#include <map_fragment>', `vec3 tinta=${o.vc ? 'vColor' : 'vec3(1.)'},cor=vec3(.5),em=vec3(0.);float ro=.6,me=0.,ao=1.;vec2 inc=vec2(0.);{${corpo}}diffuseColor.rgb=cor;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ro,.05,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=me;').replace('#include <normal_fragment_maps>', o.liso ? '' : 'normal=dobra(normal,vU,inc);')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;').replace('#include <lights_fragment_begin>', LUZ).replace('#include <lights_fragment_maps>', MAPA); };
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;').replace('#include <lights_fragment_begin>', o.sol ? LUZ.replace('*=solRua(vWP)', `*=solRua(vWP)*${o.sol.toFixed(2)}`) : LUZ).replace('#include <lights_fragment_maps>', MAPA); };
     m.customProgramCacheKey = () => 'trem_' + nome; m.userData.trem = nome; feitos[nome] = [corpo, o]; return m;
   }
   /* o mesmo material em outra velocidade (para o borrão) */
