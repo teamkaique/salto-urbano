@@ -50,8 +50,8 @@ window.Panos = (() => {
   }
   /* mechas: lâminas finas e curvas plantadas no couro cabeludo. São elas que quebram o contorno de capacete e balançam */
   const MECHA = {
-    10: { n: [1000, 1900], len: [.028, .058], larg: .0036, sobe: .62, flui: [0, -.42, -.95], cai: .55, cacho: 0, a: [.030, .019, .012], b: [.200, .125, .070] },
-    '04': { n: [1200, 2200], len: [.018, .036], larg: .0042, sobe: 1.15, flui: [0, .1, -.12], cai: 0, cacho: 1, a: [.016, .011, .008], b: [.066, .045, .031] },
+    10: { n: [1000, 1900], len: [.028, .058], larg: .0036, sobe: .62, flui: [0, -.42, -.95], cai: .55, cacho: 0, a: [.030, .019, .012], b: [.130, .082, .048] },
+    '04': { n: [1200, 2200], len: [.018, .036], larg: .0042, sobe: 1.15, flui: [0, .1, -.12], cai: 0, cacho: 1, a: [.016, .011, .008], b: [.038, .027, .020] },
     F2: { n: [420, 800], len: [.030, .060], larg: .0036, sobe: .16, flui: [0, -.35, -1], cai: .25, cacho: 0, a: [.045, .022, .012], b: [.300, .150, .070], rabo: 1 },
   };
   function mechas(T, id, h, g, grupo, img, flipY, low) {
