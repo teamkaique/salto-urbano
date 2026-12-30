@@ -319,13 +319,13 @@ window.Fases = function (T, city) {
       B.roof(18, 9).coins(.35, .9, 4).mureta(.55);
       B.rota('Marquises', { dif: 1 }, [[2.5, 6.6, -.6, 3, 2.4], [7.5, 7, .4, 3, 2.4], [13, 7, 1.2, 3.4, 2.4]]);
       B.gap(3).roof(13, 8).arc(3).chamine(.5, -2.2).espinhos(.6, 1.4, 3, 2);
-      B.gap(3, 0, 1.2).apartamento(23, 8, { acima: 7 }); // por dentro do prédio: sala, cozinha, quarto e a janela
+      B.gap(3, 0, 1.2).apartamento(21, 8, { acima: 7 }); // por dentro do prédio: sala, cozinha, quarto e a janela
       B.gap(2.8, -1.8).roof(16, 9).arc(3).cp(.2).casinha(.62, 2.1, 3, 3.4).desafio('Topo da casinha', .62, 2.1, 2.4).laser(.85, 'baixo', 1, true);
       B.rota('Fundos do prédio', { seg: true, dif: 2 }, [[2, -5.4, -4.4, 4, 3], [7.4, -6.2, -3.6, 3, 3], [12.4, -6.2, -2.4, 3.4, 3]]);
       B.gap(2.6).beiral(14, 1); // rente à fachada, com o vazio do outro lado
       B.gap(2.6, 0, -1).sotao(20, 8, 'Sótão da pensão', 1).janela(.68, -1.6).coins(.2, .5, 3, -1.6);
       B.gap(1.6, -.3).ladeira(22, -8.6, { obs: [[.3, -1.7], [.52, 1.9, 'mansarda'], [.76, -1.2], [.42, 0, 'fio'], [.9, 0, 'fio']], moedas: [[.16, 0], [.3, 1.6], [.52, -1.6], [.76, 1.8], [.9, 0]], pts: [[.1, .4], [.3, 1.5], [.52, -1.5], [.76, 1.6], [.93, .6]] });
-      B.gap(1.4, -.8).roof(19, 9).cp(.2).espinhos(.5).degraus(.72, 2, -1.8).jato(.76, 2, 1);
+      B.gap(1.4, -.8).roof(17, 9).cp(.2).espinhos(.5).degraus(.72, 2, -1.8).jato(.76, 2, 1);
       B.gap(2.6, 1).quedas(2).roof(17, 8).jatos(.35, .6, 2, 1).mureta(.8);
       B.andaime(3, 1.6).roof(17, 8).cp(.25).chamine(.6, 2.2).mureta(.7, -1.2, 4);
       B.veloz('Varal expresso', -1, [[5, .2], [14.6, .5], [24.4, .4]]);
