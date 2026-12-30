@@ -20,3 +20,4 @@ const manda = (n, b64) => { if (!LOG) return fs.writeFileSync(`${pasta}/${n}.jpg
   }
   console.log('erros', JSON.stringify(x.erros.slice(0, 5))); await x.fim(); process.exit(0);
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1500)); process.exit(1); });
+/* fotos */
