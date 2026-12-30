@@ -387,7 +387,7 @@ window.Fases = function (T, city) {
       B.rota('Doca baixa', { seg: true, dif: 3 }, [[2.6, 5.4, -4, 4, 2.6], [8, 5.6, -4.4, 1.2, 1.2, 'pilar'], [12, 5.4, -3.6, 4, 2.6]]);
       B.gap(3.8, -2.5, -1.5).roof(20, 8).arc(3).cp(.12).duct(.34).pendulo(.56).fresta(.8);
       B.gap(3, 1).sotao(20, 8, 'Porão de carga', -1).postes(.45, .78, 4).coins(.3, .8, 3, 1.4);
-      B.barras(2, -2.4).roof(18, 8).cp(.15).prensa(.4, -1).prensa(.64, 1, 1).mureta(.86);
+      B.gap(3, -1.4).roof(9, 8).arc(3).barras(2, -1).roof(18, 8).cp(.15).prensa(.4, -1).prensa(.64, 1, 1).mureta(.86);
       B.tirolesa(17, -5).roof(17, 8).cp(.2).pendulo(.5, 0).pendulo(.74, 2);
       B.rota('Boias', { dif: 3 }, [[2.8, -6, .4, 1.4, 1.4, 'pilar'], [6.6, -6.6, 1.2, 1.4, 1.4, 'pilar'], [10.8, -6.2, 2, 3, 2.2, 'metal']]);
       B.conteineres([[2.8, -1, .4, 6], [2.8, 1.4, 1.2, 6], [3, -.6, 1.2, 6]]).gap(2.4, .4, .6).tunelC(2, 6).gap(2.8, -.6).roof(11, 8).cp(.25).mureta(.6);
