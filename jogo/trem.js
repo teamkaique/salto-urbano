@@ -1,12 +1,12 @@
-/* Trem Fora de Controle (fase 19): parkour em cima de trens a 95 km/h. A pessoa troca de composição, atravessa vagões, escapa de um descarrilamento,
+/* Trem Fora de Controle (fase 19): parkour em cima de trens a 144 km/h. A pessoa troca de composição, atravessa vagões, escapa de um descarrilamento,
    passa por um túnel e uma ponte e salta antes da batida final.
    Como funciona: as composições andam juntas, então a física é montada no ritmo delas (o trem em que se pisa fica parado em relação à pessoa) e é o mundo
-   que corre em volta: trilhos, postes, túnel, ponte e paisagem passam a 26 m/s (trem-vista.js), como na fase do trem de Uncharted 2.
+   que corre em volta: trilhos, postes, túnel, ponte e paisagem passam a 40 m/s (trem-vista.js), como na fase do trem de Uncharted 2.
    Os trens vizinhos andam de verdade em relação ao da pessoa (plataformas móveis da física): ganham e perdem distância, e um deles troca de trilho de tempos em tempos.
    Túnel, ponte e acidentes começam quando a pessoa passa por um ponto do trem (gat) e seguem um relógio próprio (trem-regras.js): é o mesmo em todo aparelho. */
 window.Trem = function (T, q) {
-  const { M, box, cyl, put, city, L, addBox, pt, D, trap, world } = q, PI = Math.PI, X = [-8.4, -4.2, 0, 4.2, 8.4], GAP = 1.0, V = 26;
-  const K = window.TremCarros(T, q), E = L.trem = { V, X, comps: {}, carros: [], movers: [], est: {}, ev: {}, cps: [], D, zonas: [] };
+  const { M, box, cyl, put, city, L, addBox, pt, D, trap, world } = q, PI = Math.PI, X = [-8.4, -4.2, 0, 4.2, 8.4], GAP = 1.0, V = 40, RITMO = 1.2; /* V: o mundo passa a 40 m/s (144 km/h). RITMO: quanto quem corre é mais rápido aqui do que nas outras corridas (10 contra 8,3 m/s) */
+  const K = window.TremCarros(T, q), E = L.trem = { V, X, RITMO, K: V / 26 / RITMO, comps: {}, carros: [], movers: [], est: {}, ev: {}, cps: [], D, zonas: [] };
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; };
   /* uma composição: vagões em fila, da traseira (zA) para a frente. o.mover: { ax, amp, per, ph, onda } faz o trem inteiro andar em relação aos outros.
      onda: troca de trilho; cada vagão anda com um atraso, como um trem fazendo a curva. o.solto: cada vagão numa camada (pode tombar ou cair) */
@@ -42,8 +42,8 @@ window.Trem = function (T, q) {
     const z = c.z0 + (c.z1 - c.z0) * f, y = c.top, hw = 1.2; for (const e of [-1, 1]) { put(M.steel, cyl(.05, 3.6, 8), c.x + e * hw, y + 1.8, z); put(M.hazard || M.steel, box(.3, .3, .3), c.x + e * hw, y + .15, z); }
     put(M.check || M.steel, new T.BoxGeometry(hw * 2, .6, .06), c.x, y + 3.3, z); L.finish = { x: c.x, y, z, w: 2.8 }; ponto(c.x, y, z - .8, { fim: true, carro: c });
   }
-  /* o chão entre os trilhos: quem cai do trem a 95 km/h não volta (conferido em trem-regras.js, sem armadilha, para não travar o rolamento) */
-  E.chaoY = .5;
+  /* o chão entre os trilhos: quem cai do trem a 144 km/h não volta (conferido em trem-regras.js, sem armadilha, para não travar o rolamento) */
+  E.chaoY = .5; const HT = window.Trem.TUNEL.teto;
   return {
     trem: comp, carroT: (...a) => K.carro(...a), ponto, sobre, moedas, arco, posto, chegada, comp: n => E.comps[n], X, V, nivel: D,
     /* evento com relógio próprio: tipo, ponto de disparo e parâmetros (trem-regras.js lê) */
@@ -53,15 +53,15 @@ window.Trem = function (T, q) {
     perigos() {
       /* cada armadilha fica longe (z = 1e7) até o perigo chegar perto da pessoa; trem-regras.js a traz para junto dela */
       const S = t => V * t, est = E.est, R = 14;
-      E.tViga = trap('vigaT', 1e7, R, () => !!est.tunel, (t, p) => { const u = est.tunel, s = S(t) - p.z, k = Math.round((s - u.v0) / u.passo), sv = u.v0 + k * u.passo, z = S(t) - sv; if (sv < u.v0 - 1 || sv > u.v1 || Math.abs(z - p.z) > 3 || (est.graca && Math.abs(sv - est.graca.s) < 60 && t < est.graca.t)) return [0, -99, 0, 0, -98, 0]; return [-30, u.y0, z - .32, 30, u.y1, z + .32]; }, {});
+      E.tViga = trap('vigaT', 1e7, R, () => !!est.tunel, (t, p) => { const u = est.tunel, s = S(t) - p.z, k = Math.round((s - u.v0) / u.passo), sv = u.v0 + k * u.passo, z = S(t) - sv; if (sv < u.v0 - 1 || sv > u.v1 || Math.abs(z - p.z) > 4 || (est.graca && Math.abs(sv - est.graca.s) < 60 * E.K && t < est.graca.t)) return [0, -99, 0, 0, -98, 0]; return [-30, u.y0, z - .32, 30, u.y1, z + .32]; }, {});
       E.tEstreito = trap('estreito', 1e7, R, () => !!est.estreito, (t, p) => { const u = est.estreito, zA = S(t) - u.s0, zB = S(t) - u.s1; return [u.x - 1.9, 4.3, Math.min(zA, zB), u.x + 1.9, 9, Math.max(zA, zB)]; }, {});
       E.tVento = trap('vento', 1e7, R, () => !!(est.ponte && est.ponte.rajada), (t, p) => { const u = est.ponte, s = S(t) - p.z; return s > u.s0 && s < u.s1 ? [-40, 0, -1e5, 40, 40, 1e5] : [0, -99, 0, 0, -98, 0]; }, { forca: 0 });
       /* viadutos baixos e pórticos da rede que caíram em cima dos trens: vêm de frente no ritmo do mundo; abaixar, pular ou trocar de trem */
-      E.tObst = trap('obst', 1e7, R, () => true, (t, p) => { let m = null, dm = 4; for (const k in est) { const u = est[k]; if (!u || !u.obst) continue; const z = S(t) - u.s; if (Math.abs(z - p.z) < dm && p.x > u.xa - .4 && p.x < u.xb + .4 && !(est.graca && t < est.graca.t && Math.abs(u.s - est.graca.s) < 60)) { dm = Math.abs(z - p.z); m = [u.xa, u.y0, z - u.dz / 2, u.xb, u.yt || u.y1, z + u.dz / 2]; } } return m || [0, -99, 0, 0, -98, 0]; }, {});
+      E.tObst = trap('obst', 1e7, R, () => true, (t, p) => { let m = null, dm = 4; for (const k in est) { const u = est[k]; if (!u || !u.obst) continue; const z = S(t) - u.s; if (Math.abs(z - p.z) < dm && p.x > u.xa - .4 && p.x < u.xb + .4 && !(est.graca && t < est.graca.t && Math.abs(u.s - est.graca.s) < 60 * E.K)) { dm = Math.abs(z - p.z); m = [u.xa, u.y0, z - u.dz / 2, u.xb, u.yt || u.y1, z + u.dz / 2]; } } return m || [0, -99, 0, 0, -98, 0]; }, {});
       /* paredes, teto e pilares de verdade: o túnel e o ramal estreito têm colisão, para o corpo e para a câmera. As caixas cobrem o percurso inteiro
          e trem-regras.js põe cada uma no trecho em que o túnel está naquele instante (fora dele ficam longe e desligadas) */
       const sol = (tipo, a, b2, y0, y1) => { const k = addBox(a, y0, -1800, b2, y1, 140, null, { grab: false, surf: 'conc' }); Object.assign(k, { off: true, solido: tipo, x0: a, x1: b2 }); return k; }, xr = E.ev.estreito ? E.ev.estreito.x : X[1];
-      E.solidos = [sol('tunel', -14.4, -12.0, 0, 9.8), sol('tunel', 12.0, 14.4, 0, 9.8), sol('tunel', -14.4, 14.4, 8.0, 9.8),
+      E.solidos = [sol('tunel', -14.4, -12.0, 0, HT + 1.8), sol('tunel', 12.0, 14.4, 0, HT + 1.8), sol('tunel', -14.4, 14.4, HT, HT + 1.8),
         sol('ramal', xr - 2.32, xr - 1.88, 0, 8.1), sol('ramal', xr + 1.88, xr + 2.32, 0, 8.1), sol('ramal', xr - 2.32, xr + 2.32, 4.42, 8.1),
       sol('ponte', -12.0, -11.25, -1, 10.4), sol('ponte', 11.25, 12.0, -1, 10.4), sol('ponte', -12.0, 12.0, 9.3, 10.4)];
       E.tTomba = trap('tombou', 1e7, R, () => !!(est.batida && est.batida.caindo.length), (t, p) => { for (const k of est.batida.caindo) if (p.z < k.z0 + .4 && p.z > k.z1 - .4) return [k.xa, 3.6, k.z1, k.xb, 8, k.z0]; return [0, -99, 0, 0, -98, 0]; }, {});
@@ -70,6 +70,8 @@ window.Trem = function (T, q) {
   };
 };
 
+/* túnel: altura do teto e das luminárias penduradas; o desenho, a luz, as paredes e os testes leem daqui */
+window.Trem.TUNEL = { teto: 14, luz: 11.6 };
 window.Trem.FASE = { name: 'Trem Fora de Controle', lema: 'Seis trens, uma linha e nenhum freio', hab: 'Troque de trem em movimento, fuja do descarrilamento e salte antes da batida', time: 300, hour: 17.0, dia: .003, ceu: 'serra', semente: 91, livre: true, trem: true, build: B => {
   const D = B.nivel, X = B.X, dif = (a, b, c) => [a, b, c][D], gap = 1.0;
   /* --------- 1. INÍCIO: no teto do expresso de passageiros, já correndo --------- */
