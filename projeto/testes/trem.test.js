@@ -1,5 +1,5 @@
 /* Trem Fora de Controle (fase 19). uso: node trem.test.js robo <0|1|2>  (o robô corre a fase inteira sem tela, numa dificuldade)
-                                       node trem.test.js jogo         (o mapa, e o robô correndo a fase dentro do jogo de verdade, até a chegada)
+                                       node trem.test.js jogo         (o mapa, e o robô correndo a fase dentro do jogo de verdade, até a chegada; 'mapa' e 'corrida' fazem uma parte só)
    O robô só usa os comandos de quem joga, com armadilhas mortais e os acidentes no relógio (descarrilamento, túnel, ramal estreito, ponte, vento e batida). */
 const { corre, monta, nucleo } = require('./trem-robo.js'); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok   ' : 'FALHA') + ' ' + t + (d !== '' ? ' — ' + d : '')); };
 const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = process.argv;
@@ -9,7 +9,7 @@ const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = pr
     ok(`Todos os acontecimentos dispararam, ${DIF[D]}`, ['descarrila', 'separa', 'tunel', 'estreito', 'ponte', 'desaba', 'batida'].every(k => r.disparos.includes(k)), r.disparos.join());
     ok(`Cabe no tempo da fase, ${DIF[D]}`, r.tempo < window.Trem.FASE.time * [1.3, 1, .85][D], r.tempo);
   } else {
-    /* o mapa */
+    if (modo !== 'corrida') { /* o mapa */
     const L = monta(1), E = L.trem, cps = L.cps.map(c => E.carros.find(k => Math.abs(k.x - c.x) < .1 && c.z <= k.z0 && c.z >= k.z1));
     ok('Seis postos de volta, todos em vagões parados', L.cps.length === 6 && cps.every(c => c && !c.comp.o.mover), L.cps.length);
     ok('Trens que andam: os vizinhos ganham e perdem distância, e todos ficam nos trilhos', Object.values(E.comps).filter(c => c.mov && c.mov.ax === 'z').length >= 6 && !Object.values(E.comps).some(c => c.mov && c.mov.ax !== 'z'));
@@ -30,7 +30,8 @@ const DIF = ['fácil', 'normal', 'difícil'], [, , modo = 'jogo', dq = '1'] = pr
           for (const q in E2.est) E2.est[q] = null; Object.assign(E2.est, JSON.parse(JSON.stringify(est0))); Y.reset({ x: c.x, y: c.top + .05, z: (c.z0 + c.z1) / 2 }, Math.PI); RG.passo(0); P.inv = 9; for (let j = 0; j < 30; j++) passo({ x: 0, z: 0 });
           for (let j = 0; j < 240; j++) { passo({ x: dir, z: k ? -.4 : 0, jump: j % 70 === 2, hold: true, sprint: true }); if (P.p.y < .5) break; const ax = Math.abs(P.p.x); if (ax > lim.x + .02 || P.p.y + P.h > lim.y || lugar === 'tunel' && P.p.x > xr - 2.32 && P.p.x < xr + 2.32 && Math.abs(P.p.x - xr) > 1.88 && P.p.y < 8.1) { ruins.push(`${lugar} ${nome}[${i}] x${P.p.x.toFixed(2)} y${P.p.y.toFixed(2)}`); break; } } n++; } }); }
       ok('Paredes e teto do túnel, do ramal e da ponte seguram quem pula contra eles, de cima de cada trem', !ruins.length && n > 450, `${n} tentativas; ` + ruins.slice(0, 4).join(' | ')); }
-    /* dentro do jogo */
+    }
+    if (modo !== 'mapa') { /* dentro do jogo */
     const nav = require('./nav.js'), x = await nav({ v: { width: 320, height: 200 }, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: 'baixo' } } }), p = x.p; await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 });
     const lv = await p.evaluate(() => { const d = __dbg, i = d.LEVELS ? d.LEVELS.length - 1 : 18; d.start(18); return { trem: !!(d.L && d.L.trem), nome: document.getElementById('lvName').textContent, frente: !!window.Trem.ativo, eq: JSON.stringify([d.W.eq.jato, d.W.eq.bici, d.W.eq.gancho]) }; });
     ok('A fase 19 abre pelo menu, aberta desde o começo', lv.trem && /19 · Trem Fora de Controle/.test(lv.nome) && lv.frente, lv.nome);
