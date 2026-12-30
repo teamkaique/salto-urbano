@@ -5,8 +5,8 @@ const nav = require('./nav.js'), fs = require('fs'), quais = (process.argv[2] ||
 const MOMENTOS = { largada: { z: 0, t: [.9, 2.2] }, corre: { z: 0, t: [3.4, 3.5, 5] }, tetos: { z: -45, t: [.6, 1.6] }, trocas: { z: -200, t: [.7, 1.8] }, plano: { z: -330, t: [.7, 1.8] }, tanques: { z: -420, t: [.7, 1.8] }, descarrila: { z: -546, t: [3.4, 4.2, 5, 6] }, capota: { z: -420, t: [4.6, 5.4, 6.4] }, salao: { z: -712, t: [2, 3.5, 5] }, tunel: { z: -820, t: [2, 4, 7] }, tunel2: { z: -800, t: [6, 8] }, ponte: { z: -1045, t: [10, 12] }, batida: { z: -1170, t: [4, 6.2, 7.4] }, chegada: { z: -1300, fim: 1, t: [2.4, 4.4, 7] }, perto: { z: 0, t: [2.6], perto: 1 } };
 const manda = (n, b64) => { if (!LOG) return fs.writeFileSync(`${pasta}/${n}.jpg`, Buffer.from(b64, 'base64')); for (let i = 0, k = 0; i < b64.length; i += 6000, k++) console.log(`@@${n}@${k}@${b64.slice(i, i + 6000)}`); console.log(`@@${n}@fim@`); };
 (async () => {
-  const tela = process.env.TELA === 'pc' ? { v: { width: 1280, height: 720 } } : { v: { width: 844, height: 390 }, d: 2, t: true };
-  const x = await nav({ ...tela, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', best: {}, rank: {}, grana: 100, cfg: { qual: process.env.Q || 'auto' } } }), p = x.p;
+  const tela = process.env.TELA === 'pc' ? { v: { width: 1280, height: 720 } } : process.env.TELA === 'pe' ? { v: { width: 390, height: 844 }, d: 2, t: true } : { v: { width: 844, height: 390 }, d: 2, t: true };
+  const x = await nav({ ...tela, save: { v: 5, modo: 'livre', unlocked: 1, dif: 'normal', ...(process.env.HORA ? { hora: process.env.HORA } : {}), best: {}, rank: {}, grana: 100, cfg: { qual: process.env.Q || 'auto' } } }), p = x.p;
   await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 }); await p.evaluate(() => __dbg.start(18)); await p.waitForTimeout(4000);
   for (const q of quais) {
     const m = MOMENTOS[q] || { z: +q.split(':')[1], t: q.split(':')[2].split('/').map(Number) };
