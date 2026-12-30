@@ -263,7 +263,7 @@ function start(i) { if (abrindo) return; if (save.modo === 'historia' && !save.h
 let retomada = false; const marca = () => `${L.cps.length}.${L.coins.length}.${Math.round(L.fimZ * 10)}`, parada = () => { const c = save.corrida; return c && LEVELS[c.l] && !LEVELS[c.l].rival && !LEVELS[c.l].aventura ? c : null; };
 function guardarCorrida() {
   if (deVerdade || mode !== 'play' && mode !== 'pause' && mode !== 'dying' || !L || treino || emAv() || des || def.rival || !(respawn && respawn.i >= 0) || timeLeft <= 0 || DIF[save.dif].vidas && vidas <= 0) return;
-  const { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } = S; save.corrida = { l: lvl, d: save.dif, m: save.modo, cp: respawn.i, t: +timeLeft.toFixed(2), v: vidas || 0, p: Math.round(100 * clamp((-1.5 - respawn.p.z) / (-1.5 - L.fimZ), 0, 1)), q: marca(), o: L.coins.flatMap((c, i) => c.got ? [i] : []), f: L.fichas.filter(f => f.got).map(f => f.nome), s: { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } };
+  const { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } = S; save.corrida = { l: lvl, d: save.dif, m: save.modo, cp: respawn.i, t: +timeLeft.toFixed(2), v: vidas || 0, p: Math.round(100 * clamp((-1.5 - respawn.p.z) / (-1.5 - L.fimZ), 0, 1)), q: marca(), so: L.sorte | 0, o: L.coins.flatMap((c, i) => c.got ? [i] : []), f: L.fichas.filter(f => f.got).map(f => f.nome), s: { score, man, maxC, quedas, fichas, moedas: mo, marco, extra, conta } };
 }
 const largarCorrida = () => { if (!des && save.corrida && save.corrida.l === lvl) save.corrida = null; };
 /* repõe o estado da corrida no mapa recém-montado; se o mapa mudou desde então, começa do início */
@@ -275,12 +275,14 @@ function reporCorrida(c) {
   voltar(respawn); P.inv = 1; const q = progress(); if (fuga && q >= fuga[1]) fugiu = true; falou = q > .66 ? 2 : q > .22 ? 1 : 0; if (L.regioes) for (const g of L.regioes) if (P.p.z < g.z - 1) regT++; return true;
 }
 function retomar() { const c = parada(); if (!c || abrindo) return; save.dif = c.d; save.modo = c.m; comecar(c.l, null, c); }
+/* a sorte da destruição: a primeira vez em cada fase é a versão de sempre; depois, cada largada tira outra. Corrida retomada repete a dela e o desafio do dia é igual para todo mundo */
+const SORTEIO = false, sortear = (i, c) => !SORTEIO && location.hostname !== 'localhost' ? 0 : location.hostname === 'localhost' && window.__sorte !== 'viva' ? window.__sorte | 0 : c ? c.so | 0 : des ? Sorteio.daSala('dia', MOD.diaDe(new Date())) : save.feito[i] ? 1 + Math.floor(Math.random() * 99990) : 0;
 function comecar(i, desafio, c) { soltarTombo();
   if (!Carga.cheia) return esperarCarga(() => comecar(i, desafio, c));
   if (LEVELS[i].aventura) return comecarAv(); if (LEVELS[i].hotel && !aventura.turma.length) return comecarHotel(i, c); if (LEVELS[i].serra && !Serra.im) return comecarSerra(i, desafio, c);
   des = desafio || null; document.body.classList.toggle('des', !!des);
   save.hist[i] = 1;
-  som.audio(); treino = false; document.body.classList.remove('tn'); escala = 1; lvl = i; carregar(LEVELS[i]); retomada = !!c && reporCorrida(c); if (L.serra && !deVerdade) chamarMotos(); if (!retomada) largarCorrida(); save.last = i; persist(); inteiro(); $('lvName').textContent = `Fase ${i + 1} · ${def.name}`; abrir(null); mode = 'play'; if (L.cross) aplicarAc(); if (!def.hotel && !def.serra) heli.comecar(P.p); inicio = clock; cam.atualizar(0, true); iniciarFitas(); if (retomada) toast('Continuando', `fase ${i + 1}, do checkpoint em ${c.p}% do percurso`); else { toast(des ? 'Desafio do dia' : def.name, des ? des.texto : def.lema); if (!tri && !def.serra) dica('correr', 1); }
+  som.audio(); treino = false; document.body.classList.remove('tn'); escala = 1; lvl = i; LEVELS[i].sorte = sortear(i, c); carregar(LEVELS[i]); retomada = !!c && reporCorrida(c); if (L.serra && !deVerdade) chamarMotos(); if (!retomada) largarCorrida(); save.last = i; persist(); inteiro(); $('lvName').textContent = `Fase ${i + 1} · ${def.name}`; abrir(null); mode = 'play'; if (L.cross) aplicarAc(); if (!def.hotel && !def.serra) heli.comecar(P.p); inicio = clock; cam.atualizar(0, true); iniciarFitas(); if (retomada) toast('Continuando', `fase ${i + 1}, do checkpoint em ${c.p}% do percurso`); else { toast(des ? 'Desafio do dia' : def.name, des ? des.texto : def.lema); if (!tri && !def.serra) dica('correr', 1); }
 }
 /* ---------------- aventura ---------------- */
 let abrindo = false;
@@ -753,10 +755,10 @@ const AMIGO = Amigo(T, {
   /* só o que a pessoa já tem; a troca vale também para o jogo sozinho */
   guardaRoupa: () => { const v = deVerdade || save, a = save; save = v; const l = q => LOJA[q].i.filter(x => dono(q, x[0])).map(x => [x[0], x[1]]), o = { pessoa: l('pessoa'), traje: l('traje') }; save = a; return o; },
   vestir(p, t) { for (const s of [save, deVerdade]) if (s) { s.pessoa = p; s.traje = t; } persist(); aplicarVisual().catch(e => console.warn('roupa', e)); },
-  montar(l, d, eq) {
+  montar(l, d, eq, sala) {
     if (!deVerdade) { deVerdade = save; save = { ...JSON.parse(JSON.stringify(deVerdade)), corrida: null, modo: 'livre', cfg: deVerdade.cfg }; document.body.classList.add('amigo'); $('bMenu').textContent = 'Sair da corrida'; }
     for (const k of ['hab', 'habOff', 'ac', 'eqp']) save[k] = eq ? JSON.parse(JSON.stringify(deVerdade[k] || {})) : {}; aplicarHab();
-    save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); carregar(LEVELS[l]); if (def.aventura) { aventura.comecar(); timeLeft = limit = 1500; /* folga: a luta não tem relógio na tela */ } $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
+    save.dif = d; mode = 'espera'; des = null; document.body.classList.remove('des', 'tn'); treino = false; retomada = false; escala = 1; lvl = l; inteiro(); zerarFitas(); LEVELS[l].sorte = location.hostname === 'localhost' && window.__sorte !== 'viva' ? window.__sorte | 0 : SORTEIO ? Sorteio.daSala(...sala) : 0; carregar(LEVELS[l]); if (def.aventura) { aventura.comecar(); timeLeft = limit = 1500; /* folga: a luta não tem relógio na tela */ } $('lvName').textContent = `Fase ${l + 1} · ${def.name}`; let h = 0; for (const b of L.boxes) for (const v of [b.minx, b.maxx, b.miny, b.maxy, b.minz, b.maxz]) h = Math.imul(h ^ Math.round((v || 0) * 100), 16777619) >>> 0; return `${marca()}.${L.boxes.length}.${h.toString(36)}`;
   },
   largada() { soltar(); mode = 'largada'; if (!def.aventura && !def.serra) heli.comecar(P.p); cam.atualizar(0, true); }, correr() { mode = 'play'; inicio = clock; if (def.aventura) W.t = 0; if (def.rival) chamarRival(); toast(def.name, def.lema); }, esgotar() { abrir(null); mode = 'play'; timeLeft = 0; timeUp(); },
   repor() { if (!deVerdade) return; const { fp: f, vol, volMus } = save; save = deVerdade; deVerdade = null; save.fp = f; if (vol !== undefined) save.vol = vol; if (volMus !== undefined) save.volMus = volMus; aplicarHab(); document.body.classList.remove('amigo'); $('bMenu').textContent = 'Menu'; persist(); },
