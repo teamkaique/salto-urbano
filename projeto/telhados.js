@@ -194,7 +194,7 @@ window.Telhados = function (T, q, tema) {
   const B = {
     /* apartamento: terraço, sala, cozinha e quarto por dentro de um prédio que continua para cima. Entra pela porta da sacada e sai pela janela */
     apartamento(len = 24, w = 8, o = {}) {
-      const y = q.y, x = q.x, zi = q.z, H = 3.5, acima = o.acima || 8.4, ent = 4, sai = 3.2, tot = ent + len + sai, ks = o.cores || ['#e8dcc4', '#9fc0b8', '#e2a27c'], hw = w / 2; q.B.roof(tot, w, { limpo: true, vazio: true, dentro: true }); const r = q.cur, za = zi - ent, zb = za - len, zc = (za + zb) / 2, at = z => (zi - z) / tot;
+      const y = q.y, x = q.x, zi = q.z, H = 3.5, acima = o.acima || 8.4, ent = 4, sai = 3.2, tot = ent + len + sai, ks = o.cores || ['#e8dcc4', '#9fc0b8', '#e2a27c'], hw = w / 2; q.B.roof(tot, w, { limpo: true, vazio: true, dentro: true }); const r = q.cur; r.semMirante = true; const za = zi - ent, zb = za - len, zc = (za + zb) / 2, at = z => (zi - z) / tot;
       put(mt('lajota'), box(w, .03, ent, 2), x, y + .012, zi - ent / 2, NC); put(mt('taco'), box(w - .4, .03, len, 2), x, y + .012, zc, NC); put(mt('lajota'), box(w, .03, sai, 2), x, y + .012, zb - sai / 2, NC);
       /* o prédio em cima e o teto */
       addBox(x - hw, y + H, zb, x + hw, y + H + acima, za, null, { grab: false }); city.building(o.fi ?? 4, x, zc, w, len, y + H + acima, acima, true, 1); put(K.m.teto ||= guarda(new T.MeshStandardMaterial({ color: C('#efe6d6'), roughness: .95, emissive: C('#7d7264'), emissiveIntensity: .55 })), box(w - .1, .08, len - .1), x, y + H - .04, zc); put(M.conc, box(w + .3, .3, len + .3), x, y + H + .1, zc);
