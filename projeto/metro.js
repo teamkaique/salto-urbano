@@ -3,15 +3,17 @@
    A posição de um trem que vem depende só de onde a pessoa está, então o encontro é sempre no mesmo ponto, e quem reage a tempo sempre passa.
    Os materiais, a luz dos túneis e as peças ficam em metro-materia.js; o que quebra e desaba, em metro-desastres.js. */
 window.Metro = function (T, q) {
-  const { M, box, cyl, put, city, L, addBox, pt, D } = q, PI = Math.PI, X = [-3.4, 0, 3.4], W2 = 6.7, HT = 3.12, VG = 13, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
+  const { M, box, cyl, city, L, addBox, pt, D } = q, PI = Math.PI, X = [-3.4, 0, 3.4], W2 = 6.7, HT = 3.12, VG = 13, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
   let sem = 17; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); };
   const MT = window.MetroMateria(T, city), { kx, kq, kc } = MT, doc = MT.real, NC = { cast: false };
+  /* concreto, peças e trens saem num lote só por trecho, com ou sem sombra conforme o lugar: dentro do túnel e da estação não há sol */
+  let C = null; const put = (m, g, x, y, z, o = {}) => q.put(m, g, x, y, z, m === M.mtKit || m === M.mtTrem ? { ...o, cast: !(C && (C.tipo === 'tunel' || C.tipo === 'estacao')) } : m === M.mtConc ? { ...o, cast: true } : o);
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } };
   const placa = (n, txt, cor = '#1f7f86') => novo(n, () => { if (!doc) return M.dark; const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.fillRect(0, 138, 1024, 8); g.font = '700 92px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 76); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshStandardMaterial({ map: t, roughness: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); });
   const NV = [[8.9, 11.6], [9.9, 13.2], [10.8, 14.6]][D]; L.linhas = { x: X, v: z => mix(NV[0], NV[1], clamp(z / (L.fimZ || -1200), 0, 1)), vindos: [], fechados: [], y: 0,
     /* quem vem de frente espera parado, de farol aceso, logo antes do próximo bloqueio da linha, e só então arranca: nunca atravessa outro trem */
     monta() { for (const V of L.linhas.vindos) { let z = -1e9; for (const b of L.boxes) if (b.minx < V.x + 1.2 && b.maxx > V.x - 1.2 && b.maxy > V.y + .5 && b.miny < V.y + 3 && b.maxz < V.z + 1 && b.maxz > z && b.maxz - b.minz < 90) z = b.maxz; V.livre = V.z - z; V.ini = z + V.len + 1.2; } for (const r of L.roofs) r.semMirante = true; } };
-  let C = null; const zAt = m => C.z0 - m, p1 = (n, w, h, d, x, y, z, o = NC) => put(M.mtKit, kx(n, w, h, d), x, y, z, o), quad = (n, w, h, x, y, z, o = {}) => put(M.mtKit, kq(n, w, h), x, y, z, { cast: false, ...o });
+  const zAt = m => C.z0 - m, p1 = (n, w, h, d, x, y, z, o = NC) => put(M.mtKit, kx(n, w, h, d), x, y, z, o), quad = (n, w, h, x, y, z, o = {}) => put(M.mtKit, kq(n, w, h), x, y, z, { cast: false, ...o });
   /* as peças que o jogo inteiro usa (bandeira, chegada) ficam numa camada só delas: dentro do túnel a cidade em volta é escondida, e elas não */
   const avulso = f => { if (city.em) city.em('mtAv'); f(); if (city.em) city.em(''); };
   /* repete f de tantos em tantos metros, sempre nos mesmos pontos do mundo: assim luminária, anel e pórtico casam com a conta da luz */
@@ -34,7 +36,7 @@ window.Metro = function (T, q) {
   const vagao = (x, y, z, linha, frente = 0, mat = M.mtTrem, o = {}) => put(mat, MT.vagao(linha, frente), x, y, z, o), sanfona = (x, y, z, mat = M.mtTrem) => { const g = new T.BoxGeometry(2.1, 2.3, .95), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (776 + uv.getX(i) * 240) / 1024, 1 - (776 + uv.getY(i) * 240) / 1024); put(mat, g, x, y + 1.72, z, NC); };
   const luz = (cor, g, x, y, z, o = NC) => put(M.mtKit, MT.lz(cor, g), x, y, z, o);
   const picha = (i, w, h, x, y, z, ry) => put(M.mtArte, MT.arte(i % 8, w, h), x, y, z, { ry, cast: false });
-  let nTr = 0, nPi = 0;
+  let nTr = 0, nPi = 0, fimEstacao = null; const colQ = [];
   /* ---------- miudezas que passam rente a quem corre ---------- */
   function tralha(e, z, k) {
     const { x, y } = C, X0 = x + e * (W2 - .75), y0 = y + .33; k %= 9;
@@ -48,6 +50,7 @@ window.Metro = function (T, q) {
     else if (k === 7) { p1('verde', .7, .62, 1.2, X0, y0 + .31, z, {}); quad('perigo', .56, .46, X0 - e * .36, y0 + .33, z, { ry: -e * PI / 2 }); }
     else { p1('metal', .06, 1.5, .06, X0, y0 + .75, z, {}); p1('preto', .3, .7, .22, X0, y0 + 1.6, z, {}); luz(k % 2 ? 'verm' : 'verde', box(.14, .14, .05), X0, y0 + 1.75, z + .13, NC); }
   }
+  const DS = window.Metro.Desastres(T, { ...q, put, get x() { return q.x; }, get y() { return q.y; } }, { MT, X, W2, p1, luz, vagao, sanfona });
   const B = {
     fase(n) { L.regioes.push({ z: q.z, n }); return q.B; },
     /* ---------- cenários ---------- */
@@ -77,21 +80,22 @@ window.Metro = function (T, q) {
       cada(13, 2, z => { if (rn() < .55) tralha(rn() < .5 ? -1 : 1, z, k += 4); }, 3); return q.B;
     },
     /* boca: a frente do túnel, com alas de concreto, faixa zebrada, letreiro e refletores */
-    boca(txt) { const { x, y, z0 } = C, z = z0 + .7; for (const e of [-1, 1]) { put(M.mtConc, box(6.7, 11.4, 1.4, 4), x + e * (W2 + 3.3), y + 5.7, z); p1('conc', 1.0, 9.2, .5, x + e * (W2 + .4), y + 4.6, z + .8, {}); picha(nPi++, 4.4, 2.2, x + e * (W2 + 3.6), y + 2.0, z + .72, 0); quad(e < 0 ? 'perigo' : 'saida', 1.0, .8, x + e * (W2 + .42), y + 3.5, z + 1.07); for (const h of [2.6, 4.5]) luz(e < 0 ? 'verm' : 'verde', box(.2, .2, .1), x + e * (W2 + .42), y + h, z + 1.1, NC); }
+    boca(txt) { const { x, y, z0 } = C, z = z0 + .7, cena = fimEstacao; for (const e of [-1, 1]) { const inteira = !(cena && e === cena.lado); if (inteira) put(M.mtConc, box(6.7, 11.4, 1.4, 4), x + e * (W2 + 3.3), y + 5.7, z); p1('conc', 1.0, 9.2, .5, x + e * (W2 + .4), y + 4.6, z + .8, {}); if (inteira) picha(nPi++, 4.4, 2.2, x + e * (W2 + 3.6), y + 2.0, z + .72, 0); quad(e < 0 ? 'perigo' : 'saida', 1.0, .8, x + e * (W2 + .42), y + 3.5, z + 1.07); for (const h of [2.6, 4.5]) luz(e < 0 ? 'verm' : 'verde', box(.2, .2, .1), x + e * (W2 + .42), y + h, z + 1.1, NC); }
       put(M.mtConc, box(W2 * 2 + .4, 3.4, 1.4, 4), x, y + 9.7, z); p1('listra', W2 * 2, .5, .2, x, y + 8.1, z + .72); p1('conc', W2 * 2 + 13.6, .4, 1.9, x, y + 11.5, z, {}); placa('pl' + txt, txt); put(M['pl' + txt], new T.PlaneGeometry(9, 1.4), x, y + 9.7, z + .72, NC); for (const e of [-1, 1]) { p1('preto', .7, .24, .5, x + e * 3.2, y + 10.75, z + 1.0); luz('luz', box(.6, .06, .4), x + e * 3.2, y + 10.62, z + 1.0, NC); } return q.B; },
-    estacao(len, nome) {
+    estacao(len, nome, o = {}) {
       leito(len, 'estacao'); const { x, y, z0 } = C, zc = z0 - len / 2, H = 7.6, hp = 1.15; addBox(x - 13, y + H, C.z1, x + 13, y + H + .5, z0, null, { grab: false }); put(M.mtConc, box(27, .6, len, 5), x, y + H + .3, zc); placa('es' + nome, nome); const pp = M['es' + nome];
       for (const e of [-1, 1]) {
-        parede(e, 6); put(M.mtConc, box(6.4, hp - .1, len, 3), x + e * (W2 + 3.1), y + (hp - .1) / 2, zc, NC); put(M.mtPiso, box(6.5, .1, len, 2), x + e * (W2 + 3.05), y + hp - .05, zc, NC); put(M.mtAmar, box(.42, .03, len), x + e * (W2 + .55), y + hp + .012, zc, NC); p1('listra', .06, .2, len, x + e * (W2 - .12), y + hp - .12, zc);
+        parede(e, 6); put(M.mtConc, box(6.4, hp - .1, len, 3), x + e * (W2 + 3.1), y + (hp - .1) / 2, zc, NC); put(M.mtPiso, box(6.5, .1, len, 2), x + e * (W2 + 3.05), y + hp - .05, zc, NC); luz('amar', box(.42, .03, len), x + e * (W2 + .55), y + hp + .012, zc); p1('listra', .06, .2, len, x + e * (W2 - .12), y + hp - .12, zc);
         { const g = new T.PlaneGeometry(len, H - hp), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, uv.getX(i) * len / 4.8); put(M.mtAzul, g, x + e * (W2 + 6.15), y + (H + hp) / 2, zc, { ry: -e * PI / 2, cast: false }); put(M.mtConc, box(.4, H + .6, len, 4), x + e * (W2 + 6.4), y + H / 2 + .3, zc); }
         /* a parede que fecha a estação de cada lado do túnel */ put(M.mtConc, box(6.6, H, .4, 4), x + e * (W2 + 3.3), y + H / 2, z0 - .2, NC);
-        cada(10, 5, (z, n) => { const xc = x + e * (W2 + 2.2); put(M.mtKit, kc('conc', .36, H - hp, 14), xc, y + (H + hp) / 2, z, NC); put(M.mtKit, kc('verde', .39, .5, 14), xc, y + hp + 2.6, z, NC); put(M.mtKit, kc('preto', .42, .3, 14), xc, y + hp + .15, z, NC);
-          if (n % 2) { p1('metal', 4.7, .86, .1, x + e * (W2 + 2.6), y + H - 1.6, z - 2); if (pp) put(pp, new T.PlaneGeometry(4.5, .7), x + e * (W2 + 2.6), y + H - 1.6, z - 1.94, NC); for (const k of [-2, 2]) p1('metal', .05, 1.1, .05, x + e * (W2 + 2.6) + k, y + H - .7, z - 2); }
-          else { /* banco, lixeira e máquina iluminada */ p1('mad', .5, .09, 2.4, x + e * (W2 + 4.9), y + hp + .5, z - 3); p1('mad', .08, .5, 2.4, x + e * (W2 + 5.18), y + hp + .85, z - 3); for (const k of [-.9, .9]) p1('preto', .5, .5, .09, x + e * (W2 + 4.9), y + hp + .25, z - 3 + k); put(M.mtKit, kc('metal', .24, .8, 10), xc + e * .1, y + hp + .4, z - 1.1, NC); p1(n % 4 ? 'verm' : 'verde', .8, 2.0, 1.1, x + e * (W2 + 5.6), y + hp + 1.0, z + 1.6); luz('fria', new T.PlaneGeometry(.8, .5), x + e * (W2 + 5.19), y + hp + 1.55, z + 1.6, { ry: -e * PI / 2, cast: false }); }
+        const cai = o.quebra === e ? z => z < z0 - 9 : () => false; /* deste lado quem desenha as colunas é a cena que as derruba */
+        cada(10, 5, (z, n) => { const xc = x + e * (W2 + 2.2), some = cai(z); if (some) colQ.push(z); else put(M.mtKit, kc('conc', .36, H - hp, 14), xc, y + (H + hp) / 2, z, NC), put(M.mtKit, kc('verde', .39, .5, 14), xc, y + hp + 2.6, z, NC); put(M.mtKit, kc('preto', .42, .3, 14), xc, y + hp + .15, z, NC); if (some && n % 2) return;
+          if (n % 2) { p1('metal', 4.7, .86, .1, x + e * (W2 + 2.6), y + H - 1.6, z - 2); if (pp) put(pp, new T.PlaneGeometry(4.5, .7), x + e * (W2 + 2.6), y + H - 1.6, z - 1.88, NC); for (const k of [-2, 2]) p1('metal', .05, 1.1, .05, x + e * (W2 + 2.6) + k, y + H - .7, z - 2); }
+          else if (!some) { /* banco, lixeira e máquina iluminada */ p1('mad', .5, .09, 2.4, x + e * (W2 + 4.9), y + hp + .5, z - 3); p1('mad', .08, .5, 2.4, x + e * (W2 + 5.18), y + hp + .85, z - 3); for (const k of [-.9, .9]) p1('preto', .5, .5, .09, x + e * (W2 + 4.9), y + hp + .25, z - 3 + k); put(M.mtKit, kc('metal', .24, .8, 10), xc + e * .1, y + hp + .4, z - 1.1, NC); p1(n % 4 ? 'verm' : 'verde', .8, 2.0, 1.1, x + e * (W2 + 5.6), y + hp + 1.0, z + 1.6); luz('fria', new T.PlaneGeometry(.8, .5), x + e * (W2 + 5.19), y + hp + 1.55, z + 1.6, { ry: -e * PI / 2, cast: false }); }
           { const g = new T.PlaneGeometry(3.6, 1.8), uv = g.attributes.uv, i = (n * 3 + (e > 0 ? 1 : 0)) & 3; for (let k = 0; k < 4; k++) uv.setXY(k, (i % 2) * .5 + uv.getX(k) * .5, 1 - (i >> 1) * .25 - (1 - uv.getY(k)) * .25); p1('metal', .07, 2.0, 3.8, x + e * (W2 + 6.1), y + hp + 2.0, z); put(M.mtCartaz, g, x + e * (W2 + 6.05), y + hp + 2.0, z, { ry: -e * PI / 2, cast: false }); } });
-        for (let k = 3; k < len - 2; k += 4.6) if (rn() < .62) L.lugares.push({ x: x + e * (W2 + rn(2.9, 5)), y: y + hp, z: z0 - k, ry: -e * PI / 2 }); }
+        for (let k = 3; k < len - 2; k += 4.6) if (rn() < .62 && !cai(z0 - k)) L.lugares.push({ x: x + e * (W2 + rn(2.9, 5)), y: y + hp, z: z0 - k, ry: -e * PI / 2 }); }
       cada(5, 2.5, (z, n) => { p1('preto', 25.6, .34, .3, x, y + H - .18, z); for (const u of [-9.2, 0, 9.2]) { p1('metal', .4, .1, 3.5, x + u, y + H - .34, z + 2.5); luz('luz', box(.28, .05, 3.3), x + u, y + H - .40, z + 2.5, NC); } if (city.luz && n % 2) { const v = new T.Vector3(x, y + H - .8, z); v.v = .5; v.raio = 16; city.luz(v); } });
-      for (const u of X) p1('preto', .03, .03, len, x + u, y + 5.7, zc); return q.B;
+      for (const u of X) p1('preto', .03, .03, len, x + u, y + 5.7, zc); if (o.quebra) fimEstacao = { st: C, col: colQ.splice(0), lado: o.quebra }; return q.B;
     },
     ponte(len) {
       leito(len, 'ponte'); const { x, y, z0 } = C, zc = z0 - len / 2;
@@ -120,6 +124,8 @@ window.Metro = function (T, q) {
     passe(m, f, nome, h = 0, dif = 2) { return q.B.ficha(C.x + X[f], C.y + h, zAt(m), nome, false, dif); },
     posto(m) { avulso(() => q.B.cp(m / C.len)); const c = L.cps[L.cps.length - 1]; if (c && Math.abs(c.z - zAt(m)) < .1) c.x = C.x; return q.B; },
     chegada(m) { avulso(() => q.B.finish(m / C.len)); return q.B; },
+    /* depois de montados a estação e o túnel seguinte: o trem que sobe na plataforma */
+    plataformaCai() { if (fimEstacao) { const at = C; C = { ...fimEstacao.st }; DS.tremNaPlataforma(fimEstacao.st, fimEstacao.col, fimEstacao.lado); C = at; fimEstacao = null; } return q.B; },
     dica3(t) { q.dica(t); return q.B; }, nivel: D,
   };
   /* palmeira, poste e carro da avenida não entram na estação */ city.evita = (x, z) => Math.abs(x) < 14.6 && L.linhas.fechados.some(s => s.tipo && z < s.z0 + 4 && z > s.z1 - 4);
@@ -138,10 +144,10 @@ window.Metro.FASE = { name: 'Último Metrô', lema: 'Três linhas e um guarda at
   B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2);
   dif(1, () => B.barreira(28, 0).barreira(92, 2).cancela(18, 2)); dif(2, () => B.barreira(84, 0));
   /* ---- 3. estação: gente na plataforma olhando ---- */
-  B.fase('Estação Mirante').estacao(120, 'ESTAÇÃO MIRANTE').posto(4).trem(14, 2, 2).linha(12, 32, 0, 5).cancela(26, 0).trem(48, 0, 3, { rampa: true, moedas: 7 }).linha(44, 58, 1, 4).trem(60, 2, 2).barreira(66, 1).salto(66, 1).cancela(82, 1).passe(80, 0, 'Teto da estação', 3.12, 3).barreira(100, 0, 1).salto(100, 1).linha(106, 118, 1, 4);
+  B.fase('Estação Mirante').estacao(120, 'ESTAÇÃO MIRANTE', { quebra: -1 }).posto(4).trem(14, 2, 2).linha(12, 32, 0, 5).cancela(26, 0).trem(48, 0, 3, { rampa: true, moedas: 7 }).linha(44, 58, 1, 4).trem(60, 2, 2).barreira(66, 1).salto(66, 1).cancela(82, 1).passe(80, 0, 'Teto da estação', 3.12, 3).barreira(100, 0, 1).salto(100, 1).linha(106, 118, 1, 4);
   dif(1, () => B.cancela(100, 2).barreira(32, 1).cancela(114, 0).barreira(114, 2)); dif(2, () => B.cancela(50, 1).barreira(114, 1));
   /* ---- 4. o trecho mais rápido: duas linhas vivas ---- */
-  B.fase('Linha expressa').tunel(136).boca('EXPRESSO').posto(5).sinal(4, 0, 2).linha(12, 28, 1, 4).vindo(34, 0).barreira(36, 1).salto(36, 1).vindo(54, 2).cancela(56, 1).linha(62, 70, 1, 3).trem(76, 1, 1).linha(74, 88, 0, 4).vindo(74, 0, { n: 2 }).vindo(101, 2, { n: 2 }).barreira(104, 1).salto(104, 1).vindo(118, 0, { n: 2 }).linha(108, 130, 1, 5).cancela(124, 1);
+  B.fase('Linha expressa').tunel(136).boca('EXPRESSO').plataformaCai().posto(5).sinal(4, 0, 2).linha(12, 28, 1, 4).vindo(34, 0).barreira(36, 1).salto(36, 1).vindo(54, 2).cancela(56, 1).linha(62, 70, 1, 3).trem(76, 1, 1).linha(74, 88, 0, 4).vindo(74, 0, { n: 2 }).vindo(101, 2, { n: 2 }).barreira(104, 1).salto(104, 1).vindo(118, 0, { n: 2 }).linha(108, 130, 1, 5).cancela(124, 1);
   B.tunel(126).posto(6).sinal(5, 1).linha(14, 30, 2, 4).vindo(42, 1, { n: 4 }).trem(44, 2, 3, { rampa: true, moedas: 8 }).passe(66, 2, 'Por cima do expresso', 3.12, 3).linha(30, 46, 0, 4).barreira(74, 0).salto(74, 0).vindo(88, 1, { n: 2 }).cancela(92, 0).linha(96, 110, 0, 4).barreira(100, 2).barreira(114, 0).cancela(116, 2).vindo(120, 1, { n: 2 });
   dif(1, () => B.cancela(26, 2).barreira(22, 0)); dif(2, () => B.barreira(56, 0));
   /* ---- 5. ponte: tudo junto, até a plataforma final ---- */
