@@ -5,6 +5,9 @@ window.Telhados = function (T, q, tema) {
   const { M, box, cyl, put, city, L, addBox, pt, D, world } = q, PI = Math.PI, low = !!city.leve, vis = city.vis, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   let sem = (tema.semente || 5) * 7919 + 13; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); }, um = l => l[Math.floor(rn() * l.length) % l.length], ri = (a, b) => Math.floor(rn(a, b + .999)), so = f => { const s = sem, r = f(); sem = s; return r; }; /* so: desenho que sorteia sem mexer no sorteio do mapa, porque a quantidade de enfeite muda com a qualidade */
   const NC = { cast: false }, C = city.C, K = city.telK ||= { m: {}, tinta: {}, uVe: { value: 0 }, uT: vis ? vis.G.uT : { value: 0 } };
+  /* os materiais de um tema saem da memória quando a corrida passa para outro */
+  if (K.tema !== tema) { if (vis) for (const n in K.m) { const m = K.m[n]; if (city.compart) city.compart.delete(m); if (n === 'pano' || n === 'marca') { if (m.map) m.map.dispose(); } else vis.tx.solta(n === 'reb' ? 'tel_parede' : 'tel_' + n); m.dispose(); delete K.m[n]; } K.tema = tema; }
+  const LADO = city.toque && vis ? Math.min(512, vis.tx.S) : undefined;
   city.vivo = true; const guarda = m => { if (city.compart) city.compart.add(m); return m; };
   /* tinta lisa: sai junto com as outras peças lisas da cidade, num desenho só */
   const cor = (h, r = .8, mt = 0, dois) => K.tinta[h + r + mt + (dois ? 'd' : '')] ||= guarda(new T.MeshStandardMaterial({ color: C(h), roughness: r, metalness: mt, side: dois ? T.DoubleSide : T.FrontSide }));
@@ -37,9 +40,9 @@ window.Telhados = function (T, q, tema) {
   let sg = 1; const sr = () => (sg = (sg * 48271) % 2147483647) / 2147483647, um2 = l => l[Math.floor(sr() * l.length)]; // sorteio só das texturas
   const foto = (c, im, s, n) => { if (!im) { c.fillStyle = '#8a8580'; c.fillRect(0, 0, s, s); return; } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) c.drawImage(im, i * s / n, j * s / n, s / n + 1, s / n + 1); }, fotoH = (h, im, s, n) => { if (im) foto(h, im, s, n); }, veu = (c, s, k, a) => { c.globalAlpha = a; c.fillStyle = k; c.fillRect(0, 0, s, s); c.globalAlpha = 1; };
   const manchas = (c, s, n, k, a) => { for (let i = 0; i < n; i++) { const r = s * (.04 + sr() * .14), x = sr() * s, y = sr() * s; for (const [ox, oy] of [[0, 0], [s, 0], [-s, 0], [0, s], [0, -s]]) { if (x + ox < -r || x + ox > s + r || y + oy < -r || y + oy > s + r) continue; const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(${k},${a})`); g.addColorStop(.7, `rgba(${k},${a * .7})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r); } } };
-  const mt = n => { if (!vis) return M.conc; if (K.m[n]) return K.m[n]; const d = DES[n]; sg = 77 + n.length * 131; return K.m[n] = guarda(vis.foto('', { tex: vis.tx.desenho('tel_' + n, d.f, d.de), esc: d.esc, metal: d.metal, livre: d.livre })); };
+  const mt = n => { if (!vis) return M.conc; if (K.m[n]) return K.m[n]; const d = DES[n]; sg = 77 + n.length * 131; return K.m[n] = guarda(vis.foto('', { tex: vis.tx.desenho('tel_' + n, d.f, d.de, LADO), esc: d.esc, metal: d.metal, livre: d.livre })); };
   /* parede rebocada: uma textura só, com a tinta de cada pedaço gravada na malha */
-  const reb = () => { if (!vis) return M.conc; if (K.m.reb) return K.m.reb; sg = 903; const d = DES.parede, m = vis.foto('', { tex: vis.tx.desenho('tel_parede', d.f, d.de), esc: d.esc }); m.vertexColors = true; return K.m.reb = guarda(m); };
+  const reb = () => { if (!vis) return M.conc; if (K.m.reb) return K.m.reb; sg = 903; const d = DES.parede, m = vis.foto('', { tex: vis.tx.desenho('tel_parede', d.f, d.de, LADO), esc: d.esc }); m.vertexColors = true; return K.m.reb = guarda(m); };
   const CORK = {}, ct = h => CORK[h] ||= C(h).multiplyScalar(1.3); /* a parede desenhada não é branca pura: a tinta compensa */
   /* roupa, bandeirinha e pano: balançam com o vento, mais na ponta solta */
   const PANOS = ['camisa', 'calca', 'toalha', 'lencol', 'short', 'vestido', 'cortina', 'bandeira'];
