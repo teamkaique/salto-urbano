@@ -28,7 +28,7 @@ const lim = process.argv.includes('limite'), ruins = [], teto = (n, v, m) => { i
         }
         res[nome] = l;
       } return res; });
-    out.resposta = R; console.log('quadros (1/60 s) até a mudança aparecer: 5 tentativas'); for (const [n, l] of Object.entries(R)) console.log(n.padEnd(28), l.join(' ') || 'não montou a cena'); for (const [n, l] of Object.entries(R)) if (l.length) teto('resposta em quadros, ' + n, pc(l, .5), n === 'arrancar parado' ? 3 : 2);
+    out.resposta = R; console.log('quadros (1/60 s) até a mudança aparecer: 5 tentativas'); for (const [n, l] of Object.entries(R)) console.log(n.padEnd(28), l.join(' ') || 'não montou a cena'); for (const [n, l] of Object.entries(R)) if (l.length) teto('resposta em quadros, ' + n, pc(l, .5), 2);
   }
   if (modo === 'folga') {
     const R = await p.evaluate(() => {
@@ -55,5 +55,6 @@ const lim = process.argv.includes('limite'), ruins = [], teto = (n, v, m) => { i
     console.log(`CÂMERA solavanco p50 ${f1(pc(cam.tremor, .5))} p95 ${f1(pc(cam.tremor, .95))} p99 ${f1(pc(cam.tremor, .99))} pior ${f1(pc(cam.tremor, 1))} cm/quadro²; giro p95 ${pc(cam.giro, .95).toFixed(2)} p99 ${pc(cam.giro, .99).toFixed(2)} pior ${f1(pc(cam.giro, 1))} graus/quadro²; lente dentro de parede ${cam.dentro} e pessoa tapada ${cam.tapado} de ${cam.n} quadros`);
   }
   if (modo === 'corridas') { const e = out.geral.estalo, P_ = c => (out.passos[c] || []).map(q => q[0]), M_ = c => (out.maos[c] || []).map(q => q[0]); teto('estalos acima de 30 graus a cada mil quadros', e.filter(v => v > 30).length / e.length * 1000, 6); teto('pior estalo em graus', Math.max(...e), 75); teto('pé que escorrega, mediana em cm', pc([...P_('correndo'), ...P_('disparada')], .5), 3); teto('pé que escorrega, 90% dos passos em cm', pc([...P_('correndo'), ...P_('disparada')], .9), 22); { const l = Object.values(out.passos).flat().map(q => q[0]); teto('passos em que o pé apoiado anda mais de 20 cm, a cada cem', l.filter(v => v > 20).length / l.length * 100, 6); } if (M_('agarra').length) teto('mão pendurada, cm fora da borda', pc(M_('agarra'), .5), 3); const v = [...M_('vault:speed'), ...M_('vault:kong')]; if (v.length) { teto('mão no obstáculo, mediana em cm', pc(v, .5), 24); teto('a mão deixou de apoiar no obstáculo (quadros que faltam)', Math.max(0, 15 - v.length), 0); } }
+  if (modo === 'corridas') { const c = out.cam; teto('câmera: pior salto da lente, cm por quadro²', Math.max(...c.tremor), 170); teto('câmera: saltos acima de 50 cm, a cada mil quadros', c.tremor.filter(v => v > 50).length / c.n * 1000, 3.5); teto('câmera: pessoa tapada, % dos quadros', c.tapado / c.n * 100, 2.5); teto('câmera: lente dentro de parede, % dos quadros', c.dentro / c.n * 100, .6); }
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(out)); if (x.erros.length) console.log('erros', x.erros.slice(0, 3)); await x.fim(); if (ruins.length) { console.log('Fora do limite: ' + ruins.join('; ')); process.exit(1); } process.exit(0);
 })().catch(e => { console.log('PAROU', String(e.stack || e).slice(0, 900)); process.exit(1); });
