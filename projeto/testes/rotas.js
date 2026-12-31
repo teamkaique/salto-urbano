@@ -8,10 +8,12 @@ for(const f of ['inferno.js','inferno-mapa.js','inferno-escola.js'])if(require('
 let gravar=null; let sr=1; const R=()=>{sr=(sr*1103515245+12345)&0x7fffffff;return sr/0x7fffffff;};
 function robo(fi,ri,seed,maxT=fi>=11?900:200){
   sr=seed*7919+1; if(process.env.G)gravar=[]; const L=F.montar(fi<0?F.TREINO:F.LEVELS[fi],new T.Group(),DI), Y=window.Fisica(),{W,P}=Y; W.log={}; for(const m of L.movers)m.w*=[.75,1,1.25][DI]; Y.build(L.boxes,L.movers,L); W.letal=true; if(process.env.HAB)W.hab={folego:.06,duplo:1,maos:.5,pouso:2,colete:0};
-  let pts=L.pontos.map(p=>({...p})); let tok=null; const EST=process.env.EST; if(EST!==undefined){const e=L.est[+EST],q=L.est[+EST+1];pts=pts.filter(p=>p.z<e.z+1&&(!q||p.z>q.z+3));}
+  let pts=L.pontos.map(p=>({...p})),DE0=0; let tok=null; const EST=process.env.EST; if(EST!==undefined){const e=L.est[+EST],q=L.est[+EST+1];pts=pts.filter(p=>p.z<e.z+1&&(!q||p.z>q.z+3));}
+  if(ri<=-10){ /* passagem baixa por dentro do prédio: troca a subida pela fachada pelo caminho de dentro */ const q=(L.passas||[])[-10-ri]; if(!q)return{ok:false,semPassagem:true}; const a=pts.findIndex(p=>p.z<q.z0+1.1); const b=pts.findIndex(p=>p.z<q.zd-1.2); pts=[...pts.slice(0,a),...q.pts.map(p=>({...p})),...pts.slice(b)]; if(process.env.PERTO){DE0=Math.max(0,a-2);pts=pts.slice(0,a+q.pts.length+1);} }
+  if(ri===-1&&process.env.PERTO&&L.passas){ /* o mesmo trecho pela subida, para comparar o tempo */ const q=L.passas[+process.env.PERTO-1],a=pts.findIndex(p=>p.z<q.z0+1.1),b=pts.findIndex(p=>p.z<q.zd-1.2);DE0=Math.max(0,a-2);pts=pts.slice(0,b+1);}
   if(ri>=0){const r=L.rotas[ri]; const rz=Math.min(...r.pts.map(p=>p.z)); const pre=pts.slice(0,r.de), pos=pts.slice(r.de).filter(p=>p.z<rz-2); tok=L.fichas[r.ficha]; const k=r.pts.findIndex(p=>Math.abs(p.z-tok.z)<.1&&Math.abs(p.x-tok.x)<1); 
     const rp=r.pts.map((p,i)=>i===(k<0?r.pts.length-1:k)?{...p,tok:1}:p); pts=[...pre,...rp,...pos];}
-  {const e=EST!==undefined&&L.est[+EST];Y.reset(e?{x:e.x,y:e.y,z:e.z}:{x:0,y:L.y0||0,z:-1.5},0);} let DE=+(process.env.DE||0); if(process.env.PERTO&&ri>=0){DE=Math.max(0,L.rotas[ri].de-3);const k=L.rotas[ri].de+L.rotas[ri].pts.length+3;pts=pts.slice(0,k);} if(DE){const q=pts[DE];Y.reset({x:q.x,y:q.y+.05,z:q.z},0);} const ev={}; const on=(id,d)=>{const k=id+(d.k?':'+d.k:'');ev[k]=(ev[k]||0)+1;};
+  {const e=EST!==undefined&&L.est[+EST];Y.reset(e?{x:e.x,y:e.y,z:e.z}:{x:0,y:L.y0||0,z:-1.5},0);} let DE=DE0||+(process.env.DE||0); if(process.env.PERTO&&ri>=0){DE=Math.max(0,L.rotas[ri].de-3);const k=L.rotas[ri].de+L.rotas[ri].pts.length+3;pts=pts.slice(0,k);} if(DE){const q=pts[DE];Y.reset({x:q.x,y:q.y+.05,z:q.z},0);} const ev={}; const on=(id,d)=>{const k=id+(d.k?':'+d.k:'');ev[k]=(ev[k]||0)+1;};
   let wi=DE?DE+1:0,t=0,deaths=0,gotTok=false,best0=null,lastP=0; const log=[];
   const run=(a,n,adv)=>{ for(let i=0;i<n;i++){ const p=P.p,w=pts[adv.wi],tt=a.t0+i*H, s=a.seg[tt<a.d1?0:1]; let wx=w.move&&w.move.ax!=='y'?(w.move.ax==='z'?w.x:w.move.q):w.x, wz=w.move&&w.move.ax==='z'?w.move.q:w.z; const dx=wx-p.x,dz=wz-p.z,dd=Math.hypot(dx,dz)||1; const an=Math.atan2(dx,dz)+s.a, k=s.k*(dd<.5&&!w.ar?.3:1);
       const I={x:Math.sin(an)*k,z:Math.cos(an)*k,jump:Math.abs(tt-s.j-(tt<a.d1?0:a.d1))<H/2,hold:s.h,slide:Math.abs(tt-s.s-(tt<a.d1?0:a.d1))<H/2,slideHold:s.s<9,flip:false,walk:k<.5};
@@ -33,5 +35,5 @@ function robo(fi,ri,seed,maxT=fi>=11?900:200){
   } return{ok:false,tempo:true,wi};
 }
 module.exports={robo,F,T,city};
-if(require.main===module){ const [,,fi,q]=process.argv; const nSem=+(process.env.SEM||4); const L=F.montar(+fi<0?F.TREINO:F.LEVELS[fi],new T.Group(),DI); const list=q==='main'?[-1]:q!==undefined&&q!=='all'?[+q]:[-1,...L.rotas.map((_,i)=>i)];
-  for(const r of list){ let o; for(let s=1;s<=nSem;s++){ o=robo(+fi,r,s); if(o.ok&&(r<0||o.tok)){o.sem=s;break;} else if(process.env.V)console.log('   ',s,JSON.stringify(o)); } console.log(+fi+1,r<0?'principal':L.rotas[r].nome+(L.rotas[r].seg?' *':''),JSON.stringify(o)); } }
+if(require.main===module){ const [,,fi,q]=process.argv; const nSem=+(process.env.SEM||4); const L=F.montar(+fi<0?F.TREINO:F.LEVELS[fi],new T.Group(),DI); const list=q==='passa'?(L.passas||[]).map((_,i)=>-10-i):q==='main'?[-1]:q!==undefined&&q!=='all'?[+q]:[-1,...L.rotas.map((_,i)=>i)];
+  for(const r of list){ let o; for(let s=1;s<=nSem;s++){ o=robo(+fi,r,s); if(o.ok&&(r<0||o.tok)){o.sem=s;break;} else if(process.env.V)console.log('   ',s,JSON.stringify(o)); } console.log(+fi+1,r<=-10?'passagem '+(-9-r):r<0?'principal':L.rotas[r].nome+(L.rotas[r].seg?' *':''),JSON.stringify(o)); } }
