@@ -2,9 +2,9 @@
    A cada décimo de segundo sorteia dezenas de jeitos de seguir pelos próximos 1,3 s, testa cada um na física de verdade e fica com o melhor.
    O mesmo núcleo roda sem tela (aqui) e dentro do jogo no navegador (trem.test.js). uso: node testes/trem-robo.js [dificuldade 0-2] [semente] */
 const T = require('three'), fs = require('fs'), J = process.env.JOGO || require('path').join(__dirname, '../'); global.window = global.window || {};
-for (const f of ['fisica', 'desastres', 'fases', 'trem-carros', 'trem', 'trem-regras']) (0, eval)(fs.readFileSync(J + f + '.js', 'utf8'));
+for (const f of ['sorteio', 'fisica', 'desastres', 'fases', 'trem-carros', 'trem', 'trem-regras']) (0, eval)(fs.readFileSync(J + f + '.js', 'utf8'));
 const M = new Proxy({}, { get: (o, k) => o[k] || (o[k] = new T.MeshBasicMaterial()) }), nada = () => {}, city = { M, box: (w, h, d) => new T.BoxGeometry(w, h, d), cyl: (r, h, s, r2) => new T.CylinderGeometry(r2 ?? r, r, h, s || 8), put: (m, g) => g.dispose(), building: nada, lamp: nada, wallLamp: nada, sign: nada, billboard: nada, acUnit: nada, waterTank: nada, sombraCanto: nada, C: c => new T.Color(c) };
-const F = window.Fases(T, city), monta = D => F.montar(window.Trem.FASE, new T.Group(), D);
+const F = window.Fases(T, city), monta = D => { window.Trem.FASE.sorte = +(process.env.SORTE || 0); return F.montar(window.Trem.FASE, new T.Group(), D); };
 /* núcleo: c = { Y, W, P, L, RG, sim(I), real(I), morto(), volta(), vivo() } ; sim anda um passo só na física (com as regras), real anda um passo do jogo */
 async function nucleo(c, semente, o) {
   const H = 1 / 120, { Y, W, P, L, RG } = c, pts = L.pontos, E = L.trem; let sr = semente * 7919 + 1; const R = () => { sr = (sr * 1103515245 + 12345) & 0x7fffffff; return sr / 0x7fffffff; };

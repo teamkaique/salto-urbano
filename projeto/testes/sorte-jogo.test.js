@@ -1,0 +1,15 @@
+/* A destruição sorteada dentro do jogo: primeira vez, repetição, corrida retomada e desafio do dia. uso: node sorte-jogo.test.js */
+const nav = require('./nav.js'); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok   ' : 'FALHA') + ' ' + t + (d !== '' ? ' — ' + d : '')); };
+(async () => {
+  const feito = { 2: { normal: 1 }, 18: { normal: 1 } }, x = await nav({ v: { width: 320, height: 200 }, guarda: true, save: { v: 5, hotel: 1, modo: 'normal', unlocked: 19, dif: 'normal', best: {}, rank: {}, feito, grana: 1, pessoa: '10', cfg: { qual: 'baixo', fantasma: true } } }), p = x.p;
+  const pronto = async () => { await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 120000 }); await p.evaluate(() => { window.__sorte = 'viva'; }); };
+  const abre = f => p.evaluate(f => { __dbg.start(f); const L = __dbg.L, h = L.boxes.reduce((a, b) => Math.imul(a ^ Math.round((b.minx + b.maxy * 3 + b.minz * 7) * 100), 16777619) >>> 0, 7); return { s: L.sorte | 0, h, c: L.cenas.map(c => c.nome), z: L.fimZ }; }, f); await pronto();
+  { const a = await abre(3), b = await abre(3); ok('Primeira vez na fase: a versão de sempre', a.s === 0 && b.s === 0, `${a.s} e ${b.s}`); }
+  const l = []; for (let i = 0; i < 6; i++) l.push(await abre(2)); ok('Fase já vencida: cada largada tira outra sorte', l.every(q => q.s > 0) && new Set(l.map(q => q.s)).size > 4, l.map(q => q.s).join()); ok('O que cai muda de uma largada para outra', new Set(l.map(q => q.c.join())).size > 1, [...new Set(l.map(q => q.c.join('+')))].slice(0, 3).join(' | ')); ok('A chegada fica no mesmo lugar', new Set(l.map(q => q.z.toFixed(1))).size === 1, l[0].z.toFixed(1));
+  { const t = [await abre(18), await abre(18)]; ok('No Trem também', t.every(q => q.s > 0) && t[0].h !== t[1].h && t[0].z === t[1].z, t.map(q => q.s).join()); }
+  /* sai no meio da corrida e volta: a mesma sorte */
+  const antes = await abre(2); await p.evaluate(() => { const d = __dbg, c = d.L.cps[0]; d.fis.reset({ x: c.x, y: c.y + .05, z: c.z + 1 }, Math.PI); for (let i = 0; i < 40; i++) d.quadro(1 / 60); window.dispatchEvent(new Event('pagehide')); }); const so = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('saltoUrbano')); return s.corrida && s.corrida.so; });
+  ok('A corrida guardada leva a sorte junto', so === antes.s, `${so} e ${antes.s}`); await p.reload(); await p.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 120000 }); await pronto(); await p.evaluate(() => document.getElementById('bPlay').click()); await p.waitForTimeout(1500);
+  const volta = await p.evaluate(() => ({ s: __dbg.L.sorte | 0, c: __dbg.L.cenas.map(c => c.nome).join(), z: __dbg.P.p.z })); ok('Ao continuar, cai a mesma coisa no mesmo lugar', volta.s === antes.s && volta.c === antes.c.join() && volta.z < -5, JSON.stringify(volta));
+  ok('Nada falhou por baixo', !x.erros.length, x.erros.slice(0, 3).join()); console.log(`${n - ruim} de ${n} conferências passaram`); await x.fim(); process.exit(ruim ? 1 : 0);
+})().catch(e => { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); });
