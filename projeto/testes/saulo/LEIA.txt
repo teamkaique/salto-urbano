@@ -1,3 +1,4 @@
 Gera o Saulo (pessoaSL.json, pSL_*.webp/jpg/png): python3 saulo.py <pasta de saída/>. Precisa de numpy e Pillow, e do repositório
 público microsoft/microsoft-rocketbox (MIT) em /home/claude/microsoft/microsoft-rocketbox com Sports_Male_01 e Male_Adult_12.
 Rode antes monta.py (gera as imagens de partida em /tmp/v). Os caminhos /tmp são os da sessão que o fez.
+corrida.json é a corrida do robô usada para gravar o percurso dele: CALMO=5 G=... node ../rotas.js 9 main (corre no chão e só pula quando precisa) e depois node ../grava-rival.js saulo/corrida.json.
