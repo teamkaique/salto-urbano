@@ -274,6 +274,7 @@ window.Fases = function (T, city) {
       rota(nome, o, lista) {
         const r = { nome, seg: !!o.seg, vel: !!o.vel, dif: o.dif || 2, de: L.pontos.length, pts: [] }, k = o.ficha ?? lista.length - 1; lista.forEach(([dz, dx, dy, l, w, tipo = 'laje', extra], i) => {
           const cx = x + dx, cy = y + dy, cz = z - dz, f = Math.min(l, w) <= 1.3, bx = [cx - w / 2, cx + w / 2, cz - l / 2, cz + l / 2];
+          if (tipo === 'apoio') { r.pts.push({ x: cx, y: cy, z: cz }); return; } /* só o caminho: pisa no que já existe */
           if (tipo === 'painel') { B.painel(cz, l, cx, cy, w, Math.sign(extra || 1)); r.pts.push({ x: cx - Math.sign(extra || 1) * .6, y: cy + w * .6, z: cz - l / 2 + 1, ar: true }); }
           else {
             if (tipo === 'predio') { city.building(fach[(i + 3) % fach.length], cx, cz, w, l, cy, PE(cy), true, 1); addBox(bx[0], cy - PE(cy), bx[2], bx[1], cy, bx[3], null, { fino: f }); put(M.steel, box(w + .1, .06, l + .1), cx, cy, cz); }
@@ -482,8 +483,8 @@ window.Fases = function (T, city) {
       B.apagao().roof(15, 8).cp(.2).mureta(.55);
       B.poco(6).roof(16, 8).cp(.2).prensa(.5, 1).prensa(.74, -1, 1);
       B.gap(2.8).quedas(3).roof(16, 8).cp(.2).pendulo(.55);
-      B.rota('Cobertura do hotel', { dif: 4 }, [[3, -5.8, 1.4, 1.3, 1.3, 'pilar'], [6.6, -6.4, 2.6, 1.3, 1.3, 'pilar'], [10.8, -6, 3.6, 3, 2.4, 'predio']]);
-      B.gap(3).salao(17, 8, { tipo: 'servidor' }).gap(3, 1).roof(14, 8).cp(.3).oleo(.65, 3, 0, null, 1);
+      B.rota('Cobertura do hotel', { dif: 4, ficha: 2 }, [[3, -5.8, 1.4, 1.3, 1.3, 'pilar'], [6.6, -6.4, 2.6, 1.3, 1.3, 'pilar'], [10.8, -6, 3.6, 3, 2.4, 'predio'], [15.4, -2.4, 3.6, 0, 0, 'apoio'], [21, -.6, 3.6, 0, 0, 'apoio']]);
+      B.gap(3).salao(17, 8, { tipo: 'servidor', acima: 0 }).gap(3, 1).roof(14, 8).cp(.3).oleo(.65, 3, 0, null, 1);
       B.veloz('Corredor de chuva', -1, [[5, .2], [14.6, .4], [24.2, .4]]);
       B.gap(3).passarela(14, 3.2).duct(.55, 3).roof(12, 8).coins(.3, .7, 2).fachada(2).roof(15, 8).cp(.25).grade(.65);
       B.tempo([[0, .5, .5], [.3, .8, .8, 1.2], [.5, 1, 1, 1.35], [.7, .7, .7, 1], [1, .3, .5, .7]]);
