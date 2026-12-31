@@ -522,8 +522,8 @@ window.Fases = function (T, city) {
       B.roof(24, 9).mureta(.52).coins(.6, .95, 3);
       B.gap(3.4, -.8).roof(16, 8).arc(3).grade(.55);
       B.gap(2.8, .3).escadao(13, 4.4).roof(15, 8).cp(.2).banco(.62).coins(.35, .9, 3);
+      B.rota('Atalho da grua', { dif: 3, rotulo: 'Lajes de cima' }, [[2.8, -5.6, .8, 3, 2, 'predio'], [7, -5.9, 1.5, 3, 2, 'predio'], [11, -5.6, 1.7, 3, 2, 'predio']]);
       B.gap(4.2, -1.6, 1).roof(18, 8).arc(4).mureta(.4).mureta(.75);
-      B.rota('Atalho da grua', { dif: 3, rotulo: 'Lajes de cima' }, [[2.6, -5.5, .8, 3, 2, 'predio'], [6.8, -5.8, 1.5, 3, 2, 'predio'], [10.8, -5.5, 1.7, 3, 2, 'predio']]);
       B.gap(2.6, -2.2).beco(30, 5.4, { placa: 0 }).cp(.12).banco(.34, 0, 4.6).coins(.42, .6, 3).duct(.66, 5.4).mureta(.86, 0, 5);
       B.escadao(14, 5, 5.4, { v: 1 }).roof(14, 8).grade(.6).coins(.2, .5, 2);
       B.wallgap(12, 1).roof(18, 8).cp(.15).duct(.55).coins(.65, .95, 3);

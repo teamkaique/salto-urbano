@@ -6,7 +6,7 @@ window.Telhados = function (T, q, tema) {
   let sem = (tema.semente || 5) * 7919 + 13; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); }, um = l => l[Math.floor(rn() * l.length) % l.length], ri = (a, b) => Math.floor(rn(a, b + .999)), so = f => { const s = sem, r = f(); sem = s; return r; }; /* so: desenho que sorteia sem mexer no sorteio do mapa, porque a quantidade de enfeite muda com a qualidade */
   const NC = { cast: false }, C = city.C, K = city.telK ||= { m: {}, tinta: {}, uVe: { value: 0 }, uT: vis ? vis.G.uT : { value: 0 } };
   /* os materiais de um tema saem da memória quando a corrida passa para outro */
-  if (K.tema !== tema) { if (vis) for (const n in K.m) { const m = K.m[n]; if (city.compart) city.compart.delete(m); if (n === 'pano' || n === 'marca') { if (m.map) m.map.dispose(); } else vis.tx.solta(n === 'reb' ? 'tel_parede' : 'tel_' + n); m.dispose(); delete K.m[n]; } K.tema = tema; }
+  if (K.tema !== tema) { if (vis) for (const n in K.m) { const m = K.m[n]; if (city.compart) city.compart.delete(m); if (m.map && m.map.solta) m.map.solta(); else if (n === 'pano' || n === 'marca') { if (m.map) m.map.dispose(); } else vis.tx.solta(n === 'reb' ? 'tel_parede' : 'tel_' + n); m.dispose(); delete K.m[n]; } K.tema = tema; }
   const LADO = city.toque && vis ? Math.min(512, vis.tx.S) : undefined;
   city.vivo = true; const guarda = m => { if (city.compart) city.compart.add(m); return m; };
   /* tinta lisa: sai junto com as outras peças lisas da cidade, num desenho só */

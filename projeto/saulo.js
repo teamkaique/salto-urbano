@@ -23,7 +23,7 @@ window.Saulo = (() => {
      A distância só fecha nos últimos metros: dá para encostar na linha de chegada e em nenhum lugar antes */
   const FOLGA = [8, 10.5, 13];
   function corrida(fita, k, zFim) {
-    const a = {}, b = {}, c = {}, s = { t: 0, r: 1, espera: false, d: 30, vz: 7, falta: 1e9 }, fim = fita.dur - .06, plano = t => { fita.pos(t, a); if (a.st !== 1) return false; fita.pos(Math.max(0, t - .3), b); fita.pos(Math.min(fim, t + .3), c); return b.st === 1 && c.st === 1 && Math.abs(b.y - c.y) < .12 && b.z - c.z > 2.2; };
+    const a = {}, b = {}, c = {}, s = { t: 0, r: 1, espera: false, d: 30, vz: 7, falta: 1e9 }, fim = fita.dur - .06, plano = t => { fita.pos(t, a); if (a.st !== 1) return false; fita.pos(Math.max(0, t - .1), b); fita.pos(Math.min(fim, t + .15), c); return b.st === 1 && c.st === 1 && Math.abs(b.y - c.y) < .08; };
     s.inicia = z => { s.t = fita.tempoEm(z - 20) || 0; s.r = 1; s.espera = false; };
     s.passo = (dt, p, vz, o) => {
       fita.pos(s.t, o); const g = p.z - o.z, falta = s.falta = p.z - zFim; s.vz += (clamp(vz, 0, 13) - s.vz) * (1 - Math.exp(-dt * 4)); s.d = Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z);

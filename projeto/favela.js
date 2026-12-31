@@ -9,7 +9,8 @@ window.Favela = function (X) {
   const orig = K.predio ||= { building: city.building, sign: city.sign };
 
   /* ================= desenhos ================= */
-  const tela = (w, h, f, cor_ = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (cor_) t.encoding = T.sRGBEncoding; t.anisotropy = low ? 2 : 6; return t; };
+  /* a tela é solta depois que a placa copia (o iPhone tem teto para a soma delas); se a placa de vídeo se perder, é desenhada de novo */
+  const tela = (w, h, f, cor_ = true) => { const c = document.createElement('canvas'), t = new T.CanvasTexture(c), faz = () => { c.width = w; c.height = h; f(c.getContext('2d'), w, h); t.needsUpdate = true; }; faz(); t.onUpdate = () => { c.width = c.height = 0; }; const tira = vis.tx.junta(faz); t.solta = () => { tira(); t.dispose(); }; if (cor_) t.encoding = T.sRGBEncoding; t.anisotropy = low ? 2 : 6; return t; };
   /* folha de portas e janelas: 4 x 2 */
   function abert() { if (!vis) return M.conc; return K.m.fvAb ||= guarda(new T.MeshStandardMaterial({ roughness: .5, metalness: .05, map: tela(1024, 512, g => {
     const cel = (i, f) => { g.save(); g.translate((i % 4) * 256, (i >> 2) * 256); g.beginPath(); g.rect(0, 0, 256, 256); g.clip(); f(); g.restore(); }, vd = (x, y, w, h, k = '#24333c') => { const q = g.createLinearGradient(x, y, x + w * .6, y + h); q.addColorStop(0, '#5d7884'); q.addColorStop(.35, k); q.addColorStop(1, '#151d22'); g.fillStyle = q; g.fillRect(x, y, w, h); }, sj = () => { g.fillStyle = 'rgba(40,32,24,.16)'; for (let k = 0; k < 14; k++) g.fillRect(r2(0, 250), r2(0, 200), r2(2, 6), r2(30, 90)); };
