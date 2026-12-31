@@ -17,8 +17,8 @@ window.MotorLuz = (() => {
   const FUNC = `
 uniform highp sampler3D lzP,lzC,lzO;uniform vec3 lzP0,lzPi,lzC0,lzCi,lzO0,lzOi,lzHor,lzZen,lzGlw,lzSol,lzCor;uniform vec4 lzN;
 /* seis direções empilhadas na altura da textura: lê as três que olham para o lado da superfície */
-vec4 lzLe(highp sampler3D t,vec3 u,float ny,vec3 n){vec3 w=n*n,f=step(n,vec3(0.));float y=clamp(u.y*ny,.5,ny-.5),k=1./(6.*ny);vec4 s=vec4(0.);
-  if(w.x>.004)s+=w.x*texture(t,vec3(u.x,(y+ny*f.x)*k,u.z));if(w.y>.004)s+=w.y*texture(t,vec3(u.x,(y+ny*(2.+f.y))*k,u.z));if(w.z>.004)s+=w.z*texture(t,vec3(u.x,(y+ny*(4.+f.z))*k,u.z));return s;}
+vec4 lzLe(highp sampler3D t,vec3 u,float ny,vec3 n){/* direção que quase não conta não é lida: parede e piso retos ficam com uma leitura, e o relevo com duas */ vec3 w=max(n*n-.07,0.),f=step(n,vec3(0.));w/=w.x+w.y+w.z;float y=clamp(u.y*ny,.5,ny-.5),k=1./(6.*ny);vec4 s=vec4(0.);
+  if(w.x>0.)s+=w.x*texture(t,vec3(u.x,(y+ny*f.x)*k,u.z));if(w.y>0.)s+=w.y*texture(t,vec3(u.x,(y+ny*(2.+f.y))*k,u.z));if(w.z>0.)s+=w.z*texture(t,vec3(u.x,(y+ny*(4.+f.z))*k,u.z));return s;}
 float lzDentro(vec3 u,vec3 b){vec3 d=min(u,1.-u)/b;return clamp(min(d.x,min(d.y,d.z)),0.,1.);}
 /* p: lugar, g: para onde a face aponta, n: para onde se quer a luz. rgb: luz que rebateu, a: quanto do céu se vê */
 vec4 lzTudo(vec3 p,vec3 g,vec3 n){vec4 r=vec4(vec3(.05,.047,.042),(.5+.5*n.y)*(.40+.60*smoothstep(-62.,-8.,p.y)));vec3 u=(p+g*.9-lzP0)*lzPi;float k=lzN.y*lzDentro(u,lzPi*2.);
@@ -41,7 +41,7 @@ vec3 lzReflexo(vec3 env,vec3 p,vec3 g,vec3 r,float canto){vec4 q=lzTudo(p,g,r);f
     SC.lights_physical_fragment = `vec3 lzW=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,lzG=normalize((vec4(${GG()},0.)*viewMatrix).xyz);float lzK=1.;
 if(lzN.y>.5){vec3 q=(lzW+lzG*.22-lzO0)*lzOi;float d=lzDentro(q,lzOi*1.5);if(d>0.){float oc=texture(lzO,q).r;lzK=1.-.78*d*smoothstep(.36,.86,oc);
 #ifdef MUNDO
-{float a1=texture2D(tRu,vec2(lzW.x+lzW.z*.7,lzW.y+lzW.z*.4)*.37).r,a2=texture2D(tRu,vec2(lzW.z-lzW.y,lzW.x+lzW.y*.6)*1.31+.3).g;
+if(oc>.30||oc<.27){float a1=texture2D(tRu,vec2(lzW.x+lzW.z*.7,lzW.y+lzW.z*.4)*.37).r,a2=texture2D(tRu,vec2(lzW.z-lzW.y,lzW.x+lzW.y*.6)*1.31+.3).g;
   /* pó e água parada no canto; quina viva com a tinta comida. Vidro não entra */
   float su=d*smoothstep(.42,.78,oc+(a1-.5)*.30),ga=d*smoothstep(.27,.13,oc)*smoothstep(.05,.10,oc)*smoothstep(.50,.62,a1*.55+a2*.45);
   #ifdef FACHADA
