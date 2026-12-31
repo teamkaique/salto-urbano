@@ -95,11 +95,14 @@ window.Cross.Rivais = function (T, g, SE) {
     const mg = moto(); pecas = { q: faz(mg.q, matM()), r0: faz(mg.r0, matM()), r1: faz(mg.r1, matM()), pil: veste().map(g2 => faz(g2)) }; for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) if (city.sonda && city.sonda.oculta) city.sonda.oculta.push(k);
   }
   const V = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, inc: 0, pose: 0, giroC: 0, flip: 0 }, EIXO = [[0, .34, -.66], [0, .34, .74]];
+  /* cada piloto entra só na pose que está usando, e quem está fora de vista não entra em nenhuma: antes a placa calculava os quatro pilotos nas quatro poses, 165 mil triângulos, para mostrar um quarto deles */
+  const nP = [0, 0, 0, 0], corE = []; let nM = 0; const bota = (m, n, M, i) => { m.setMatrixAt(n, M); m.setColorAt(n, corE[i] ||= city.C(EQ[i].cor)); };
+  function fecha() { pecas.pil.forEach((m, k) => { m.count = nP[k]; if (!nP[k]) m.visible = false; }); for (const m of [pecas.q, pecas.r0, pecas.r1]) { m.count = nM; if (!nM) m.visible = false; } for (const m of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } nP.fill(0); nM = 0; }
   function pinta(i, v, roda, ve) {
-    for (let k = 0; k < 4; k++) pecas.pil[k].setMatrixAt(i, ZERO); if (!ve) { for (const k of ['q', 'r0', 'r1']) pecas[k].setMatrixAt(i, ZERO); return; }
+    if (!ve) return;
     /* corpo e moto giram juntos: rumo, tombo, inclinação na curva, nariz e mortal, em volta do meio */
-    Q1.setFromAxisAngle(EY, v.yaw).multiply(Q2.setFromAxisAngle(EZ, v.inc + v.giroC * 1.35)).multiply(Q2.setFromAxisAngle(EX, -v.pit)); va.set(v.x, v.y + .02, v.z); if (v.flip) { const c = new V3(0, .8, 0).applyQuaternion(Q1); Q2.setFromAxisAngle(EX, v.flip * 2 * PI); Q1.multiply(Q2); va.add(c).sub(new V3(0, .8, 0).applyQuaternion(Q1)); } M1.compose(va, Q1, vb); pecas.q.setMatrixAt(i, M1); pecas.pil[v.pose].setMatrixAt(i, M1);
-    for (let k = 0; k < 2; k++) { M2.compose(va.set(...EIXO[k]), Q2.setFromAxisAngle(EX, roda), vb); pecas[k ? 'r1' : 'r0'].setMatrixAt(i, M2.premultiply(M1)); }
+    Q1.setFromAxisAngle(EY, v.yaw).multiply(Q2.setFromAxisAngle(EZ, v.inc + v.giroC * 1.35)).multiply(Q2.setFromAxisAngle(EX, -v.pit)); va.set(v.x, v.y + .02, v.z); if (v.flip) { const c = new V3(0, .8, 0).applyQuaternion(Q1); Q2.setFromAxisAngle(EX, v.flip * 2 * PI); Q1.multiply(Q2); va.add(c).sub(new V3(0, .8, 0).applyQuaternion(Q1)); } M1.compose(va, Q1, vb); bota(pecas.q, nM, M1, i); bota(pecas.pil[v.pose], nP[v.pose]++, M1, i);
+    for (let k = 0; k < 2; k++) { M2.compose(va.set(...EIXO[k]), Q2.setFromAxisAngle(EX, roda), vb); bota(pecas[k ? 'r1' : 'r0'], nM, M2.premultiply(M1), i); } nM++;
   }
   let somM = 0; function desenha(dt, camera, rep) {
     if (!real || !pecas) return; const mostra = corre || rep; for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) k.visible = mostra; if (!mostra) return;
@@ -107,7 +110,7 @@ window.Cross.Rivais = function (T, g, SE) {
     else { const k = acc / H; let vz = 1e9, vv = null; for (const r of R) { V.x = r.x1 === undefined ? r.x : mix(r.x1, r.x, k); V.y = r.x1 === undefined ? r.y : mix(r.y1, r.y, k); V.z = r.x1 === undefined ? r.z : mix(r.z1, r.z, k); V.yaw = r.yaw; V.pit = r.pit; V.inc = r.inc; V.pose = r.pose; V.giroC = r.giroC; V.flip = r.flip < 0 ? 0 : (r.flip * r.flip * (3 - 2 * r.flip)) * r.gira; const d = Math.hypot(V.x - camera.position.x, V.z - camera.position.z); pinta(r.i, V, r.roda, d < 420); if (d < vz && r.cai <= 0) { vz = d; vv = r; } if (r.g && r.v > 8 && d < 70 && g.rastro && r.cai <= 0) g.rastro(r, dt); if (r.turbo > 0 && g.fogo && d < 90) g.fogo(r, dt); }
       /* o ronco de quem está mais perto, do lado em que ele está */
       if (vv) { const e = camera.matrixWorld.elements, dx = vv.x - camera.position.x, dz = vv.z - camera.position.z, q = Math.max(1, Math.hypot(dx, dz)); som.motoRival(g.vivo() && vz < 46 ? (1 - vz / 46) ** 1.4 : 0, conta > 0 ? 3 + 3 * Math.sin(t * 5 + vv.i) : vv.v, clamp((dx * e[0] + dz * e[2]) / q * .9, -.9, .9), (P.p.z - vv.z) / q * -(P.v.z + vv.v), vv.turbo > 0); } else som.motoRival(0, 0); }
-    for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) k.instanceMatrix.needsUpdate = true;
+    fecha();
   }
   return { R, monta, grade, avanca, lugar, chegou, desenha, derruba, get t() { return t; }, get conta() { return conta; }, get preso() { return corre && conta > 0; }, get largou() { return largou; }, get tabela() { return ordem; }, get corre() { return corre; }, set corre(v) { corre = v; }, fita, para() { corre = false; }, soltar() { som.motoRival(0, 0); if (pecas) for (const k of [pecas.q, pecas.r0, pecas.r1, ...pecas.pil]) { k.dispose(); if (city.sonda && city.sonda.oculta) { const l = city.sonda.oculta, i = l.indexOf(k); if (i >= 0) l.splice(i, 1); } } pecas = null; } };
 };
