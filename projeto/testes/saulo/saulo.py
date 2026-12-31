@@ -54,13 +54,13 @@ head=junta(np.r_[Va,Vh],np.r_[Na,Nh],np.r_[Ua,Uh],np.r_[Wa,Wh])
 OUT=sys.argv[1] if len(sys.argv)>1 else '/tmp/v/'
 grava(OUT+'pessoaSL.json',[('body',)+body2,('head',)+head])
 # ---------- corrente: pontos na pele, do pescoço ao peito ----------
-todos=np.concatenate([VS2[S['I'][Ts]],VS2[S['I'][Th]],triA]); C=[]; N_=46
-for i in range(N_):
-    t=2*np.pi*i/N_; fr=(1+math.cos(t))/2; yy=1.505-.165*fr**1.35; a=math.sin(t); 
-    X=.094*a*(1-.10*fr)*(1 if fr>.12 else .9); zz=-.052+(.17)*fr
-    d=np.array([X-0,0,zz-.0+.0]); d=np.array([X,0,(-.07 if fr<.5 else .1)*abs(math.cos(t))**.8*1.0+0]); d/=np.linalg.norm(d); o=np.array([0,yy,0.]); h=raio(todos,o,d); p=o+d*(h+.0075); C.append([*p,*d])
-C=np.array(C)
-for _ in range(3): C[:,:3]=C[:,:3]*.5+.25*(np.roll(C[:,:3],1,0)+np.roll(C[:,:3],-1,0))
+todos=np.concatenate([VS2[S['I'][Ts]],VS2[S['I'][Th]],triA]); C=[]
+PASSO=.0245
+for i in range(400): # um colar em volta da base do pescoço: raio de dentro para fora até a pele
+    t=2*np.pi*i/400; f=max(0,math.cos(t)); b_=max(0,-math.cos(t)); X=.112*math.sin(t); Q_=np.array([X,1.535-.20*f**1.35-.03*b_,-.02+.14*f**.8-.07*b_]); o=np.array([X*.45,1.40,-.01]); d=Q_-o; d/=np.linalg.norm(d); C.append([*(o+d*(raio(todos,o,d)+.0075)),*d])
+C=np.array(C); P0=C[:,:3].copy()
+for _ in range(400): C[:,:3]=C[:,:3]*.5+.25*(np.roll(C[:,:3],1,0)+np.roll(C[:,:3],-1,0))
+ar=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[C[:,:3],C[:1,:3]],axis=0),axis=1))]; N_=int(round(ar[-1]/PASSO/2))*2; print('colar',ar[-1].round(3),N_, 'recuo max',np.abs(P0-C[:,:3]).max().round(4)); g_=np.r_[C,C[:1]]; C=np.stack([np.interp(np.arange(N_)*ar[-1]/N_,ar,g_[:,k]) for k in range(6)],1); print(C[::4,:3].round(3).tolist())
 bi=OS.index('Spine2'); b=G18['ossos'][bi]
 def q2m(q): x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 M=q2m(b['q']); json.dump({'p':np.round((C[:,:3]-b['x'])@M,4).tolist(),'n':np.round(C[:,3:]@M,3).tolist(),'y':np.round(C[:,1],3).tolist(),'m':np.round(M,4).tolist()},open('/tmp/v/corrente.json','w'))
@@ -69,7 +69,7 @@ Z=2048
 def abre(f): return np.asarray(Image.open(f).convert('RGB').resize((Z,Z),Image.LANCZOS)).astype(float)
 RB='/home/claude/microsoft/microsoft-rocketbox/Assets/Avatars/Professions/Sports_Male_01/Textures/'
 Sb,Sh,Ah=abre('/tmp/v/Sb.png'),abre(RB+'m021_head_color.tga'),abre('/tmp/v/Ah.png'); lum=lambda a:(a@[.3,.59,.11])[...,None]
-fa=np.s_[1080:1150,300:1750]; alvo=Ah[fa].mean((0,1)); base=lum(Sh)[fa].mean(); print('tom',alvo.round())
+fa=np.s_[1080:1150,300:1750]; alvo=Ah[fa].mean((0,1)); base=lum(Sh)[fa].mean(); alvo=np.minimum(alvo*1.3,235); lh_=lum(Ah); lh_=lh_ if lh_.ndim==3 else lh_[...,None]; Ah=Ah*(1+.3*sst(24,60,lh_)); print('tom',alvo.round())
 def pele(a):
     L=lum(a)/base; sat=(a[...,:1]-a[...,2:])/np.maximum(lum(a),1); s0=((Sh[fa][...,0]-Sh[fa][...,2]).mean()/base); r=alvo*.90*np.clip(L,.2,1.5)**1.25; r=r*(1+np.clip(sat-s0,-.3,.5)*np.array([.10,-.12,-.18])); return r
 def borra(m,r): return np.asarray(Image.fromarray((np.clip(m,0,1)*255).astype('u1')).filter(ImageFilter.GaussianBlur(r))).astype(float)/255
