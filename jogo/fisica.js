@@ -347,7 +347,7 @@ window.Fisica = function () {
     if (W.trilho) { P.skid = 0; return; }
     const v = P.v; let hs = Math.hypot(v.x, v.z);
     const inc = P.gbox && P.gbox.sl ? inclinacao(P.gbox, v) : 0; // >0 subindo
-    const max = RUN * (1 + W.hab.folego) * (I.walk ? .38 : (1 + P.flow * .10 + P.mom * .05 + (I.sprint ? .09 : 0))) * (P.ferido ? .70 : 1) * (I.re ? .8 : 1) * (P.boostT > 0 ? 1.5 : 1) * (P.stumbleT > 0 ? .45 : 1) * (P.balT > 0 ? .55 : 1) * (P.preso > 0 ? .34 : 1) * (1 - clamp(inc, -.25, .5) * .55) * Math.min(1, il * 1.05);
+    const max = RUN * (1 + W.hab.folego) * (I.walk ? .38 : (1 + P.flow * .10 + P.mom * .05 + (I.sprint ? .09 : 0))) * (P.ferido ? .70 : 1) * (I.re ? .8 : 1) * (P.boostT > 0 ? 1.5 : 1) * (P.stumbleT > 0 ? .45 : 1) * (P.balT > 0 ? .55 : 1) * (P.preso > 0 ? .34 : 1) * (P.gbox && P.gbox.surf === 'areia' ? .87 : 1) * (1 - clamp(inc, -.25, .5) * .55) * Math.min(1, il * 1.05);
     const movel = P.gbox && P.gbox.type === 'move', liso = P.gbox && P.gbox.surf === 'vidro' ? .55 : P.gbox && P.gbox.surf === 'oleo' ? .13 : 1;
     P.skid = Math.max(0, P.skid - dt * 5);
     if (il < .1) { const f = (W.av ? 40 : hs > 5 ? 22 : 30) * (movel ? 1.8 : 1) * (P.fino ? 1.5 : 1) * liso * dt; if (hs <= f) v.x = v.z = 0; else { v.x -= v.x / hs * f; v.z -= v.z / hs * f; } if (hs > 4.6) P.skid = Math.min(1, P.skid + dt * 14); P.mom = Math.max(0, P.mom - dt * 3); return; }
