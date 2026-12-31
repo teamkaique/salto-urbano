@@ -52,7 +52,7 @@ window.Camacari = function (X) {
   }
   const liso_ = k => cor(k, .8), C_LONA = () => cor(u2(['#c23b2c', '#1f6fae', '#2f8f4e', '#e0a020', '#e9e2d2']), .85);
   const poste = (x, z, e = 1, luz = true) => { V(M.conc, .26, 8.4, .26, x, 0, z); V(M.crate, 2, .12, .12, x, 7.7, z, NC); if (luz) { put(M.steel, cyl(.03, 1.9, 6), x + e * .9, G + 7.1, z, { rz: PI / 2 - .2 * e, cast: false }); V(M.lamp, .5, .09, .2, x + e * 1.8, 7.2, z, NC); } };
-  const fiacao = (x, zs, k = 4) => { for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < k; j++) fio([x - .8 + j * 1.6 / Math.max(1, k - 1), G + 7.86, zs[i]], [x - .8 + j * 1.6 / Math.max(1, k - 1), G + 7.86, zs[i + 1]], r2(.5, .9), .012, 7); };
+  const fiacao = (x, zs, k = 4) => { for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < k; j++) fio([x - .8 + j * 1.6 / Math.max(1, k - 1), G + 7.86, zs[i]], [x - .8 + j * 1.6 / Math.max(1, k - 1), G + 7.86, zs[i + 1]], r2(.5, .9), .012); };
   const posteBranco = (x, z) => { put(A.branco ||= cor('#eceae4', .6), cyl(.07, 6.4, 8), x, G + 3.2, z); for (const e of [-1, 1]) { put(A.branco, cyl(.04, 1.4, 6), x + e * .6, G + 6.25, z, { rz: PI / 2 - e * .28, cast: false }); V(M.lamp, .46, .07, .2, x + e * 1.25, 6.4, z, NC); } };
   const meioFio = (x, z0, z1, o = {}) => { if (o.pb) { for (let z = z0, i = 0; z > z1; z -= 1, i++) V(i % 2 ? A.branco ||= cor('#eceae4', .6) : A.pretoF ||= cor('#1d1d1f', .8), .28, .22, 1, x, 0, z - .5, NC); } else V(A.branco ||= cor('#eceae4', .6), .24, .18, z0 - z1, x, 0, (z0 + z1) / 2, NC); };
 
