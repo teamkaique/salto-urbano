@@ -125,6 +125,7 @@ body.tn #tr{display:block}body.tn .hud,body:has(.ov.on) #tr{display:none!importa
 #ajI{max-width:640px;margin:0 auto 14px;text-align:left}#ajI h3{font:20px Bungee,sans-serif;margin:20px 0 6px}#ajM{min-height:24px;color:#ffd23f;font-weight:700;margin:0}
 .aj{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;min-height:52px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:19px;font-weight:600}.aj small{display:block;font-size:15px;font-weight:500;opacity:.8}.aj i{font-style:normal;color:#ffd23f}.aj input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}.aj button{border:0;border-radius:9px;background:#2b3263;color:#fff;font:700 17px "Barlow Condensed",sans-serif;min-height:44px;padding:0 14px;cursor:pointer}.aj button[aria-checked=true],.aj button[aria-pressed=true]{background:var(--acc);color:#1b1206}.aj button:focus-visible{outline:2px solid #fff}
 #fps{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:14px;font-weight:700;background:rgba(0,0,0,.5);padding:2px 10px;border-radius:6px;pointer-events:none;z-index:6}#fps[hidden]{display:none}
+#eco{position:fixed;left:50%;top:24%;transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);font-size:15px;line-height:1.25;font-weight:500;text-align:center;background:rgba(15,17,40,.78);padding:8px 14px;border-radius:10px;pointer-events:none;z-index:7}#eco b{display:block;font-weight:700}#eco[hidden]{display:none}
 #aviso{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(15,17,40,.94);z-index:8;font-size:20px}#aviso.on{display:flex}
 #lin{margin-top:16px;font-size:18px}#lin summary{cursor:pointer;min-height:44px;font-weight:700}#linhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px}#linhas p{margin:6px 0}#linhas b{color:#ffd23f}
 #stick.sp{border-color:var(--acc);background:rgba(255,122,26,.28)}.tb{transform:scale(var(--bt,1));transform-origin:bottom right}#tFlip.fraco{opacity:.4}.canhoto #zona{left:auto;right:0}.canhoto #stick:not([style*=left]){left:auto;right:24px}.canhoto .tb{transform-origin:bottom left}.canhoto #tJump{right:auto;left:24px}.canhoto #tSlide{right:auto;left:128px}.canhoto #tFlip{right:auto;left:40px}#tPause,#tCam{transform:none}.gp #touch{display:none}
@@ -428,6 +429,7 @@ Entrada.comecar(); Carga.comecar();
 
 <div id="aviso"><div><h2 id="avT"></h2><p id="avD"></p><button class="btn" id="bAv">Recarregar</button></div></div>
 <div id="fps" hidden></div>
+<div id="eco" role="status" hidden></div>
 
 <div class="ov" id="movs"><div id="mvP"><header><b>Movimentos</b><span id="mvN"></span><button class="btn alt" id="bMvF" data-volta>Voltar</button></header>
   <div id="mvG" role="group" aria-label="Tipo de movimento"></div><p id="mvD"></p><div id="mvI" role="group" aria-label="Movimento"></div></div></div>
@@ -464,7 +466,7 @@ Entrada.comecar(); Carga.comecar();
 <script>THREE.DefaultLoadingManager.setURLModifier(function (u) { return arquivo(u); }); (function (P) { var L = P.load; P.load = function (u, ok, pr, er) { var s = this, k = 0, vai = function () { return L.call(s, u, ok, pr, function (e) { if (k++ < 3) setTimeout(vai, 700 * k); else if (er) er(e); }); }; return vai(); }; })(THREE.ImageLoader.prototype);</script>
 <script src="jogo/texturas.js?v=92880b9842" integrity="sha256-kogLmEIqOZpW002W0lTM2RsV5ro+Ox5uMe4TpPzz3ws=" onerror="faltou()"></script>
 <script src="jogo/visual.js?v=9f526c95b7" integrity="sha256-n1JslbfLhTqx8MgOy2VXWbaTqEof4X7nki1AZ23T3Us=" onerror="faltou()"></script>
-<script src="jogo/cidade.js?v=ff5a347502" integrity="sha256-/1o0dQLYKAEhS4/5wh+0N1yD0VaK8ieN4mtI/RiEy1s=" onerror="faltou()"></script>
+<script src="jogo/cidade.js?v=40d36c61ea" integrity="sha256-QNNsYeoYjnDOdgupVVwliNyqzyf2cDOjAcixj/q/Rm8=" onerror="faltou()"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-moto" viewBox="0 0 24 24"><circle cx="5.200" cy="16" r="3.600"/><circle cx="18.800" cy="16" r="3.600"/><path d="M5.200 16l4.300-4.500h5.200M9.500 11.500L7 9H4M9 9h6l1.300-3.500H19M15 9l3.800 7M10 16h4.200l1.600-4.500"/></symbol></svg>
 <script src="jogo/moto-modelo.js?v=73cac81589" integrity="sha256-c8rIFYkaBFs0203KmxdHlliGd3fJqPgtfN/y7QxQzg0=" onerror="faltou()"></script>
 <script src="jogo/bike-modelo.js?v=e43209f407" integrity="sha256-5DIJ9AcefmCYGLW/BH8yKyE8kb1KH+35NqEEJOuLYIw=" onerror="faltou()"></script>
@@ -473,9 +475,9 @@ Entrada.comecar(); Carga.comecar();
 <script src="jogo/gestos.js?v=5054310b56" integrity="sha256-UFQxC1YR/pZ8MrM5iEi6Si94g/8jBVfRPClSPL29Chc=" onerror="faltou()"></script>
 <script src="jogo/panos.js?v=5bec8d1013" integrity="sha256-W+yNEBPmsP2RHkiUxiyItBvEdWFbk/JodBxzZn6B7xI=" onerror="faltou()"></script>
 <script src="jogo/corredor.js?v=6d71702ee2" integrity="sha256-bXFwLuKCnHTXWbqRQ8qlPgoJhsvxi+Gnkzj6WsW3+zo=" onerror="faltou()"></script>
-<script src="jogo/efeitos.js?v=add0e9f396" integrity="sha256-rdDp85ZLL5hMaEBXB3U5aKwkpjTD6OM2s52a/YCMwRE=" onerror="faltou()"></script>
+<script src="jogo/efeitos.js?v=c7610c62b2" integrity="sha256-x2EMYrLRN3nkxBI/h2MnXG1Z9QbmFhzQyLJN0ij7TCY=" onerror="faltou()"></script>
 <script src="jogo/vida.js?v=5b109e4c14" integrity="sha256-WxCeTBQX4HBbeZha4yQXC0l5MMiXMb3UH94s7PL+us4=" onerror="faltou()"></script>
-<script src="jogo/espetaculo.js?v=d398818358" integrity="sha256-05iBg1jsd5tc5R0S7C2xESd+QliMD1Jcgo0T8GhBMkI=" onerror="faltou()"></script>
+<script src="jogo/espetaculo.js?v=dc62654e26" integrity="sha256-3GJlTiYB7eToaY+DcMh9XKTogzJwHe8vySRe9JxJVWY=" onerror="faltou()"></script>
 <script src="jogo/sons.js?v=6b83569b04" integrity="sha256-a4NWmwSSiVgO+o2pnfDhrfLWOHpwGT44xeFHxDx2C90=" onerror="faltou()"></script>
 <script src="jogo/fisica.js?v=2fe3d955cd" integrity="sha256-L+PZVc1YqSssjx+42CZhdXJZwrKUs+q5r6f+L9Ju/sc=" onerror="faltou()"></script>
 <script src="jogo/desastres.js?v=e751273d3e" integrity="sha256-51EnPT6L+WjQzckjBYzjIOp9o05FLDaXdMEf/X+GnyI=" onerror="faltou()"></script>
@@ -509,13 +511,13 @@ Entrada.comecar(); Carga.comecar();
 <script src="jogo/serra-vista.js?v=d39b40917d" integrity="sha256-05tAkX0nB4xxJCoaMhpoMCkz1WhOrTYy3S1YbdJzkhA=" onerror="faltou()"></script>
 <script src="jogo/serra-mapa.js?v=5286143231" integrity="sha256-UoYUMjG2ErVTfcZtSQvJMdEPXno9OtzeKenTP6uZiCo=" onerror="faltou()"></script>
 <script src="jogo/serra-tornado.js?v=98646debdf" integrity="sha256-mGRt698TkyuH5njNo38zl37FZGgkc++2twqxpZcw+4A=" onerror="faltou()"></script>
-<script src="jogo/serra-vida.js?v=9075be5ce8" integrity="sha256-kHW+XOgDpHEDkn6VUtGjj5hdWPQ4Xh/1SQzyEQ8N4io=" onerror="faltou()"></script>
+<script src="jogo/serra-vida.js?v=e4ac8dee5b" integrity="sha256-5KyN7lt43lpQWU9z9J5jPFjXSfnrdA3BoMDiYA7dT7o=" onerror="faltou()"></script>
 <script src="jogo/cross.js?v=98a1a1b23f" integrity="sha256-mKGhsj8EN/RomTUazvnI3zmn7KytcFLaesoARZH75ss=" onerror="faltou()"></script>
 <script src="jogo/cross-mapa.js?v=a719e3eac4" integrity="sha256-pxnj6sQXTxAH/SdQqwioJUMhg5aaKYEeh9AiouP/9iM=" onerror="faltou()"></script>
 <script src="jogo/cross-obra.js?v=eb6932270b" integrity="sha256-62kyJwuleLWDF4TqhcjlWYKIKimFfReyq6Zf/f8pBtc=" onerror="faltou()"></script>
 <script src="jogo/cross-entorno.js?v=42349ff26c" integrity="sha256-QjSf8mxgm24T7MybIHyBOWMdLGzVdY7MD3Q9jdJwFTI=" onerror="faltou()"></script>
 <script src="jogo/cross-vista.js?v=4aad8f9580" integrity="sha256-Sq2PlYBsuohzahr3swu6/uWjlmxXmZkZeEkjZWCyt30=" onerror="faltou()"></script>
-<script src="jogo/cross-vida.js?v=fc5767336a" integrity="sha256-/FdnM2pxxNl1fEwU5dJaJIJcHMY7fIV17U6CgFK8jC0=" onerror="faltou()"></script>
+<script src="jogo/cross-vida.js?v=29c6be2d5c" integrity="sha256-Kca+LVwTgbZUbXrJQEzVFjVPW4cG2CreSq9BArVDlB8=" onerror="faltou()"></script>
 <script src="jogo/cross-rivais.js?v=11003ab63d" integrity="sha256-EQA6tj1wGN8peSe1jPHsVsVLaUpDc0jy1KPJrj845PM=" onerror="faltou()"></script>
 <script src="jogo/trem-materia.js?v=d484ccc911" integrity="sha256-1ITMyREORQ/GPtl2paCl8Q3WfguMHWK6lEKKHWnx5BU=" onerror="faltou()"></script>
 <script src="jogo/trem-carros.js?v=18c27af41c" integrity="sha256-GMJ69BweUxPfUYqq6ZygYVWvJViGzDeqBdid2zjH/gg=" onerror="faltou()"></script>
@@ -532,7 +534,7 @@ Entrada.comecar(); Carga.comecar();
 <script src="jogo/turbo.js?v=bc4829325d" integrity="sha256-vEgpMl0/l6t0fsHY7F9af7q5u0nnNEW1mA0qJU1RUnQ=" onerror="faltou()"></script>
 <script src="jogo/fogo.js?v=2f406fb56e" integrity="sha256-L0BvtW7jIjZA6daMlv2tXzH1Sf/ia0ByOfEhapMhqP0=" onerror="faltou()"></script>
 <script src="jogo/nuvem.js?v=6d8c6d8fee" integrity="sha256-bYxtj+7VDBRsT6VwQi2CqsyEASEQfeSi4kR9MsfgP0w=" onerror="faltou()"></script>
-<script src="jogo/jogo.js?v=dcf4cfc5e6" integrity="sha256-3PTPxebQTHKvmyK8GZf2qSlvKqClMMp4DWmmjNNCcE0=" onerror="faltou()"></script>
+<script src="jogo/jogo.js?v=d778230a91" integrity="sha256-13gjCpFHpxwBpP30dLRU7WiTMOJqxokX3p3AJWGnHxk=" onerror="faltou()"></script>
 <script>if (!faltou.ja) try { sessionStorage.removeItem('salto_faltou'); if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } } catch (e) {}</script>
 </body>
 </html>
