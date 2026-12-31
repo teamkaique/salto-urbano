@@ -623,7 +623,7 @@ function after(dt) {
   fx.update(dt, { speed: jogando && !emAv() ? W.terr ? 6 + Math.max(0, v - 15) * .28 : v : 0, air: ar && !W.terr, kick: P.boostT > 0 || !emAv() && P.st === 'parede', trail: jogando && !emAv() && (ar && P.airT > .12 || P.boostT > 0 || P.st === 'parede'), hands: hero.hands(), fp, alvo: quedaAlta ? null : pousoAlvo, anel: jogando && ar ? quedaAlta : null });
   const vj = equip.atualizar(dt, { L, jogando: jogando && !treino || jogando && treino, fp, foco: hbT > 0 }); if (jogando) mostrarMedidores(vj);
   if (gigante()) { const h = P.p.y + 60; som.altura(jogando ? clamp(1 - h / 70, 0, 1) : 0, jogando ? clamp((h - 30) / 130, 0, 1) : 0); }
-  som.ar(jogando ? v : 0, jogando && (ar), jogando && (def.ceu === 'chuva' || city.garoa > .3));
+  som.ar(jogando ? v : 0, jogando && (ar), jogando && (def.ceu === 'chuva' || city.garoa > .3)); if (L) L.anima ? L.anima(dt, P.p, som, mode !== 'pause' && mode !== 'menu', camera) : som.baile([]); /* bicho e som de rua da fase */
 }
 
 /* ---------------- painel ---------------- */
