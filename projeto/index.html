@@ -125,6 +125,7 @@ body.tn #tr{display:block}body.tn .hud,body:has(.ov.on) #tr{display:none!importa
 #ajI{max-width:640px;margin:0 auto 14px;text-align:left}#ajI h3{font:20px Bungee,sans-serif;margin:20px 0 6px}#ajM{min-height:24px;color:#ffd23f;font-weight:700;margin:0}
 .aj{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;min-height:52px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:19px;font-weight:600}.aj small{display:block;font-size:15px;font-weight:500;opacity:.8}.aj i{font-style:normal;color:#ffd23f}.aj input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}.aj button{border:0;border-radius:9px;background:#2b3263;color:#fff;font:700 17px "Barlow Condensed",sans-serif;min-height:44px;padding:0 14px;cursor:pointer}.aj button[aria-checked=true],.aj button[aria-pressed=true]{background:var(--acc);color:#1b1206}.aj button:focus-visible{outline:2px solid #fff}
 #fps{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);font-size:14px;font-weight:700;background:rgba(0,0,0,.5);padding:2px 10px;border-radius:6px;pointer-events:none;z-index:6}#fps[hidden]{display:none}
+#eco{position:fixed;left:50%;top:24%;transform:translateX(-50%);width:max-content;max-width:min(86vw,420px);font-size:15px;line-height:1.25;font-weight:500;text-align:center;background:rgba(15,17,40,.78);padding:8px 14px;border-radius:10px;pointer-events:none;z-index:7}#eco b{display:block;font-weight:700}#eco[hidden]{display:none}
 #aviso{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(15,17,40,.94);z-index:8;font-size:20px}#aviso.on{display:flex}
 #lin{margin-top:16px;font-size:18px}#lin summary{cursor:pointer;min-height:44px;font-weight:700}#linhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px}#linhas p{margin:6px 0}#linhas b{color:#ffd23f}
 #stick.sp{border-color:var(--acc);background:rgba(255,122,26,.28)}.tb{transform:scale(var(--bt,1));transform-origin:bottom right}#tFlip.fraco{opacity:.4}.canhoto #zona{left:auto;right:0}.canhoto #stick:not([style*=left]){left:auto;right:24px}.canhoto .tb{transform-origin:bottom left}.canhoto #tJump{right:auto;left:24px}.canhoto #tSlide{right:auto;left:128px}.canhoto #tFlip{right:auto;left:40px}#tPause,#tCam{transform:none}.gp #touch{display:none}
@@ -411,6 +412,7 @@ Entrada.comecar(); Carga.comecar();
 
 <div id="aviso"><div><h2 id="avT"></h2><p id="avD"></p><button class="btn" id="bAv">Recarregar</button></div></div>
 <div id="fps" hidden></div>
+<div id="eco" role="status" hidden></div>
 
 <div class="ov" id="movs"><div id="mvP"><header><b>Movimentos</b><span id="mvN"></span><button class="btn alt" id="bMvF" data-volta>Voltar</button></header>
   <div id="mvG" role="group" aria-label="Tipo de movimento"></div><p id="mvD"></p><div id="mvI" role="group" aria-label="Movimento"></div></div></div>

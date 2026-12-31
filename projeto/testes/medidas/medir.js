@@ -1,5 +1,5 @@
 /* Peso de cada fase no perfil que o celular usa, sem depender de placa de vídeo: conta o que o jogo manda desenhar e quanto trabalho ele dá ao processador.
-   uso: node medidas/medir.js [fases a partir de 0, com vírgula | todas]   JOGO=<pasta/> mede outra versão; Q=auto|baixo|medio|alto; SAIDA=arquivo.json; TRANCOS=1 lista os desenhos preparados no meio da corrida
+   uso: node medidas/medir.js [fases a partir de 0, com vírgula | todas]   JOGO=<pasta/> mede outra versão; Q=auto|baixo|medio|alto; SAIDA=arquivo.json; NIVEL=0|2|5 mede num nível do celular (forte, médio, fraco); TRANCOS=1 lista os desenhos preparados no meio da corrida
    Aqui a placa é imitada por software, então NÃO existe FPS neste relatório. O que vale: chamadas, triângulos, memória de textura, tempo de processador por quadro e desenhos preparados com a corrida andando (cada um é um tranco no celular). */
 const nav = require('../nav.js'), fs = require('fs'), quais = process.argv[2] && process.argv[2] !== 'todas' ? process.argv[2].split(',').map(Number) : null;
 /* entra antes do jogo: anota toda textura, alvo de desenho e malha que vai para a placa */
@@ -26,7 +26,7 @@ const antes = () => {
 (async () => {
   const x = await nav({ v: { width: 390, height: 844 }, d: 3, t: true, antes, args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'], save: { v: 5, hotel: 1, modo: 'livre', unlocked: 12, dif: 'normal', best: {}, rank: {}, grana: 100, pessoa: '10', cfg: { qual: process.env.Q || 'auto', fantasma: false } } }), p = x.p;
   await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 180000 });
-  const n = await p.evaluate(() => { window.__aquece = true; __peso.calado = true; return __dbg.LEVELS.length; }), R = [];
+  const n = await p.evaluate(async nivel => { window.__aquece = true; __peso.calado = true; await __dbg.vida.pronto; if (nivel) __dbg.degrau(nivel); /* a plateia chega depois: sem ela, os desenhos dela contam como tranco no meio da corrida */ return __dbg.LEVELS.length; }, +process.env.NIVEL || 0), R = [];
   for (const f of quais || Array.from({ length: n }, (_, i) => i)) {
     const r = await p.evaluate(async f => {
       const d = __dbg, B = __peso, pr = () => d.renderer.info.programs, L0 = B.links, s0 = B.sobe; gc(); await 0; const abre = async () => { const La = d.L; d.start(f); for (let i = 0; i < 1200 && (d.L === La || d.mode !== 'play' || !d.L); i++) await new Promise(r => setTimeout(r, 25)); }; const t0 = performance.now(); await abre(); const carga = performance.now() - t0;
