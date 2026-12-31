@@ -12,7 +12,7 @@ window.Progresso = function () {
   function corrida(c) {
     c = obj(c); const s = obj(c.s), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (!int(c.l, 0, FASES - 1) || !DIFS.includes(c.d) || !['historia', 'livre', 'fuga'].includes(c.m) || !int(c.cp, 0, 200) || !(c.t > 0 && c.t < 3600) || typeof c.q !== 'string' || !Array.isArray(c.o) || !Array.isArray(c.f)) return null;
     const conta = {}; for (const [k, v] of Object.entries(obj(s.conta)).slice(0, 80)) if (/^\w{1,20}$/.test(k)) conta[k] = num(v, 0, 9999, 0); const n = (k, m) => num(s[k], 0, m, 0);
-    return { l: c.l, d: c.d, m: c.m, cp: c.cp, t: c.t, v: num(c.v, 0, 99, 0) | 0, p: num(c.p, 0, 100, 0) | 0, q: c.q.slice(0, 40), o: c.o.filter(i => int(i, 0, 4999)).slice(0, 2000), f: c.f.filter(x => typeof x === 'string').slice(0, 60), s: { score: n('score', 1e7), man: n('man', 1e7), maxC: n('maxC', 999), quedas: n('quedas', 9999), fichas: n('fichas', 99), moedas: n('moedas', 9999), marco: n('marco', 1e7), extra: n('extra', 1e5), conta } };
+    return { l: c.l, d: c.d, m: c.m, cp: c.cp, t: c.t, v: num(c.v, 0, 99, 0) | 0, p: num(c.p, 0, 100, 0) | 0, q: c.q.slice(0, 40), so: num(c.so, 0, 1e6, 0) | 0, o: c.o.filter(i => int(i, 0, 4999)).slice(0, 2000), f: c.f.filter(x => typeof x === 'string').slice(0, 60), s: { score: n('score', 1e7), man: n('man', 1e7), maxC: n('maxC', 999), quedas: n('quedas', 9999), fichas: n('fichas', 99), moedas: n('moedas', 9999), marco: n('marco', 1e7), extra: n('extra', 1e5), conta } };
   }
   /* cada degrau leva da versão n para a n+1 */
   const DEGRAU = {
