@@ -266,7 +266,7 @@ window.Telhados = function (T, q, tema) {
   }
   const X = { T, q, tema, K, S, low, NC, C, A, cor, mt, reb, ct, guarda, rn, ri, um, so, fio, noFio, peca, varal, bandeirinhas, folhagem, vaso, marca, naParede, foto, fotoH, veu, manchas, sr, um2, pano }, E = window.Telhados.EXTRA ? window.Telhados.EXTRA(X) : { des: {}, obj: {}, cima: {}, pecas: {}, lad: {}, ladObs: {}, beiral: {} };
   if (K.predio) { city.building = K.predio.building; city.sign = K.predio.sign; } const FV = tema.favela && window.Favela ? window.Favela(X) : null; /* favela.js troca o prédio pela casa de laje enquanto a fase é montada */
-  Object.assign(DES, E.des); Object.assign(OBJ, E.obj); Object.assign(B, E.pecas); if (FV) { Object.assign(OBJ, FV.obj); Object.assign(E.pecas, FV.pecas); Object.assign(B, FV.pecas); B.painel = FV.painel; }
+  Object.assign(DES, E.des); Object.assign(OBJ, E.obj); Object.assign(B, E.pecas); if (FV) { Object.assign(OBJ, FV.obj); Object.assign(E.pecas, FV.pecas); Object.assign(B, FV.pecas); Object.assign(B, FV.trocas); }
   /* soVer: fase de caminho gravado ou de demolição. Ganha a roupa nova e nada que colida */
   function fecha() { if (!tema.soVer) { vizinhos(); objetos(); } else objetos(true); so(porCima); so(vivo); if (FV) FV.fim(); }
   for (const k of ['apartamento', 'beiral', 'ladeira', ...Object.keys(E.pecas)]) { const f = B[k]; B[k] = (...a) => { const r = so(() => f(...a)); rn(); return r; }; }
