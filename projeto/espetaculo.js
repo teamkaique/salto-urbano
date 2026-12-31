@@ -48,6 +48,16 @@ window.Espetaculo = function (T, scene, city, low) {
     return { g, mats, comecar, parar, update, pos: p, dist: q => p.distanceTo(q), get ativo() { return on; } };
   }
 
+  /* cor do fogo pelo calor: brasa, vermelho, laranja, amarelo e, só no miolo, quase branco */
+  const BRASA = 'vec3 brasa(float h){vec3 c=mix(vec3(.10,.010,.002),vec3(1.45,.19,.02),smoothstep(.10,.42,h));c=mix(c,vec3(3.0,1.02,.16),smoothstep(.40,.74,h));return mix(c,vec3(5.0,3.4,1.6),smoothstep(.78,1.,h));}', tR = city.vis ? city.vis.G.tRu : { value: null };
+  /* foco de incêndio: três folhas de chama uma atrás da outra, com línguas que se soltam e fuligem no alto. q: x de -1 a 1, y de 0 a 1 */
+  const CHAMA = `varying vec2 q;varying float s;uniform float uT;uniform sampler2D tR;${BRASA}
+      void main(){vec3 acc=vec3(0.);float T1=1.;for(int i=0;i<${low ? 2 : 3};i++){float k=float(i),sd=s*.137+k*.37;vec2 p=vec2(q.x*(1.+k*.14)+(k-1.)*.10,q.y);p.x+=(texture2D(tR,vec2(p.x*.10+sd,p.y*.16-uT*.30)).r-.5)*1.1*p.y;float n=texture2D(tR,vec2(p.x*.24+sd*2.,p.y*.32-uT*.55)).r*.62+texture2D(tR,vec2(p.x*.58-sd,p.y*.74-uT*1.05)).r*.38,f=1.-abs(p.x)/mix(.86,.20,pow(p.y,.75)),h=(f*.72+n*1.35-.66-p.y*.78)*smoothstep(0.,.05,p.y),a=smoothstep(.02,.30,h),fu=smoothstep(.40,.95,p.y)*smoothstep(-.40,.05,h)*(1.-a)*.30*smoothstep(1.,.85,p.y);
+          acc+=T1*(brasa(clamp(h*1.30+.16,0.,1.))*a*.85+vec3(.018,.016,.015)*fu);T1*=1.-min(1.,a*.60+fu);}gl_FragColor=vec4(acc,1.-T1);
+      #include <encodings_fragment>
+      }`, /* fumaça e fogo guardam na transparência da imagem o quanto tapam o fundo: a neblina do acabamento lê isso e não pinta por cima deles (efeitos.js) */
+    TAPA = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor }, PREMUL = { ...TAPA, blendSrc: T.OneFactor }, tapa = o => { o.onBeforeRender = () => { city.tapa = true; }; return o; };
+
   /* ================= poeira: nuvens grandes calculadas na placa de vídeo ================= */
   const texNuvem = (() => { // cor = direção da superfície da nuvem, alfa = quanto tapa
     const n = low ? 128 : 256, r = sorte(7), camada = k => { const l = Float32Array.from({ length: k * k }, r); return (x, y) => { x *= k; y *= k; const i = x | 0, j = y | 0, a = x - i, b = y - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b), q = (u, v) => l[(v % k) * k + u % k]; return (q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t; }; }, C = [3, 6, 12, 24, 48].map(camada), gomo = (k, u, v) => { const a = Math.abs(C[k](u, v) * 2 - 1); return Math.min(1, a * 1.7); }, H = new Float32Array(n * n), d = new Uint8Array(n * n * 4);
@@ -59,18 +69,18 @@ window.Espetaculo = function (T, scene, city, low) {
   function Poeira(lista) {
     const n = lista.length, b = new T.InstancedBufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); b.setIndex([0, 1, 2, 0, 2, 3]); const at = [new Float32Array(n * 4), new Float32Array(n * 4), new Float32Array(n * 4), new Float32Array(n * 4)];
     lista.forEach((q, i) => { at[0].set([q.x, q.y, q.z, q.t], i * 4); at[1].set([q.vx, q.vy, q.vz, q.k], i * 4); at[2].set([q.s0, q.s1, q.vida, q.a], i * 4); at[3].set([q.r, q.g || 1, q.laco ? 1 : 0, q.sobe || 0], i * 4); }); ['aP', 'aV', 'aS', 'aR'].forEach((k, i) => b.setAttribute(k, new T.InstancedBufferAttribute(at[i], 4))); b.instanceCount = n;
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, tx: { value: texNuvem }, cor: PC, sol: PS, uD: PD, uK: { value: 1 } },
-      vertexShader: `attribute vec4 aP,aV,aS,aR;uniform float uT,uD,uK;uniform vec3 sol;varying vec2 q;varying float a,g;varying vec3 l;
-        void main(){float i=uT-aP.w;if(aR.z>.5&&i>0.)i=mod(i,aS.z);if(i<=0.||i>aS.z){gl_Position=vec4(2.,2.,2.,1.);a=0.;return;}
+    const m = new T.ShaderMaterial({ ...TAPA, uniforms: { uT: { value: 0 }, tx: { value: texNuvem }, tR, cor: PC, sol: PS, uD: PD, uK: { value: 1 } },
+      vertexShader: `attribute vec4 aP,aV,aS,aR;uniform float uT,uD,uK;uniform vec3 sol;varying vec2 q,mu;varying float a,g;varying vec3 l;
+        void main(){float i=uT-aP.w;mu=vec2(aR.x*3.7,i);if(aR.z>.5&&i>0.)i=mod(i,aS.z);if(i<=0.||i>aS.z){gl_Position=vec4(2.,2.,2.,1.);a=0.;return;}
           vec3 p=aP.xyz+aV.xyz*(1.-exp(-aV.w*i))/aV.w+vec3(.35*i,aR.w*i,.12*i);float s=mix(aS.x,aS.y,1.-exp(-i*1.15)),an=aR.x+i*.10*(fract(aR.x*7.)-.5);vec4 m=viewMatrix*vec4(p,1.);float d=-m.z;
           a=uK*aS.w*smoothstep(0.,.35,i)*(1.-smoothstep(aS.z*.42,aS.z,i))*smoothstep(s*.25+1.,s*.7+5.,d)*(1.-smoothstep(1.7,2.7,(d-s*.5)*uD));/* o que a névoa já esconde não é desenhado */if(a<.004||d<0.){gl_Position=vec4(2.,2.,2.,1.);return;}
           float c=cos(an),e=sin(an);m.xy+=mat2(c,e,-e,c)*position.xy*s;q=position.xy*.5+.5;vec3 v=(viewMatrix*vec4(sol,0.)).xyz;l=vec3(c*v.x+e*v.y,-e*v.x+c*v.y,v.z);g=aR.y;gl_Position=projectionMatrix*m;}`,
-      fragmentShader: `uniform sampler2D tx;uniform vec3 cor;varying vec2 q;varying float a,g;varying vec3 l;void main(){vec4 t=texture2D(tx,q);float k=t.a*a;if(k<.004)discard;vec3 n=normalize(vec3(t.rg*2.-1.,.62));float w=dot(n,l)*.5+.5;float tr=pow(max(0.,-l.z),3.)*(1.-t.b)*.7;
-        gl_FragColor=vec4(cor*g*(mix(.42,1.22,w)*mix(.82,1.,t.b)+tr),k);
+      fragmentShader: `uniform sampler2D tx,tR;uniform vec3 cor;varying vec2 q,mu;varying float a,g;varying vec3 l;void main(){vec4 t=texture2D(tx,q);if(t.a*a<.004)discard;/* o contorno se desfaz e os gomos mudam com o tempo */float n2=texture2D(tR,q*.36+mu.x+vec2(mu.y*.006,-mu.y*.011)).r*.6+texture2D(tR,q*.95-mu.x+vec2(-mu.y*.009,-mu.y*.016)).r*.4,k=t.a*a*smoothstep(.12,.52,n2+t.b*.42-.10);if(k<.004)discard;vec3 n=normalize(vec3(t.rg*2.-1.,.62));float w=dot(n,l)*.5+.5;float tr=pow(max(0.,-l.z),3.)*(1.-t.b)*.7;
+        gl_FragColor=vec4(cor*g*(mix(.36,1.26,w)*mix(.70,1.,t.b)*mix(.80,1.16,n2)+tr),k);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` });
-    const o = new T.Mesh(b, m); o.frustumCulled = false; o.renderOrder = 5; o.visible = false; return { m: o, K: m.uniforms.uK, em(t) { m.uniforms.uT.value = t; o.visible = t > 0; } };
+    const o = tapa(new T.Mesh(b, m)); o.frustumCulled = false; o.renderOrder = 5; o.visible = false; return { m: o, K: m.uniforms.uK, em(t) { m.uniforms.uT.value = t; o.visible = t > 0; } };
   }
 
   /* ================= desabamento ================= */
@@ -112,10 +122,7 @@ window.Espetaculo = function (T, scene, city, low) {
 
     /* ---------- fogo ---------- */
     const nF = D.fogos.length, bF = new T.InstancedBufferGeometry(); bF.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 2.4, 0, -1, 2.4, 0], 3)); bF.setIndex([0, 1, 2, 0, 2, 3]); bF.setAttribute('aF', new T.InstancedBufferAttribute(new Float32Array(D.fogos.flatMap((f, i) => [f.x, f.y, f.z, f.s])), 4)); bF.instanceCount = nF;
-    const mF = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: { value: 0 } }, vertexShader: 'attribute vec4 aF;varying vec2 q;varying float s;void main(){vec4 m=viewMatrix*vec4(aF.xyz,1.);vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;m.xyz+=vec3(position.x*aF.w,0.,0.)+u*position.y*aF.w;q=vec2(position.x,position.y/2.4);s=aF.x+aF.z;gl_Position=projectionMatrix*m;}', fragmentShader: `varying vec2 q;varying float s;uniform float uT;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float w=n(vec2(q.x*2.2+s,q.y*2.6-uT*2.7))*.6+n(vec2(q.x*4.6-s,q.y*5.-uT*4.3))*.4;float f=(1.-abs(q.x)*(1.15+q.y*1.2))*(1.-q.y)*1.9+w*1.25-1.15;f=clamp(f,0.,1.)*smoothstep(0.,.07,q.y);gl_FragColor=vec4(mix(vec3(1.6,.26,.03),vec3(2.4,1.5,.5),f)*f*1.25,1.);
-      #include <encodings_fragment>
-      }` }), fogo = new T.Mesh(bF, mF); fogo.frustumCulled = false; fogo.visible = false; fogo.renderOrder = 6; world.add(fogo);
+    const mF = new T.ShaderMaterial({ ...PREMUL, uniforms: { uT: { value: 0 }, tR }, vertexShader: 'attribute vec4 aF;varying vec2 q;varying float s;void main(){vec4 m=viewMatrix*vec4(aF.xyz,1.);vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;m.xyz+=vec3(position.x*aF.w,0.,0.)+u*position.y*aF.w;q=vec2(position.x,position.y/2.4);s=aF.x+aF.z;gl_Position=projectionMatrix*m;}', fragmentShader: CHAMA }), fogo = tapa(new T.Mesh(bF, mF)); fogo.frustumCulled = false; fogo.visible = false; fogo.renderOrder = 6; world.add(fogo);
 
     /* ---------- papéis soltos pelo ar ---------- */
     const nP = low ? 26 : 80, pap = new T.InstancedMesh(new T.PlaneGeometry(.21, .29), new T.MeshStandardMaterial({ color: COR('#e9e4d8'), roughness: .9, side: T.DoubleSide }), nP); pap.frustumCulled = false; pap.visible = false; world.add(pap); const PAP = Array.from({ length: nP }, () => ({ x: D.x + rnd(-9, 9), z: mix(D.fim, D.zT + 8, rd()), y: rnd(0, 9), f: rnd(0, 9), v: rnd(.35, .8), e: new V3(rnd(-1, 1), rnd(-.4, .4), rnd(-1, 1)).normalize() }));
@@ -139,11 +146,16 @@ window.Espetaculo = function (T, scene, city, low) {
   function Bolas(lista) {
     const g = [], rd = sorte(23); for (const e of lista) for (let i = 0; i < (low ? 7 : 13); i++) { const a = rd() * 6.283, h = rd() * 2 - .4, k = Math.sqrt(rd()); g.push({ t: e.t + rd() * .14, x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * k * e.s * 1.1, vy: h * e.s * .8 + e.s * .3, vz: Math.sin(a) * k * e.s * 1.1, s: e.s * (.30 + rd() * .32), vida: .9 + rd() * .9 + e.s * .05, r: rd() * 6.28 }); } g.sort((a, b) => a.t - b.t);
     const b = quad(); inst(b, 'aP', 4, q => [q.x, q.y, q.z, q.t], g); inst(b, 'aV', 4, q => [q.vx, q.vy, q.vz, q.s], g); inst(b, 'aS', 2, q => [q.vida, q.r], g);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, tx: { value: texNuvem }, cor: PC }, vertexShader: `attribute vec4 aP,aV;attribute vec2 aS;uniform float uT;varying vec2 q;varying float u;void main(){float i=uT-aP.w;u=i/aS.x;if(i<=0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}float e=1.-exp(-i*3.6);vec3 p=aP.xyz+aV.xyz*e+vec3(0.,i*i*.9,0.);float s=aV.w*(.35+1.5*e),an=aS.y+i*.5;vec4 m=viewMatrix*vec4(p,1.);float c=cos(an),d=sin(an);m.xy+=mat2(c,d,-d,c)*position.xy*s;q=position.xy*.5+.5;gl_Position=projectionMatrix*m;}`,
-      fragmentShader: `uniform sampler2D tx;uniform vec3 cor;varying vec2 q;varying float u;void main(){vec4 t=texture2D(tx,q);float h=clamp(t.b*1.5-u*1.25+.25,0.,1.);vec3 f=mix(vec3(1.5,.22,.03),vec3(2.9,1.65,.6),h*h);f=mix(f,vec3(4.6,4.,3.),1.-smoothstep(0.,.12,u));vec3 c=mix(cor*.16,f,smoothstep(.02,.34,h));float a=t.a*(1.-smoothstep(.55,1.,u));if(a<.01)discard;gl_FragColor=vec4(c,a);
+    const m = new T.ShaderMaterial({ ...TAPA, uniforms: { uT: { value: 0 }, tR, cor: PC, sol: PS }, vertexShader: `attribute vec4 aP,aV;attribute vec2 aS;uniform float uT;uniform vec3 sol;varying vec2 q;varying float u,sd;varying vec3 l;void main(){float i=uT-aP.w;u=i/aS.x;if(i<=0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}float e=1.-exp(-i*3.6);vec3 p=aP.xyz+aV.xyz*e+vec3(0.,i*i*.9,0.);float s=aV.w*(.35+1.5*e),an=aS.y+i*.5;vec4 m=viewMatrix*vec4(p,1.);float c=cos(an),d=sin(an);m.xy+=mat2(c,d,-d,c)*position.xy*s;q=position.xy;sd=aS.y;vec3 v=(viewMatrix*vec4(sol,0.)).xyz;l=vec3(c*v.x+d*v.y,-d*v.x+c*v.y,v.z);gl_Position=projectionMatrix*m;}`,
+      /* cada bola é um volume: a vista atravessa a esfera em passos, juntando calor e fuligem. O calor sobra nas dobras e a casca esfria primeiro */
+      fragmentShader: `uniform sampler2D tR;uniform vec3 cor;varying vec2 q;varying float u,sd;varying vec3 l;${BRASA}
+        void main(){float r2=dot(q,q);if(r2>1.)discard;float zc=sqrt(1.-r2),T1=1.,ps=2.*zc/${low ? '4.' : '7.'};vec3 acc=vec3(0.);
+          for(int i=0;i<${low ? 4 : 7};i++){float z=zc-(float(i)+.5)*ps;vec3 P=vec3(q,z);float R=length(P),n=texture2D(tR,P.xy*.21+P.z*vec2(.17,.11)+sd).r*.58+texture2D(tR,P.xy*.52-P.z*vec2(.29,.23)+sd*1.7+vec2(0.,u*.12)).r*.42;float d=smoothstep(0.,.42,(1.-R)*1.15+(n-.5)*1.25-.10-smoothstep(.45,1.,u)*.75)*smoothstep(1.,.70,R);if(d<.01)continue;
+            float h=clamp(1.22-u*1.75-R*.42+(.5-n)*1.9*smoothstep(.02,.30,u)+(1.-smoothstep(0.,.10,u))*.9,0.,1.),w=dot(P/max(R,.01),l)*.5+.5,a=1.-exp(-d*ps*6.5);vec3 c=brasa(h)*smoothstep(.06,.30,h)*1.05+cor*(.10+.42*w*w)*(1.-h);acc+=T1*a*c;T1*=1.-a;if(T1<.03)break;}
+          float al=(1.-T1)*(1.-smoothstep(.70,1.,u));if(al<.01)discard;gl_FragColor=vec4(acc/max(1.-T1,.001),al);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
-      }` }), o = new T.Mesh(b, m); o.frustumCulled = false; o.renderOrder = 7; o.visible = false; return { m: o, em(t) { m.uniforms.uT.value = t; o.visible = g.length > 0 && t > 0; } };
+      }` }), o = tapa(new T.Mesh(b, m)); o.frustumCulled = false; o.renderOrder = 7; o.visible = false; return { m: o, em(t) { m.uniforms.uT.value = t; o.visible = g.length > 0 && t > 0; } };
   }
   /* faíscas: riscos claros que caem */
   function Faiscas(trechos) {
@@ -154,10 +166,7 @@ window.Espetaculo = function (T, scene, city, low) {
   /* focos de incêndio, cada um com a sua hora de acender */
   function Focos(l) {
     if (!l.length) return null; const b = new T.InstancedBufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 2.4, 0, -1, 2.4, 0], 3)); b.setIndex([0, 1, 2, 0, 2, 3]); inst(b, 'aF', 4, f => [f.x, f.y, f.z, f.s], l); inst(b, 'aT', 1, f => [f.t || 0], l);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: { value: 0 } }, vertexShader: 'attribute vec4 aF;attribute float aT;uniform float uT;varying vec2 q;varying float s;void main(){float k=aF.w*smoothstep(0.,.8,uT-aT);if(k<.01){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 m=viewMatrix*vec4(aF.xyz,1.);vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;m.xyz+=vec3(position.x*k,0.,0.)+u*position.y*k;q=vec2(position.x,position.y/2.4);s=aF.x+aF.z;gl_Position=projectionMatrix*m;}', fragmentShader: `varying vec2 q;varying float s;uniform float uT;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){float w=n(vec2(q.x*2.2+s,q.y*2.6-uT*2.7))*.6+n(vec2(q.x*4.6-s,q.y*5.-uT*4.3))*.4;float f=(1.-abs(q.x)*(1.15+q.y*1.2))*(1.-q.y)*1.9+w*1.25-1.15;f=clamp(f,0.,1.)*smoothstep(0.,.07,q.y);gl_FragColor=vec4(mix(vec3(1.6,.26,.03),vec3(2.4,1.5,.5),f)*f*1.25,1.);
-      #include <encodings_fragment>
-      }` }), o = new T.Mesh(b, m); o.frustumCulled = false; o.renderOrder = 6; return { m: o, em(t) { m.uniforms.uT.value = t; o.visible = t > 0; } };
+    const m = new T.ShaderMaterial({ ...PREMUL, uniforms: { uT: { value: 0 }, tR }, vertexShader: 'attribute vec4 aF;attribute float aT;uniform float uT;varying vec2 q;varying float s;void main(){float k=aF.w*smoothstep(0.,.8,uT-aT);if(k<.01){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 m=viewMatrix*vec4(aF.xyz,1.);vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;m.xyz+=vec3(position.x*k,0.,0.)+u*position.y*k;q=vec2(position.x,position.y/2.4);s=aF.x+aF.z;gl_Position=projectionMatrix*m;}', fragmentShader: CHAMA }), o = tapa(new T.Mesh(b, m)); o.frustumCulled = false; o.renderOrder = 6; return { m: o, em(t) { m.uniforms.uT.value = t; o.visible = t > 0; } };
   }
 
   /* ================= desastre genérico: toca o roteiro escrito em desastres.js ================= */
