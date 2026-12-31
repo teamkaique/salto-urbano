@@ -283,7 +283,7 @@ window.Fases = function (T, city) {
             if (o.vel) addBox(bx[0] + .25, cy, bx[2] + .2, bx[1] - .25, cy + .04, bx[3] - .2, M.boost, { type: 'boost', tile: 2.4, grab: false, cast: false });
             r.pts.push({ x: cx, y: cy, z: cz });
           }
-          if (i === k) { B.ficha(tipo === 'painel' ? cx - Math.sign(extra || 1) * .7 : cx, tipo === 'painel' ? cy + w * .4 : cy, cz, nome, r.seg, r.dif, r.vel); r.ficha = L.fichas.length - 1; } else if (i % 2 === 0 && tipo !== 'painel') B.coin(cx, cy + 1.1, cz);
+          if (i === k) { B.ficha(tipo === 'painel' ? cx - Math.sign(extra || 1) * .7 : cx, tipo === 'painel' ? cy + w * .4 : cy, cz, nome, r.seg, r.dif, r.vel); r.ficha = L.fichas.length - 1; if (r.rotulo) L.fichas[r.ficha].rotulo = r.rotulo; } else if (i % 2 === 0 && tipo !== 'painel') B.coin(cx, cy + 1.1, cz);
         }); L.rotas.push(r); return B;
       },
       /* ficha em cima de algo que já existe no telhado atual */
@@ -523,7 +523,7 @@ window.Fases = function (T, city) {
       B.gap(3.4, -.8).roof(16, 8).arc(3).grade(.55);
       B.gap(2.8, .3).escadao(13, 4.4).roof(15, 8).cp(.2).banco(.62).coins(.35, .9, 3);
       B.gap(4.2, -1.6, 1).roof(18, 8).arc(4).mureta(.4).mureta(.75);
-      B.rota('Atalho da grua', { dif: 3, rotulo: 'Lajes de cima' }, [[3, -5.6, .9, 3.4, 2, 'predio'], [8, -6, 1.8, 3.4, 2, 'predio'], [13, -5.8, 2.4, 3.6, 2, 'predio']]);
+      B.rota('Atalho da grua', { dif: 3, rotulo: 'Lajes de cima' }, [[2.6, -5.5, .8, 3, 2, 'predio'], [6.8, -5.8, 1.5, 3, 2, 'predio'], [10.8, -5.5, 1.7, 3, 2, 'predio']]);
       B.gap(2.6, -2.2).beco(30, 5.4, { placa: 0 }).cp(.12).banco(.34, 0, 4.6).coins(.42, .6, 3).duct(.66, 5.4).mureta(.86, 0, 5);
       B.escadao(14, 5, 5.4, { v: 1 }).roof(14, 8).grade(.6).coins(.2, .5, 2);
       B.wallgap(12, 1).roof(18, 8).cp(.15).duct(.55).coins(.65, .95, 3);
