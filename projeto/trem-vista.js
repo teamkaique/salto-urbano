@@ -52,7 +52,7 @@ window.Trem.Frente = function (T, g) {
   const mancha = new T.Mesh(guarda(new T.PlaneGeometry(1, 1)), guarda(new T.MeshBasicMaterial({ map: guarda(new T.CanvasTexture(tela(64, 64, x => { const d = x.createRadialGradient(32, 32, 2, 32, 32, 31); d.addColorStop(0, 'rgba(0,0,0,.95)'); d.addColorStop(.45, 'rgba(0,0,0,.6)'); d.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); }))), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false, toneMapped: false }))); mancha.rotation.x = -PI / 2; mancha.renderOrder = 2; grupo.add(mancha);
   function poeMancha(p) { let y = -9; for (const b of fis.perto(p.z, p.x)) if (!b.off && p.x > b.minx && p.x < b.maxx && p.z > b.minz && p.z < b.maxz && b.maxy <= p.y + .12 && b.maxy > y) y = b.maxy; mancha.visible = y > .5; if (!mancha.visible) return; const h = clamp((p.y - y) / 3.2, 0, 1), s = mix(1.15, .85, h); mancha.position.set(p.x, y + .025, p.z + .05); mancha.scale.set(s, s * 1.15, 1); mancha.material.opacity = mix(.72, .4, h) * (est.tunel && U.uTun.value > .5 ? .8 : 1); }
   /* ---------- vagões soltos: balançam, tombam, caem e ficam para trás ---------- */
-  const CM = city.camadas ? city.camadas() : {};
+  const CM = city.camadas ? city.camadas() : {}; city.alcanceSoltas = AHEAD + 60; /* os trens vão até onde a névoa engole a cidade */
   for (const m of E.movers) { const c = m.carro; if (!c.comp.o.solto && CM[c.lay]) m.g = CM[c.lay]; }
   const soltos = E.carros.filter(c => c.comp.o.solto && CM[c.lay]).map(c => { const o = CM[c.lay]; o.matrixAutoUpdate = false; return { c, o }; });
   const Mx = new T.Matrix4(), Mq = new T.Matrix4(), Mt = new T.Matrix4(), Mt2 = new T.Matrix4();
