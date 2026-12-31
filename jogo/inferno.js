@@ -15,7 +15,7 @@ window.Hotel = function (T, q) {
   /* ================= materiais ================= */
   const cor = c => city.C(c), novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } return M[n]; }, std = o => new T.MeshStandardMaterial(o);
   const F = (n, tx, o = {}) => novo(n, () => vis ? vis.foto(tx, { livre: true, lam: true, limpo: true, ...o }) : std({ color: cor(o.cor || '#777') }));
-  const DS = (n, f, de, o = {}) => novo(n, () => vis ? vis.foto('', { tex: vis.tx.desenho(n, f, de), lam: true, limpo: true, ...o }) : std({ color: cor(o.cor || '#777') }));
+  const DS = (n, f, de, o = {}) => novo(n, () => (window.Hotel.proprios ||= new Set()).add(n) && vis ? vis.foto('', { tex: vis.tx.desenho(n, f, de), lam: true, limpo: true, ...o }) : std({ color: cor(o.cor || '#777') }));
   const luzM = (n, c, k) => novo(n, () => std({ color: 0x0a0806, emissive: cor(c), emissiveIntensity: k, roughness: .5 }));
   { /* fotos tingidas */
     F('hoGesso', 'reboco', { esc: .5, cor: '#8f8371', forca: .7 }); F('hoVerde', 'reboco', { esc: .5, cor: '#2f5450', forca: .6, dess: .1 }); F('hoCoral', 'reboco', { esc: .5, cor: '#8d6a58', forca: .6 }); F('hoCreme', 'reboco', { esc: .5, cor: '#a5977e', forca: .7 });
@@ -146,3 +146,5 @@ window.Hotel = function (T, q) {
   window.Hotel.kit = { P, C, bate, longo, luz, fogoL, lingua, foco, paredeFogo, tetoFogo, fumacaTeto, cinza, pedra, entulho, tabuas, evento, grupo, poe, bx, cena, chama, po, caco, testeira, sala, piso, borda, abismo, coluna, sofa, mesaR, cadeira, quadro, arandela, falha, porta, marca, portaExplode, tetoBaixo, barreira, chamas, carrinho, cede, emPiso, frac, letreiro, placa, peca, em, cai, quica, rn, lado, clamp, mix, sm, cilU, HI, RUA, novo, std, cor, low, PI, V3 };
   return window.Hotel.mapa(T, q, window.Hotel.kit);
 };
+/* tapete, papel de parede, armário, forro: só existem nesta fase. Quando outra fase entra, saem da placa de vídeo; se a pessoa voltar, são desenhados de novo */
+window.Hotel.despe = city => { const l = window.Hotel.proprios; if (!l) return; for (const n of l) { const m = city.M[n]; if (!m) continue; if (city.compart) city.compart.delete(m); m.dispose(); if (city.vis) city.vis.tx.solta(n); delete city.M[n]; } l.clear(); };
