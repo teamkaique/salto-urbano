@@ -95,7 +95,7 @@ window.CamacariMapa = function (F) {
 
   /* ---- shopping: caixa bege comprida, vidraça alta e a moldura vermelho-tijolo inclinada ---- */
   function shopping() { /* PROVISÓRIO do branch feira-cena: só para fotografar o cenário. O percurso de verdade vem do branch feira-saber */
-    const z = -156, H = 11, y0 = 6.9, E = window.CamacariFeira(F); q.cur = null; E.shopping(); E.feira(); E.saber(); E.jardim();
+    const z = -156, H = 11, y0 = 6.9, E = window.CamacariFeira(F); q.cur = null; E.shopping(); E.feira(); E.saber(); E.jardim(); E.degraus(4, 7.6, -183.9, -185.5, 1.3); E.degraus(4, 7.6, -185.4, -187, 2.6); E.degraus(4, 7.6, -187, -188.6, 3.9);
     rampaZ(0, 27, z + 4.4, y0, z - 4, H + .5); chao(0, H, -160, -166, 34, { fundo: 0 }); chao(0, 5.4, -166, -194, 34, { fundo: 5 }); L.roofs.pop(); chao(0, H, -199.4, -203, 30, { fundo: 0 }); chao(0, 5.4, -203, -211, 30, { fundo: 0 }); L.roofs.pop(); rampaZ(6.8, 3.6, -203.4, 5.4, -211, H); chao(0, H, -211, -218, 30, { fundo: 0 });
     ponto(-1.5, y0 + .5, z + 3); ponto(0, H - .4, z - 2.4); ponto(0, H, -163); for (const a of [-168, -171, -175, -180, -185, -190, -193]) ponto(0, 5.4, a); ponto(0, H, -201); ponto(4, 5.4, -204.6); ponto(6.8, 8, -207); ponto(6.8, H, -211.6); ponto(0, H, -215); salvo(0, H, -163);
     q.x = 0; q.y = G + H; q.z = -218; q.cur = { x: 0, y: G + H, z0: -211, z1: -218, w: 30, len: 7 }; B.tirolesa(26, -2.6); Z.polo = q.z; }
