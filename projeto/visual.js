@@ -68,6 +68,8 @@ window.Visual = function (T, renderer, low, ultra) {
   }
   }
 
+  if (window.MotorLuz) MotorLuz.visual(T, SC, low); /* teste da luz nova (testes/motor/luz.js): no jogo normal esse nome não existe */
+
   /* ---------- materiais que conhecem a posição no mundo ---------- */
   const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
@@ -84,7 +86,7 @@ window.Visual = function (T, renderer, low, ultra) {
     float vn(vec2 p){return texture2D(tRu,p*.03125).g;}
     vec2 anel(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=vh(i+s),t=fract(uT*(.8+.5*h)+h*7.);vec2 c=(vec2(vh(i+3.1+s),vh(i+9.7+s))-.5)*.5,d=f-c;float l=length(d);return d/(l+1e-3)*sin((l-t*.42)*62.)*smoothstep(.05,.0,abs(l-t*.42))*(1.-t);}\n`;
   function mundo(m, chave, frag, un) {
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, G, un); s.vertexShader = 'varying vec3 vWP,vWN;\n' + troca(s.vertexShader, '#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);', chave + ': posição no mundo'); let f = s.fragmentShader; for (const [a, b, fora] of frag) { const k = `#include <${a}>`; f = troca(f, k, fora ? b : `${k}\n${b}`, chave + ': ' + a); } s.fragmentShader = RUIDO + (un && un.cab || '') + f; };
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, G, un); s.vertexShader = 'varying vec3 vWP,vWN;\n' + troca(s.vertexShader, '#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);', chave + ': posição no mundo'); let f = s.fragmentShader; for (const [a, b, fora] of frag) { const k = `#include <${a}>`; f = troca(f, k, fora ? b : `${k}\n${b}`, chave + ': ' + a); } f = RUIDO + (un && un.cab || '') + f; s.fragmentShader = window.MotorLuz ? MotorLuz.material(chave, f) : f; };
     m.customProgramCacheKey = () => chave; return m;
   }
   /* água: poças rasas nos baixios, com anéis das gotas; o que é poroso escurece e o que é liso espelha */

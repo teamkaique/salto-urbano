@@ -3,7 +3,7 @@
    Cada bloco traz a versão do Migration Guide que pediu a mudança. NOVO marca, para o jogo, que o motor é o novo. */
 import {
   ACESFilmicToneMapping, AddEquation, AdditiveBlending, BackSide, Bone, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, ClampToEdgeWrapping, Color, ColorManagement,
-  CubeCamera as CubeCameraN, CircleGeometry as CircleN, ConeGeometry as ConeN, Curve, CustomBlending, CylinderGeometry as CylinderN, DataArrayTexture, DataTexture, DataUtils, DefaultLoadingManager, DepthTexture, DirectionalLight, DoubleSide,
+  CubeCamera as CubeCameraN, CircleGeometry as CircleN, ConeGeometry as ConeN, Curve, CustomBlending, CylinderGeometry as CylinderN, Data3DTexture, DataArrayTexture, DataTexture, DataUtils, DefaultLoadingManager, DepthTexture, DirectionalLight, DoubleSide,
   DstColorFactor, DynamicDrawUsage, Euler, ExtrudeGeometry as ExtrudeN, Float32BufferAttribute, FogExp2, FrontSide, Frustum, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, ImageLoader, InstancedBufferAttribute,
   InstancedBufferGeometry, InstancedMesh as InstancedMeshN, LatheGeometry, LineBasicMaterial, LineSegments, LinearFilter, LinearMipmapLinearFilter, MathUtils, Material, Matrix3, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshLambertMaterial,
   MeshStandardMaterial, NearestFilter, NoColorSpace, NoToneMapping, NormalBlending, Object3D, OctahedronGeometry, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
@@ -13,6 +13,7 @@ import {
 import { WebGLRenderer } from 'three/src/renderers/WebGLRenderer.js';
 import { WebGLRenderTarget as AlvoN } from 'three/src/renderers/WebGLRenderTarget.js';
 import { WebGLCubeRenderTarget as CuboN } from 'three/src/renderers/WebGLCubeRenderTarget.js';
+import { ShaderLib } from 'three/src/renderers/shaders/ShaderLib.js';
 import { ShaderChunk } from 'three/src/renderers/shaders/ShaderChunk.js';
 import { PMREMGenerator } from 'three/src/extras/PMREMGenerator.js';
 import { pedacos, troca } from './pedacos-novos.js';
@@ -64,11 +65,11 @@ globalThis.__traduzMotor = (p, m, r) => traduz(p, m, r, SRGBColorSpace);
 const THREE = {
   NOVO: { versao: '188', pedacos: pedacos.jogo, troca }, REVISION: '188',
   ACESFilmicToneMapping, AddEquation, AdditiveBlending, BackSide, Bone, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, ClampToEdgeWrapping, Color, ColorManagement, ConeGeometry, CubeCamera, Curve, CustomBlending,
-  CylinderGeometry, DataTexture, DataTexture2DArray: DataArrayTexture, DataUtils, DefaultLoadingManager, DepthTexture, DirectionalLight, DoubleSide, DstColorFactor, DynamicDrawUsage, Euler, ExtrudeGeometry, Float32BufferAttribute, FogExp2, FrontSide, Frustum, Group,
+  CylinderGeometry, Data3DTexture, DataTexture, DataTexture2DArray: DataArrayTexture, DataUtils, DefaultLoadingManager, DepthTexture, DirectionalLight, DoubleSide, DstColorFactor, DynamicDrawUsage, Euler, ExtrudeGeometry, Float32BufferAttribute, FogExp2, FrontSide, Frustum, Group,
   HalfFloatType, HemisphereLight, IcosahedronGeometry, ImageLoader, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, LineBasicMaterial, LineSegments, LinearEncoding, LinearFilter, LinearMipmapLinearFilter,
   LinearMipMapLinearFilter: LinearMipmapLinearFilter, MathUtils, Matrix3, Matrix4, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial, NearestFilter, NoToneMapping, NormalBlending, Object3D, OctahedronGeometry, OneFactor,
   OneMinusSrcAlphaFactor, OrthographicCamera, /* 182: a sombra macia separada acabou; a comum agora é macia, com a comparação feita pela placa */ PCFSoftShadowMap: PCFShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion,
-  RGBADepthPacking, RGBAFormat, RGBFormat, RGFormat, RedFormat, RepeatWrapping, RingGeometry, Scene, ShaderChunk, ShaderMaterial, Shape, ShapeGeometry, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SpotLight, Sprite, SpriteMaterial, SrcAlphaFactor, SrcColorFactor,
+  RGBADepthPacking, RGBAFormat, RGBFormat, RGFormat, RedFormat, RepeatWrapping, RingGeometry, Scene, ShaderChunk, ShaderLib, ShaderMaterial, Shape, ShapeGeometry, Skeleton, SkinnedMesh, Sphere, SphereGeometry, SpotLight, Sprite, SpriteMaterial, SrcAlphaFactor, SrcColorFactor,
   Texture, TextureLoader, TorusGeometry, TubeGeometry, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLMultisampleRenderTarget, WebGLRenderTarget, WebGLRenderer, ZeroFactor, sRGBEncoding,
 };
 globalThis.THREE = THREE;
