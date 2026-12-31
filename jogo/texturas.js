@@ -49,5 +49,5 @@ window.Texturas = function (T, renderer, low) {
   }
   /* a placa de vídeo voltou vazia: refaz tudo. O que falhar por falta de memória não derruba o resto e é tentado de novo; antes, uma falha aqui deixava todos os prédios pretos */
   let tenta = 0; function refaz(lista = refazer.slice(), n = 0) { clearTimeout(tenta); const falhou = lista.filter(f => { if (!refazer.includes(f)) return false; try { f(); return false; } catch (e) { return true; } }); if (falhou.length) tenta = setTimeout(() => refaz(falhou, n + 1), Math.min(4000, 300 * 2 ** n)); return falhou.length; }
-  return { completa, foto, desenho, assa, ruido, trama, S, refaz: () => refaz(), solta(n) { if (feitas[n] && feitas[n].solta) feitas[n].solta(); } };
+  return { completa, foto, desenho, assa, ruido, trama, S, refaz: () => refaz(), junta: f => { refazer.push(f); return () => refazer.splice(refazer.indexOf(f), 1); }, solta(n) { if (feitas[n] && feitas[n].solta) feitas[n].solta(); } };
 };
