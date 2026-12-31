@@ -112,7 +112,7 @@ window.CamacariMapa = function (F) {
     /* Cidade do Saber: laje, átrio aberto com o globo e a escada */
     chao(0, H, -199.4, -203, 30, { fundo: 0 }); ponto(0, H, -201.4); salvo(0, H, -201); chao(0, MZ, -203, -211, 30, { fundo: 0 }); L.roofs.pop(); rampaZ(6.8, 3.6, -203.4, MZ, -211, H); for (const e of [-1, 1]) bate(e * 15 - .15, e * 15 + .15, 0, H + .9, -211, -203, { grab: false });
     chao(0, H, -211, -218, 30, { fundo: 0 }); prov(branco(), 30, H, 3.6, 0, 0, -201.2); prov(branco(), 30, H, 7, 0, 0, -214.5); prov(branco(), 30, MZ, 8, 0, 0, -207); prov(M.conc, 3.6, .2, 9.4, 6.8, 8, -207.2);
-    ME.globo(0, 11.2, -207, 1.7, F.mosaico ? F.mosaico() : liso('#3a7fa8', .5)); V(M.steel, .2, 4.2, .2, 0, MZ, -207, NC); moeda(0, 12.6, -207); ponto(0, H, -212.4); ponto(0, H, -216.4); for (let k = 0; k < 3; k++) moeda(0, H + 1.1, -213 - k * 1.6);
+    ME.globo(0, 11.2, -207, 1.7, F.mosaico ? F.mosaico.mat() : liso('#3a7fa8', .5), F.mosaico && F.mosaico.globo(1.7)); V(M.steel, .2, 4.2, .2, 0, MZ, -207, NC); moeda(0, 12.6, -207); ponto(0, H, -212.4); ponto(0, H, -216.4); for (let k = 0; k < 3; k++) moeda(0, H + 1.1, -213 - k * 1.6);
     if (FE) { FE.shopping(); FE.feira(); FE.saber(); FE.jardim(); }
     q.x = 0; q.y = G + H; q.z = -218; ordena(-190); q.cur = { x: 0, y: G + H, z0: -211, z1: -218, w: 30, len: 7 }; B.tirolesa(26, -2.6); Z.polo = q.z;
   }

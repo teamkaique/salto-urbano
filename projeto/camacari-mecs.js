@@ -59,9 +59,9 @@ window.CamacariMecs = function (F) {
   }
 
   /* globo de mosaico girando na sua direção: a esfera leva para trás e para o lado, então é tocar e pular */
-  function globo(x, y, z, R, mat) {
+  function globo(x, y, z, R, mat, geo) {
     const v = [2.0, 2.8, 3.6][D], lado = t => Math.sin(t * 1.15) * [1.2, 1.9, 2.5][D], cx = (h, w) => { const b = addBox(x - w, G + h - .5, z - w, x + w, G + h, z + w, null, { type: 'move', grab: false, surf: 'conc' }); b.amp = 0; b.ax = 'z'; b.vel = v; b.velx = lado; return b; }; cx(y, R * .56); cx(y - .30, R * .74); cx(y - .62, R * .88);
-    const g = novo(x, y - R, z), s = new T.Mesh(new T.SphereGeometry(R, low ? 30 : 44, low ? 20 : 30), mat); s.castShadow = s.receiveShadow = true; g.add(s); let a0 = 0, u = null; const qx = new T.Quaternion(), qz = new T.Quaternion(), EX = new T.Vector3(1, 0, 0), EZ = new T.Vector3(0, 0, 1);
+    const g = novo(x, y - R, z), s = new T.Mesh(geo || new T.SphereGeometry(R, low ? 30 : 44, low ? 20 : 30), mat); s.castShadow = s.receiveShadow = true; g.add(s); let a0 = 0, u = null; const qx = new T.Quaternion(), qz = new T.Quaternion(), EX = new T.Vector3(1, 0, 0), EZ = new T.Vector3(0, 0, 1);
     anima(z, g, t => { const d = u === null ? 0 : clamp(t - u, 0, .1); u = t; s.quaternion.premultiply(qx.setFromAxisAngle(EX, v / R * d)).premultiply(qz.setFromAxisAngle(EZ, -lado(t) / R * d)).normalize(); }); dica(z + 4, 'globoM'); F.ponto(x, y, z, { balanca: true }); return g;
   }
 
