@@ -25,9 +25,9 @@ vec4 lzTudo(vec3 p,vec3 g,vec3 n){vec4 r=vec4(vec3(.05,.047,.042),(.5+.5*n.y)*(.
   if(k<1.&&lzN.y>.5){vec3 v=(p+g*2.6-lzC0)*lzCi;float q=lzDentro(v,lzCi*8.);if(q>0.){vec4 c=lzLe(lzC,v,lzN.w,n);c.rgb*=c.rgb*${ESC};r=mix(r,c,q);}}
   if(k>0.){vec4 c=lzLe(lzP,u,lzN.z,n);c.rgb*=c.rgb*${ESC};r=mix(r,c,k);}return r;}
 vec3 lzCeu(float y){return mix(lzHor,lzZen,.36)*(1.-.12*lzN.x)+vec3(.10,.10,.11)*(1.-lzN.x);}
-vec3 lzLuz(vec3 p,vec3 g,vec3 n,float canto){vec4 q=lzTudo(p,g,n);float cheio=max(.5+.5*n.y,.06),v=min(1.,q.a/cheio),s=max(dot(n,lzSol)*.5+.5,0.);vec3 ce=lzCeu(n.y);
+vec3 lzLuz(vec3 p,vec3 g,vec3 n,float canto){vec4 q=lzTudo(p,g,n);q.rgb=mix(vec3(dot(q.rgb,vec3(.3333))),q.rgb,.84);float cheio=max(.5+.5*n.y,.06),v=min(1.,q.a/cheio),s=max(dot(n,lzSol)*.5+.5,0.);vec3 ce=lzCeu(n.y);
   /* céu que se vê, clarão em volta do sol, luz do sol que rebateu e o céu que já bateu em alguma parede */
-  return 3.1416*(ce*q.a*1.34+lzGlw*s*s*.24*v+q.rgb*lzCor*1.18+ce*max(cheio-q.a,0.)*.30+mix(lzHor,lzZen,.2)*.075+vec3(.05,.045,.04)*lzN.x)*canto;}
+  return 3.1416*(ce*q.a*1.34+lzGlw*s*s*.24*v+q.rgb*lzCor*1.12+ce*max(cheio-q.a,0.)*.30+mix(lzHor,lzZen,.2)*.075+vec3(.05,.045,.04)*lzN.x)*canto;}
 vec3 lzReflexo(vec3 env,vec3 p,vec3 g,vec3 r,float canto){vec4 q=lzTudo(p,g,r);float v=clamp(q.a/max(.5+.5*r.y,.14),0.,1.);v*=v;return mix(q.rgb*lzCor+lzCeu(0.)*.07,env,v)*canto;}
 `;
   const novo = () => !!T.NOVO, GN = () => novo() ? 'geometryNormal/**/' : 'geometry.normal', GG = () => novo() ? 'nonPerturbedNormal' : 'geometryNormal', GV = () => novo() ? 'geometryViewDir' : 'geometry.viewDir';

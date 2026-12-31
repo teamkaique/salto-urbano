@@ -13,13 +13,15 @@ async function abre(motor, o = {}) {
     r.writeHead(200, { 'content-type': TIPO[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b);
   }).listen(0);
   const wk = o.webkit || process.env.MOTOR === 'webkit', b = wk ? await webkit.launch() : await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') && fs.statSync('/opt/pw-browsers/chromium').isFile() ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const c = await b.newContext({ viewport: o.tela || TELA, deviceScaleFactor: o.dpr || 1, hasTouch: !o.pc, isMobile: !o.pc && !wk ? true : undefined }), p = await c.newPage(), erros = [], avisos = [];
+  const c = await b.newContext({ viewport: o.tela || TELA, deviceScaleFactor: o.dpr || 1, hasTouch: !o.pc, isMobile: !o.pc }), p = await c.newPage(), erros = [], avisos = [];
   p.on('pageerror', e => { erros.push('ERRO ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }); p.on('console', m => { const t = m.text(); if (m.type() === 'error') erros.push(t.slice(0, o.longo ? 6000 : 700)); else if (m.type() === 'warning') avisos.push(t.slice(0, 400)); });
   p.on('response', r => { if (r.status() >= 400) erros.push(r.status() + ' ' + r.url()); });
   const save = { v: 5, hotel: 1, modo: 'livre', unlocked: 12, dif: o.dif || 'normal', best: {}, rank: {}, grana: 100, pessoa: '10', cfg: { qual: o.qual || 'auto', fantasma: false, tremor: false } };
   await p.addInitScript(([s, vivo]) => {
     if (!vivo) window.__parado = true; localStorage.setItem('saltoUrbano', s); window.__r3 = Math.random.bind(Math);
     let a = 1; const g = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; Math.random = g; window.__semente = n => { a = n | 0; };
+    /* fiscal das trocas: qualquer replace() num desenho do motor que não encontra o texto procurado fica anotado, em qualquer arquivo do jogo */
+    { const f = String.prototype.replace; window.__furos = new Set(); window.__trocas = 0; String.prototype.replace = function (a, b) { if (typeof a === 'string' && this.length > 300 && /#include <|void main/.test(this)) { window.__trocas++; if (!this.includes(a)) window.__furos.add(a.slice(0, 90)); } return f.call(this, a, b); }; }
     /* a cidade é montada depois de várias esperas: o sorteio recomeça na hora exata em que ela nasce */
     let cid; Object.defineProperty(window, 'Cidade', { configurable: true, get: () => cid, set(f) { cid = (...x) => { window.__semente(77); return f(...x); }; } });
   }, [JSON.stringify(save), !!o.vivo]);
