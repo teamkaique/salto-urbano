@@ -272,7 +272,7 @@ window.Fases = function (T, city) {
       },
       /* --- rotas: sequência de apoios soltos [avanço, lado, altura, comp., larg., tipo] a partir da borda atual --- */
       rota(nome, o, lista) {
-        const r = { nome, seg: !!o.seg, vel: !!o.vel, dif: o.dif || 2, de: L.pontos.length, pts: [] }, k = o.ficha ?? lista.length - 1; lista.forEach(([dz, dx, dy, l, w, tipo = 'laje', extra], i) => {
+        const r = { nome, rotulo: o.rotulo, seg: !!o.seg, vel: !!o.vel, dif: o.dif || 2, de: L.pontos.length, pts: [] }, k = o.ficha ?? lista.length - 1; lista.forEach(([dz, dx, dy, l, w, tipo = 'laje', extra], i) => {
           const cx = x + dx, cy = y + dy, cz = z - dz, f = Math.min(l, w) <= 1.3, bx = [cx - w / 2, cx + w / 2, cz - l / 2, cz + l / 2];
           if (tipo === 'painel') { B.painel(cz, l, cx, cy, w, Math.sign(extra || 1)); r.pts.push({ x: cx - Math.sign(extra || 1) * .6, y: cy + w * .6, z: cz - l / 2 + 1, ar: true }); }
           else {
@@ -283,7 +283,7 @@ window.Fases = function (T, city) {
             if (o.vel) addBox(bx[0] + .25, cy, bx[2] + .2, bx[1] - .25, cy + .04, bx[3] - .2, M.boost, { type: 'boost', tile: 2.4, grab: false, cast: false });
             r.pts.push({ x: cx, y: cy, z: cz });
           }
-          if (i === k) { B.ficha(tipo === 'painel' ? cx - Math.sign(extra || 1) * .7 : cx, tipo === 'painel' ? cy + w * .4 : cy, cz, nome, r.seg, r.dif, r.vel); r.ficha = L.fichas.length - 1; } else if (i % 2 === 0 && tipo !== 'painel') B.coin(cx, cy + 1.1, cz);
+          if (i === k) { B.ficha(tipo === 'painel' ? cx - Math.sign(extra || 1) * .7 : cx, tipo === 'painel' ? cy + w * .4 : cy, cz, nome, r.seg, r.dif, r.vel); r.ficha = L.fichas.length - 1; if (r.rotulo) L.fichas[r.ficha].rotulo = r.rotulo; } else if (i % 2 === 0 && tipo !== 'painel') B.coin(cx, cy + 1.1, cz);
         }); L.rotas.push(r); return B;
       },
       /* ficha em cima de algo que já existe no telhado atual */
@@ -516,29 +516,28 @@ window.Fases = function (T, city) {
       B.gap(3).conteineres([[0, .8, .3, 6], [3, -1, .8, 6]]).lanca(8, .95).barras(1).roof(14, 8).cp(.25).grade(.65);
       B.beam(7, .7).gap(3).beam(6, .7).roof(22, 9).cp(.15).mureta(.35).pendulo(.5, 2).banco(.62).finish(.82);
     } },
-    /* perseguição: nada para esperar, só fluxo. Vãos iguais nas três dificuldades porque o rival corre um percurso gravado */
-    { name: 'Acerto de contas', tema: 'manha', lema: 'Atrás de Saulo até o heliponto', hab: 'Perseguição: alcance o rival', time: 215, hour: 6.9, fach: [2, 0, 5, 1], ceu: 'limpo', semente: 31, rival: true, fixo: true, build: B => {
-      B.roof(26, 9).grade(.42).mureta(.72).coins(.5, .95, 3);
-      B.gap(4).roof(18, 8).arc(3).mureta(.5);
-      B.gap(4.6, -1.2).roof(22, 8).cp(.12).grade(.4).grade(.68).coins(.45, .62, 3);
-      B.gap(3.6, .4, 1.2).roof(16, 8).duct(.55);
-      B.gap(5.2, -.8).roof(20, 8).arc(4).cp(.15).banco(.5, 0, 7.4).coins(.65, .95, 3);
-      B.rota('Atalho da grua', { dif: 3 }, [[3, 5.4, .6, 3, 1.1, 'metal'], [7.8, 6, 1.2, 3, 1.1, 'metal'], [12.6, 5.6, 1.4, 3, 1.1, 'metal']]);
-      B.gap(3).roof(14, 8).mureta(.35).mureta(.72);
-      B.gap(3.6).helicoptero();
-      B.wallgap(11, 1).roof(18, 8).cp(.14).grade(.5).coins(.6, .95, 3);
-      B.gap(4.8, -2.4).roof(22, 8).arc(4).duct(.42).mureta(.74);
-      B.gap(2.8, 1.1).roof(16, 8).cp(.15).crate(.5, -2.2, 1.3).crate(.5, 2.2, 1.3).coins(.3, .9, 4);
-      B.tirolesa(18, -5).roof(22, 8).cp(.16).mureta(.46).grade(.72);
-      B.rota('Beiral do hotel', { seg: true, dif: 3 }, [[3.2, -5.4, .4, 2, 1.2, 'metal'], [7.8, -5.8, .9, 2, 1.2, 'metal'], [12.4, -5.4, 1.3, 2, 1.2, 'metal']]);
-      B.gap(4.2).roof(18, 7.5).arc(3).banco(.5, 0, 7);
-      B.gap(5, .3, -1).roof(20, 8).cp(.14).duct(.48).coins(.6, .95, 3);
-      B.gap(3.4).roof(14, 8).grade(.5);
-      B.gap(4.4, -1.6).roof(24, 8).arc(3).cp(.12).mureta(.36).mureta(.58).grade(.8);
-      B.wallgap(11, -1).roof(16, 8).cp(.18).duct(.6);
-      B.rota('Varal', { dif: 3 }, [[2.8, 5.2, .5, 1.3, 1.3, 'pilar'], [6.4, 5.8, .9, 1.3, 1.3, 'pilar'], [10.2, 5.4, 1.2, 2.4, 1.3, 'metal']]);
-      B.gap(4).roof(18, 8).mureta(.3).grade(.66).coins(.4, .6, 3);
-      B.gap(4.6, .6).roof(30, 11).cp(.1).mureta(.3, 0, 8).grade(.52, 0, 8).finish(.84);
+    /* corrida no morro: nada para esperar, só fluxo. Tudo igual nas três dificuldades, porque o rival corre um percurso gravado (rival.json; mudou o mapa, grave de novo com testes/grava-rival.js) */
+    { name: 'Acerto de contas', tema: 'favela', mapa: 2, lema: 'Atrás de Saulo até o heliponto', hab: 'Perseguição: alcance o rival', time: 215, hour: 8.6, fach: [0, 1, 2], ceu: 'limpo', semente: 31, rival: true, fixo: true, build: B => {
+      B.roof(24, 9).mureta(.52).coins(.6, .95, 3);
+      B.gap(3.4, -.8).roof(16, 8).arc(3).grade(.55);
+      B.gap(2.8, .3).escadao(13, 4.4).roof(15, 8).cp(.2).banco(.62).coins(.35, .9, 3);
+      B.rota('Atalho da grua', { dif: 3, rotulo: 'Lajes de cima' }, [[2.8, -5.6, .8, 3, 2, 'predio'], [7, -5.9, 1.5, 3, 2, 'predio'], [11, -5.6, 1.7, 3, 2, 'predio']]);
+      B.gap(4.2, -1.6, 1).roof(18, 8).arc(4).mureta(.4).mureta(.75);
+      B.gap(2.6, -2.2).beco(30, 5.4, { placa: 0 }).cp(.12).banco(.34, 0, 4.6).coins(.42, .6, 3).duct(.66, 5.4).mureta(.86, 0, 5);
+      B.escadao(14, 5, 5.4, { v: 1 }).roof(14, 8).grade(.6).coins(.2, .5, 2);
+      B.wallgap(12, 1).roof(18, 8).cp(.15).duct(.55).coins(.65, .95, 3);
+      B.gap(4.6, -1.8, -1).campo(28, 11).arc(4).cp(.14).mureta(.5, 0, 4).coins(.6, .9, 4);
+      B.gap(3.2, .4).roof(16, 8).mureta(.35).grade(.7);
+      B.tirolesa(20, -6).roof(20, 8).cp(.16).crate(.5, -2.2, 1.3).crate(.5, 2.2, 1.3).coins(.4, .9, 4);
+      B.rota('Beiral do hotel', { seg: true, dif: 3, rotulo: 'Fundos da vila' }, [[3.2, 5.8, -1.0, 3, 1.8, 'predio'], [7.8, 6.2, -.4, 3, 1.8, 'predio'], [12.4, 5.8, .5, 3, 1.8, 'predio']]);
+      B.gap(2.8, .8).ladeira(20, -7.4, { mat: 'zinco', obs: [[.36, -1.8], [.62, 1.7, 'duto'], [.84, 0, 'fio']], moedas: [[.2, 0], [.36, 1.6], [.62, -1.6], [.85, .4]], pts: [[.12, .3], [.36, 1.5], [.62, -1.5], [.9, 0]] });
+      B.gap(1.6, -.6).beco(24, 5.2, { placa: 4, v: 2 }).cp(.14).mureta(.36, 0, 4.8).banco(.66, 0, 4.4).coins(.42, .58, 2).coins(.78, .95, 2);
+      B.escadao(16, 5.6, 5.4, { v: 4 }).roof(14, 8).cp(.2).grade(.6);
+      B.gap(4.4, -1.2, 1).roof(20, 8).arc(3).mureta(.36).duct(.68).coins(.8, .95, 2);
+      B.wallgap(12, -1).roof(16, 8).cp(.16).mureta(.6);
+      B.rota('Varal', { dif: 3 }, [[2.8, 5.2, .6, 1.6, 1.6, 'predio'], [6.6, 5.8, 1.2, 1.6, 1.6, 'predio'], [10.4, 5.4, 1.6, 2.6, 1.6, 'predio']]);
+      B.gap(3.6, .4).roof(16, 8).banco(.5, 0, 7).coins(.7, .95, 3);
+      B.gap(2.8, .3).escadao(15, 5.2, 6, { v: 2 }).campo(34, 13, { gente: 1, traves: false }).cp(.1).mureta(.34, 0, 7).coins(.45, .7, 4).finish(.82);
     } },
     /* desabamento: a torre cai na direção de quem corre, sobre os prédios da frente, e o caminho passa a ser por cima e por dentro dela */
     { name: 'A queda da torre', tema: 'demolicao', lema: 'Dia de demolição', hab: 'A torre desaba na sua frente: corra pelos destroços', time: 210, hour: 16.3, fach: [0, 4, 5, 1], ceu: 'limpo', semente: 43, livre: true, demolicao: true, fixo: true, build: B => {

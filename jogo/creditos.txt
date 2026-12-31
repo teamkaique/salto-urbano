@@ -70,3 +70,8 @@ As dobras, a folga da roupa e as mechas de cabelo dos corredores (panos.js) sao 
 
 Versao 20
 temas.js: temas, objetos, interiores e texturas desenhados por codigo para este jogo. As texturas dos pisos reaproveitam recortes das fotos ja creditadas acima. Nenhum arquivo novo de terceiros.
+
+Versao 21, favela da fase 10 e o Saulo
+favela.js: casas, becos, escadarias, campinho, a encosta, o Corcovado com a estatua, a orla, os murais e os cartazes desenhados e modelados por codigo para este jogo.
+Saulo (pessoaSL.json, pSL_*): corpo e cabeca montados a partir de dois personagens da Microsoft Rocketbox Avatar Library (Sports_Male_01 e
+Male_Adult_12, licenca MIT) e da calca ja creditada acima. As tatuagens e a corrente foram desenhadas para este jogo.
