@@ -105,7 +105,7 @@ window.CamacariMapa = function (F) {
     const mureta = (x0, x1, a, b) => { bate(x0, x1, MZ, MZ + .9, b, a, { surf: 'conc' }); prov(liso('#8fc63a'), x1 - x0, .9, a - b, (x0 + x1) / 2, MZ, (a + b) / 2); }; for (const e of [-1, 1]) { for (const zz of [-172, -189]) mureta(e > 0 ? 1.8 : -11, e > 0 ? 11 : -1.8, zz + .07, zz - .07); mureta(e * 11 - .07, e * 11 + .07, -172, -189); mureta(e * 16.9 - .07, e * 16.9 + .07, -166, -194); for (const zz of [-172, -180.5, -189]) { for (const x of [11, 16.7]) { bate(e * x - .25, e * x + .25, 0, 12.6, zz - .25, zz + .25, { grab: false }); prov(M.conc, .5, 12.6, .5, e * x, 0, zz); } } }
     ME.guardaSol(0, 8.3, -169.9, '#1f56b0', 0, MZ, 9.4); ME.guardaSol(.6, 7.1, -175.8, '#6b3fa0', .45, 0, 9.6); ME.balanca(0, 6.1, -180.4, -185.6, .95, 12.6); ME.carrinho(13, MZ, -173.6, -187); moeda(0, 9.9, -169.9); moeda(.6, 8.7, -175.8); moeda(0, 7.8, -180.4); moeda(0, 7.8, -185.6); for (let k = 0; k < 4; k++) moeda(13, MZ + 2, -176 - k * 3.4);
     /* quem cai no térreo volta por engradados empilhados */
-    for (const [zz, h] of [[-184.7, 1.3], [-186.2, 2.6], [-187.8, 3.9]]) { bate(4, 7.6, 0, h, zz - .8, zz + .8, { surf: 'madeira' }); V(M.crate, 3.6, h, 1.6, 5.8, 0, zz, { t: 1 }); }
+    for (const [zz, h] of [[-184.7, 1.3], [-186.2, 2.6], [-187.8, 3.9]]) { bate(4, 7.6, 0, h, zz - .8, zz + .8, { surf: 'madeira' }); if (FE) FE.degraus(4, 7.6, zz + .8, zz - .8, h); else V(M.crate, 3.6, h, 1.6, 5.8, 0, zz, { t: 1 }); }
     ponto(0, MZ, -190.8); salvo(0, MZ, -191.6);
     /* pátio: a roda sobe do mezanino até a laje da Cidade do Saber; embaixo, uma lona devolve quem cai */
     ME.lona(0, .9, -196.7, 11, 5, 18.6); ME.roda(0, 8.6, -196.35, 2.5, 5, 6.2);
