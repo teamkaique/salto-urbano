@@ -198,7 +198,7 @@ window.Cidade = function (T, renderer, scene, low, ultra) {
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i, u = uv.getX(k), v = uv.getY(k); if (f === 2 || f === 3) uv.setXY(k, u * w / 8 + off, v * d / 8 + off); else uv.setXY(k, u * (f < 2 ? nz : nx) + off, (v - 1) * h / 12); }
     put(facades[fi % facades.length], g, cx, top - h / 2, cz, { faces: [0, 1, 4, 5], cast: cast !== false || !low, keep: true, cor: tinta(fi % facades.length) });
     if (piso) { const u = g.attributes.uv; for (let i = 8; i < 12; i++) u.setXY(i, g.attributes.position.getX(i) / 2, g.attributes.position.getZ(i) / 2); }
-    put(piso || M.roof, g, cx, top - h / 2, cz, { faces: [2], cast });
+    if (piso !== false) put(piso || M.roof, g, cx, top - h / 2, cz, { faces: [2], cast }); /* piso false: quem chamou desenha o topo (tem buraco nele) */
   }
   /* fachada com profundidade: cornija, frisos, cunhais, sacadas e aparelhos presos na parede */
   function relevo(cx, cz, w, d, top, det, fi) {
