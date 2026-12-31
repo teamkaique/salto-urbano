@@ -304,7 +304,7 @@ window.Fases = function (T, city) {
           else for (let j = 0; j < 4; j++) L.lugares.push({ x: cx - e * (W / 2 - .75 - (j % 2) * .55), y, z: cz + (j - 1.5) * 1.25, ry: -e * Math.PI / 2 }); break; } } });
       if (L.finish) { const f = L.finish, r = L.roofs[L.roofs.length - 1], z = Math.max(r.z1 + 1.1, f.z - 3.2); L.equipes.push({ x: f.x + (f.w / 2 - 1.7), y: f.y, z, ry: 0, so: true }); for (const q of [-1, 1]) L.lugares.push({ x: f.x - f.w / 2 + 1.1 + (q > 0 ? .9 : 0), y: f.y, z: z + .2 * q, ry: 0 }); }
     }
-    if (window.Desastres) Object.assign(B, window.Desastres(T, DZ)); if (def.gigante || def.trilhos) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = def.desce ?? -59.7; } if (def.colapso) Object.assign(B, window.Colapso(T, DZ)); if (def.trilhos) Object.assign(B, window.Metro(T, DZ)); if (def.trem) { Object.assign(B, window.Trem(T, DZ)); y = L.y0 = 4.05; } if (def.tema && window.Telhados) { DZ.tel = window.Telhados(T, DZ, window.Telhados.TEMAS[def.tema]); Object.assign(B, DZ.tel.B); } if (def.submundo) Object.assign(B, window.Submundo(T, DZ)); if (def.hotel) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = -59.7; Object.assign(B, window.Hotel(T, DZ)); } if (def.serra) Object.assign(B, (def.cross ? window.Cross : window.Serra)(T, DZ)); def.build(B); if (L.linhas) L.linhas.monta(); if (L.cena && L.cena.monta) L.cena.monta(); for (const c of L.cenas) if (c.monta) c.monta(); B.extras(); mirantes(); L.killY = Math.min(...L.roofs.map(r => r.y)) - 16; L.fimZ = L.finish ? L.finish.z : z; if (DZ.tel) DZ.tel.fecha();
+    if (window.Desastres) Object.assign(B, window.Desastres(T, DZ)); if (def.gigante || def.trilhos) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = def.desce ?? -59.7; } if (def.colapso) Object.assign(B, window.Colapso(T, DZ)); if (def.trilhos) Object.assign(B, window.Metro(T, DZ)); if (def.trem) { Object.assign(B, window.Trem(T, DZ)); y = L.y0 = 4.05; } if (def.tema && window.Telhados) { DZ.tel = window.Telhados(T, DZ, window.Telhados.TEMAS[def.tema]); Object.assign(B, DZ.tel.B); } if (def.tema && !def.fixo && window.Sorteio) { L.sorte = def.sorte | 0; Object.assign(B, window.Sorteio.Pecas(T, DZ, L.sorte)); } if (def.submundo) Object.assign(B, window.Submundo(T, DZ)); if (def.hotel) { Object.assign(B, window.Ascensao(T, DZ)); y = L.y0 = -59.7; Object.assign(B, window.Hotel(T, DZ)); } if (def.serra) Object.assign(B, (def.cross ? window.Cross : window.Serra)(T, DZ)); def.build(B); if (L.linhas) L.linhas.monta(); if (L.cena && L.cena.monta) L.cena.monta(); for (const c of L.cenas) if (c.monta) c.monta(); if (B.fechaSorte) { B.acidentes(def.acid ?? 2); B.fechaSorte(); } B.extras(); mirantes(); L.killY = Math.min(...L.roofs.map(r => r.y)) - 16; L.fimZ = L.finish ? L.finish.z : z; if (DZ.tel) DZ.tel.fecha();
     if (def.gigante) { /* o caminho sobe 215 m: o limite da queda e a altura dos prédios em volta acompanham a altura de cada trecho */
       const R = L.roofs, baixo = v => { let m = 1e9; for (const r of R) if (r.z0 + 8 > v && r.z1 - 8 < v && r.y < m) m = r.y; if (m > 1e8) { let d = 1e9; for (const r of R) { const k = Math.min(Math.abs(r.z0 - v), Math.abs(r.z1 - v)); if (k < d) { d = k; m = r.y; } } } return m; };
       L.quedaEm = v => { const m = baixo(v); return m < -58 ? -90 : Math.max(m - 16, -57.4); }; L.perfil = v => { let a = 0; for (const k of [-70, -35, 0, 35, 70]) a += baixo(v + k); return a / 5; }; if (def.desce) { const p = L.perfil; L.perfil = v => Math.max(-59.7, Math.min(24, p(v) - 46)); } // na descida o prédio é o mais alto em volta
@@ -331,7 +331,7 @@ window.Fases = function (T, city) {
       B.andaime(3, 1.6).roof(17, 8).cp(.25).chamine(.6, 2.2).mureta(.7, -1.2, 4);
       B.veloz('Varal expresso', -1, [[5, .2], [14.6, .5], [24.4, .4]]);
       B.gap(3.4, -1.6).passarela(12, 3.4).mureta(.5, 0, 3.2, .8).roof(15, 8).coins(.2, .8, 4).se(1, b => b.espinhos(.6, -1.6, 3));
-      B.chamineCai().roof(22, 9).cp(.12).mureta(.35).laser(.55, 'baixo', 0, true).coins(.4, .6, 3).finish(.82);
+      B.desastre('chamineCai', ['facada', 25], ['painelao', 25]).roof(22, 9).cp(.12).mureta(.35).laser(.55, 'baixo', 0, true).coins(.4, .6, 3).finish(.82);
       B.tempo([[0, 0, .22], [.3, .05, .3], [.5, .55, .75], [.68, .72, 1], [.86, .3, .6], [1, 0, .3]]);
     } },
     { name: 'Dutos e molas', tema: 'fabrica', mapa: 2, lema: 'Distrito industrial', hab: 'Deslize, vapor e tubulações', time: 200, hour: 16.4, fach: [1, 4, 1], ceu: 'fumaca', semente: 12, build: B => {
@@ -372,7 +372,7 @@ window.Fases = function (T, city) {
       B.gap(2.8, .3).andaime(4, 1.75).roof(15, 8).cp(.25).grade(.6);
       B.veloz('Correia da obra', 1, [[5, .2], [14.8, .4], [24.6, .2]]);
       B.gap(3, -2.6).salao(16, 8, { tipo: 'obra' }).gap(3, -2).roof(14, 8).arc(4).mureta(.55);
-      B.domino().roof(16, 8).cp(.2).mureta(.6);
+      B.desastre('domino', ['facada', 23.6, 0, 1.4], ['painelao', 23.6, 0, 1.4]).roof(16, 8).cp(.2).mureta(.6);
       B.barras(1).roof(20, 9).cp(.15).coins(.25, .5, 3).banco(.42).pendulo(.68, 2).finish(.82);
       B.tempo([[0, 0, .3], [.3, .1, .55, 1.3], [.48, .3, 1, 2.6], [.62, .25, .8, 1.9], [.8, 0, .35], [1, 0, .5]]); // vento de poeira
     } },
@@ -394,7 +394,7 @@ window.Fases = function (T, city) {
       B.conteineres([[2.8, -1, .4, 6], [2.8, 1.4, 1.2, 6], [3, -.6, 1.2, 6]]).gap(2.4, .4, .6).tunelC(2, 6).gap(2.8, -.6).roof(11, 8).cp(.25).mureta(.6);
       B.veloz('Esteira do cais', 1, [[5, .3], [14.8, .5], [24.6, .5]]);
       B.lanca(8).barras(1).lanca(7).gap(1.6).roof(16, 8).cp(.2).coins(.3, .8, 3).prensa(.6, 1, 1);
-      B.guindaste().roof(16, 8).cp(.2).duct(.6);
+      B.desastre('guindaste', ['facada', 26.2, 5.2], ['painelao', 26.2, 5.2]).roof(16, 8).cp(.2).duct(.6);
       B.gap(3, 2.6).roof(19, 9).tank(.4, -1).coins(.2, .7, 4).laser(.6, 'baixo', 1, true).finish(.82);
       B.tempo([[0, .1, .25, .7], [.22, .3, .35, 1.6], [.38, .2, .3, .7], [.58, .5, .45, 1.9], [.78, .3, .5, .8], [1, 0, .3, .45]]); // bancos de névoa que entram do mar e abrem
     } },
@@ -440,7 +440,7 @@ window.Fases = function (T, city) {
       B.fachada(2).roof(15, 8).cp(.25).grade(.6);
       B.veloz('Fio de néon', 1, [[5, 0], [14.8, .4], [24.6, .4]]);
       B.gap(3, -2).salao(16, 8, { tipo: 'cozinha' }).gap(3, -1.6).roof(14, 8).arc(3).cp(.3).mureta(.7);
-      B.metro().roof(16, 8).cp(.2).duct(.55);
+      B.desastre('metro', ['facada', 21.6], ['painelao', 21.6]).roof(16, 8).cp(.2).duct(.55);
       B.gap(2.6).beiral(14, 1, { tipo: 'neon' }).gap(2.6).roof(19, 9).mureta(.35).laser(.58, 'grade', 2).finish(.8);
       B.tempo([[0, 0, .2, .8, 0], [.28, .4, .3, 1, 0], [.4, .7, .6, 1.2, .75], [.62, .8, .7, 1.2, 1], [.76, .4, .4, 1, .25], [1, .1, .2, .8, 0]]); // a garoa chega, engrossa e passa
     } },
@@ -463,7 +463,7 @@ window.Fases = function (T, city) {
       B.gap(3).salao(16, 8, { tipo: 'escritorio' }).roof(5, 8).fachada(3).roof(16, 8).cp(.2).mureta(.6);
       B.veloz('Guincho', 1, [[5, .2], [14.8, .6], [24.6, .6]]);
       B.gap(2.6, .2).lanca(9).gap(1.8).lanca(7, .95).gap(1.6).roof(14, 8).cp(.25).coins(.4, .8, 2);
-      B.lajes().gap(1.4, -.7).roof(16, 8).cp(.2).mureta(.6);
+      B.desastre('lajes', ['dupla', 41, -5.7]).gap(1.4, -.7).roof(16, 8).cp(.2).mureta(.6);
       B.elevador(5.4, 5, 5).roof(18, 9).mureta(.35).coins(.4, .65, 3).finish(.82);
       B.tempo([[0, .1, .5], [.25, .3, .75, 1.5], [.4, .5, 1, 3], [.55, .35, .9, 1.4], [.75, .5, 1, 2.6], [1, 0, .7, .7]]); // nuvens que atravessam o andar
     } },
@@ -480,7 +480,7 @@ window.Fases = function (T, city) {
       B.gap(6.8).roof(17, 8).arc(5).cp(.2).laser(.45, 'grade').banco(.72);
       B.gap(3).sotao(22, 8, 'Estúdio de rádio', -1).oleo(.42, 4, 1.5, 4.6).laser(.62, 'baixo', 0, true).janela(.82, 1.4);
       B.gap(1.6, -.3).ladeira(20, -6.6, { mat: 'zinco', obs: [[.28, 1.6, 'ar'], [.55, -1.6, 'duto'], [.8, 1.5, 'duto'], [.42, 0, 'neon'], [.92, 0, 'neon']], moedas: [[.14, 0], [.28, -1.6], [.55, 1.6], [.8, -1.6]], pts: [[.1, -.4], [.28, -1.5], [.55, 1.5], [.8, -1.5], [.94, -.4]] }).gap(2.4, -.6).roof(10, 8).tirolesa(18, -6).roof(24, 7).alley(14).cp(.15).jatos(.35, .58, 3).tunel(.8);
-      B.apagao().roof(15, 8).cp(.2).mureta(.55);
+      B.desastre('apagao', ['facada', 17], ['painelao', 17]).roof(15, 8).cp(.2).mureta(.55);
       B.poco(6).roof(16, 8).cp(.2).prensa(.5, 1).prensa(.74, -1, 1);
       B.gap(2.8).quedas(3).roof(16, 8).cp(.2).pendulo(.55);
       B.rota('Cobertura do hotel', { dif: 4, ficha: 2 }, [[3, -5.8, 1.4, 1.3, 1.3, 'pilar'], [6.6, -6.4, 2.6, 1.3, 1.3, 'pilar'], [10.8, -6, 3.6, 3, 2.4, 'predio'], [15.4, -2.4, 3.6, 0, 0, 'apoio'], [21, -.6, 3.6, 0, 0, 'apoio']]);
@@ -507,7 +507,7 @@ window.Fases = function (T, city) {
       B.tirolesa(20, -6).roof(20, 8).cp(.18).pendulo(.42).pendulo(.66, 1).mureta(.86);
       B.gap(3).sotao(22, 8, 'Observatório', 1).chicane(.45, .75, 2, 2.6).coins(.3, .8, 3, -1.6);
       B.gap(1.6, -.3).ladeira(21, -7.2, { mat: 'vidro', obs: [[.26, -1.7, 'duto'], [.48, 1.8, 'ar'], [.74, -1.6, 'ar']], moedas: [[.14, 0], [.26, 1.5], [.48, -1.7], [.74, 1.7], [.92, 0]], pts: [[.1, .4], [.26, 1.4], [.48, -1.6], [.74, 1.6], [.94, .4]] }).gap(2.4, -.6).roof(9, 8).barras(3).roof(17, 8).cp(.18).esteira(.5, 6, 3.4, 0, 6).laser(.8, 'baixo', 2, true);
-      B.gap(3).roof(18, 9).cp(.3).coins(.4, .9, 3).terremoto().roof(14, 8).cp(.2).duct(.6);
+      B.gap(3).roof(18, 9).cp(.3).coins(.4, .9, 3).desastre('terremoto', ['dupla', 55.9]).roof(14, 8).cp(.2).duct(.6);
       B.vento(8, 14, 1, 0).pilares(4, 3.6, .3).roof(16, 8).cp(.2).prensa(.45, 1).prensa(.72, -1);
       B.rota('Trilha do vento', { dif: 4 }, [[3, 6.2, .6, 3, 1.1, 'metal'], [7.8, 6.6, 1.6, 1.3, 1.3, 'pilar'], [11.8, 6.2, 2.6, 1.3, 1.3, 'pilar'], [16, 6.2, 3.2, 3, 2, 'metal']]);
       B.gap(2.8).quedas(4).roof(16, 8).cp(.2).laser(.55, 'grade').jatos(.75, .85, 2, 2);
