@@ -4,7 +4,7 @@
 const nav = require('../nav.js'), fs = require('fs'), quais = process.argv[2] && process.argv[2] !== 'todas' ? process.argv[2].split(',').map(Number) : null;
 /* entra antes do jogo: anota toda textura, alvo de desenho e malha que vai para a placa */
 const antes = () => {
-  const gc = HTMLCanvasElement.prototype.getContext, B = window.__peso = { tex: new Map(), alvo: new Map(), buf: new Map(), links: 0, sobe: 0, sobeB: 0, nomes: [], calado: false };
+  const gc = HTMLCanvasElement.prototype.getContext, B = window.__peso = { tex: new Map(), alvo: new Map(), buf: new Map(), links: 0, sobe: 0, sobeB: 0, nomes: [], calado: false, telas: [] }; /* telas 2D: o iPhone tem um teto para a soma delas */ const cria = Document.prototype.createElement; Document.prototype.createElement = function (n, o) { const e = cria.call(this, n, o); if (/^canvas$/i.test(n)) B.telas.push(new WeakRef(e)); return e; };
   const bpp = f => ({ 0x881A: 8, 0x8814: 16, 0x8C3A: 4, 0x8229: 1, 0x822B: 2, 0x81A6: 4, 0x81A5: 2, 0x88F0: 4, 0x8D62: 2, 0x8C41: 3, 0x1907: 4, 0x1903: 1, 0x1909: 1 })[f] || 4;
   HTMLCanvasElement.prototype.getContext = function (t, o) {
     const g = gc.call(this, t, o); if (!g || !/webgl/.test(t) || g.__visto) return g; g.__visto = true; let unid = 0; const lig = {}, F = k => g[k].bind(g), alvo = a => a >= 0x8515 && a <= 0x851A ? 0x8513 : a;
@@ -19,7 +19,7 @@ const antes = () => {
     g.bindBuffer = (a, x) => { bl[a] = x; bb(a, x); }; g.bufferData = (a, d, ...r) => { B.buf.set(bl[a], d.byteLength || +d || 0); return bd(a, d, ...r); }; g.deleteBuffer = x => { B.buf.delete(x); db(x); };
     g.linkProgram = p => { B.links++; return lp(p); };
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = F(k); g[k] = (...a) => { if (!B.calado) f(...a); }; }
-    B.soma = () => { let s = 0; for (const m of B.tex.values()) { let q = 0; for (const k in m) if (k !== 'mip') q += m[k]; s += q * (m.mip ? 1.333 : 1); } let r = 0, v = 0; for (const n of B.alvo.values()) r += n; for (const n of B.buf.values()) v += n; const M = n => +(n / 1048576).toFixed(1); return { tex: M(s), nTex: B.tex.size, alvo: M(r), malha: M(v) }; };
+    B.soma = () => { let s = 0; for (const m of B.tex.values()) { let q = 0; for (const k in m) if (k !== 'mip') q += m[k]; s += q * (m.mip ? 1.333 : 1); } let r = 0, v = 0; for (const n of B.alvo.values()) r += n; for (const n of B.buf.values()) v += n; const M = n => +(n / 1048576).toFixed(1); let te = 0, nT = 0; for (const w of B.telas) { const c = w.deref(); if (c && c.width * c.height > 300 && !(c.parentNode)) { te += c.width * c.height * 4; nT++; } } return { telas: M(te), nTelas: nT, tex: M(s), nTex: B.tex.size, alvo: M(r), malha: M(v) }; };
     return g;
   };
 };

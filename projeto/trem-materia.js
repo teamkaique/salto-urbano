@@ -57,7 +57,7 @@ window.TremMateria = function (T, city, low) {
   /* a foto de ruído é colorida: aqui só interessa o claro e escuro, senão vira confete */
   let rc; const cinza = () => { const n = im['tx_ruido.png']; if (!n) return null; if (rc) return rc; rc = document.createElement('canvas'); rc.width = rc.height = 512; const x = rc.getContext('2d'); x.drawImage(n, 0, 0, 512, 512); const d = x.getImageData(0, 0, 512, 512), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = Math.max(0, Math.min(255, (a[i] - 128) * 1.5 + 150)); a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } x.putImageData(d, 0, 0); return rc; };
   let sr = 77; const R = (a = 0, b = 1) => { sr = (sr * 16807) % 2147483647; return a + sr / 2147483647 * (b - a); }, P = l => l[(R() * l.length) | 0];
-  function folha(w, h, f, base = {}) {
+  function folha(w, h, f, base = {}) { const s0 = sr; let outra = false; const [tc, tm] = Receita(T, 2, () => { const s1 = sr; sr = s0; /* o mesmo desenho sai igual quando é refeito */
     const cv = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }), g = cv.map(c => c.getContext('2d')), cz = v => { v = Math.max(0, Math.min(255, v * 255 | 0)); return `rgb(${v},${v},${v})`; };
     g[0].fillStyle = base.cor || '#808080'; g[1].fillStyle = cz(base.alt ?? .5); g[2].fillStyle = cz(base.rug ?? .5); g[3].fillStyle = '#000'; for (const x of g) x.fillRect(0, 0, w, h);
     /* q: { c cor, a altura, r aspereza, e luz, al transparência } */
@@ -67,8 +67,8 @@ window.TremMateria = function (T, city, low) {
       texto: (t, x, y, s, q, f2 = 'Barlow Condensed, sans-serif', al = 'center') => cada(q, c => { c.font = `800 ${s}px ${f2}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }),
       /* sujeira: a foto de ruído do jogo por cima, escurecendo a cor e mexendo na aspereza */
       suja(k, kr, esc = 1, ex = 1) { const n = cinza(); if (!n) return; for (const [i, op, a] of [[0, 'multiply', k], [2, 'overlay', kr]]) { const x = g[i]; x.save(); x.globalCompositeOperation = op; x.globalAlpha = a; x.scale(esc * ex, esc); for (let X = 0; X < w / esc / ex; X += n.width) for (let Y = 0; Y < h / esc; Y += n.height) x.drawImage(n, X, Y); x.restore(); } } };
-    f(o); const px = g.map(x => x.getImageData(0, 0, w, h).data), sai = g[1].createImageData(w, h), d = sai.data; for (let i = 0; i < d.length; i += 4) { d[i] = px[1][i]; d[i + 1] = px[2][i]; d[i + 2] = px[3][i]; d[i + 3] = 255; } g[1].putImageData(sai, 0, 0);
-    const tex = c => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = low ? 4 : 8; return t; }; return { c: { value: tex(cv[0]) }, m: { value: tex(cv[1]) } };
+    f(o); const px = g.map(x => x.getImageData(0, 0, w, h).data), sai = g[1].createImageData(w, h), d = sai.data; for (let i = 0; i < d.length; i += 4) { d[i] = px[1][i]; d[i + 1] = px[2][i]; d[i + 2] = px[3][i]; d[i + 3] = 255; } g[1].putImageData(sai, 0, 0); cv[2].width = cv[2].height = cv[3].width = cv[3].height = 0; if (outra) sr = s1; outra = true; return [cv[0], cv[1]]; });
+    for (const t of [tc, tm]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = low ? 4 : 8; } return { c: { value: tc }, m: { value: tm } };
   }
   const LE = (n, uv, f) => `vec2 u_=${uv};vec3 m_=texture2D(t${n}M,u_).rgb;cor=cor2(t${n}C,u_);inc=vec2(texture2D(t${n}M,u_+vec2(e${n}.x,0.)).r-m_.r,texture2D(t${n}M,u_+vec2(0.,e${n}.y)).r-m_.r)*${f.toFixed(2)};ro=m_.g;`;
   const TX = (n, F, w, h) => ({ cab: `uniform sampler2D t${n}C,t${n}M;const vec2 e${n}=vec2(${(1.5 / w).toFixed(6)},${(1.5 / h).toFixed(6)});\n`, un: { [`t${n}C`]: F.c, [`t${n}M`]: F.m } });
@@ -114,10 +114,10 @@ window.TremMateria = function (T, city, low) {
     o.ret(1.12 * M, 0, .76 * M, h, { c: '#4a4d50', a: .66, r: .6 }); for (let y = 0; y < h; y += 16) for (let x = 0; x < 12; x++) { const q = (x + (y / 16 | 0)) % 2 ? .6 : -.6; o.risco(1.15 * M + x * 21, y + 3, 1.15 * M + x * 21 + 12, y + 8 + q * 5, 3, { c: '#7c8185', a: 1 }); } for (const x of [1.12, 1.86]) o.ret(x * M, 0, 7, h, { c: '#c99a1e', r: .5, al: .8 }); o.suja(.6, .8, 1);
   }, { cor: '#c2c2c2', alt: .5, rug: .5 });
   /* anúncios e letreiros da rua: 4 painéis largos (em cima) e 6 letreiros em pé (embaixo). Marcas inventadas do jogo */
-  const placas = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), F = (t, x, y, s, k, f = 'Bungee, Impact, sans-serif') => { g.fillStyle = k; g.font = `900 ${s}px ${f}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+  const placas = (() => { const t = Receita(T, 1, () => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), F = (t, x, y, s, k, f = 'Bungee, Impact, sans-serif') => { g.fillStyle = k; g.font = `900 ${s}px ${f}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
     [['#0b4a6e', '#19b5d8', '#fff', 'VOE ALTO', 'Andorinha Linhas Aéreas'], ['#5a1408', '#ff7a1c', '#fff2d8', 'CAFÉ 24H', 'acorde a cidade'], ['#2a0f55', '#ff3f8e', '#fff', 'RÁDIO 98', 'a voz dos telhados'], ['#06281f', '#1fd59a', '#fff', 'PULSO', 'tênis para quem não para']].forEach(([a, b, t, l1, l2], i) => { const x = i % 2 * 512, y = (i >> 1) * 256, d = g.createLinearGradient(x, y, x + 512, y + 256); d.addColorStop(0, a); d.addColorStop(1, b); g.save(); g.beginPath(); g.rect(x, y, 512, 256); g.clip(); g.fillStyle = d; g.fillRect(x, y, 512, 256); g.globalAlpha = .25; g.fillStyle = '#fff'; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(x + 260 + k * 50, y); g.lineTo(x + 290 + k * 50, y); g.lineTo(x + 130 + k * 50, y + 256); g.lineTo(x + 100 + k * 50, y + 256); g.fill(); } g.globalAlpha = 1; F(l1, x + 256, y + 106, 80, t); F(l2, x + 256, y + 192, 36, t, 'Barlow Condensed, sans-serif'); g.restore(); });
     ['HOTEL', 'BAR', 'CINE', 'SOM', 'FLORA', 'PIZZA'].forEach((q, i) => { const x = i * 170.6, k = ['#ff4a2c', '#ffd166', '#3ae0d2', '#ff6fa6', '#7df07a', '#ffa53a'][i]; g.fillStyle = '#0a0b0f'; g.fillRect(x, 512, 170.6, 512); g.strokeStyle = k; g.lineWidth = 8; g.strokeRect(x + 14, 526, 142, 484); const st = 440 / q.length; [...q].forEach((l, j) => F(l, x + 85, 548 + st * (j + .5), Math.min(96, st * .95), k)); });
-    const t = new T.CanvasTexture(c); t.anisotropy = 4; return { value: t }; })();
+    return c; }); t.anisotropy = 4; return { value: t }; })();
 
   const M = {};
   /* vU em metros nos tetos e laterais; cada material diz quantos metros tem a folha */

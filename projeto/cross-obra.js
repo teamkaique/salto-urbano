@@ -2,7 +2,7 @@
    Só desenho: nada aqui tem colisão nem muda a corrida. As posições saem da semente da fase, iguais em todo aparelho. */
 window.Cross.obra = function (T, q, SE, k) {
   const { X, tx, tela, lote, funde, torre, treliça, met, add, rn, C, vis, low, poeMet, guarda, clamp, mix, sm } = k, { R0, h } = SE, PI = Math.PI, V3 = T.Vector3, CZA = '#8d9298', ESC = '#24272c', AM = '#e3a413', LETRA = 'italic 900 %px Arial, sans-serif';
-  const caixa = (w, a, p, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => [new T.BoxGeometry(w, a, p), c, x, y, z, rx, ry, rz], sr = (c, a = low ? 2 : 6) => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = a; return t; }, foto = n => vis.tx.foto(n).cor.image;
+  const caixa = (w, a, p, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => [new T.BoxGeometry(w, a, p), c, x, y, z, rx, ry, rz], sr = (c, a = low ? 2 : 6) => { const t = c; t.encoding = T.sRGBEncoding; t.anisotropy = a; return t; }, foto = n => vis.tx.foto(n).cor.image;
   const texto = (g, s, x, y, tam, w) => { g.font = LETRA.replace('%', tam); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y, w); };
   if (!tx.tabua) {
     let s = 91; const r = (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + s / 2147483647 * (b - a); };

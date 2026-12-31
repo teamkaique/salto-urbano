@@ -7,6 +7,17 @@ window.Fotos = (() => {
   const leves = () => Carga.img('tx_leve.webp').then(a => nomes.forEach((n, i) => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(a, i % 5 * 256, (i / 5 | 0) * 256, 256, 256, 0, 0, 256, 256); im[n + '.webp'] = c; }), () => 0);
   return { LISTA, im, grandes: nomes.map(grande), traz: n => Promise.all([n, n + '_h'].map(q => abre(grande('tx_' + q), `tx_${q}.webp`))), pronto: Promise.race([Promise.all([window.__parado ? Promise.all(nomes.map(n => abre(grande(n), n + '.webp'))) : leves(), abre('tx_ruido.png'), abre('tx_trama.png')]), new Promise(ok => setTimeout(ok, 20000))]) };
 })();
+/* Textura desenhada na hora: a tela 2D só existe enquanto a placa copia. O iPhone tem um teto para a soma das telas, e quem passava por várias fases chegava a 140 MB delas guardadas.
+   faz() devolve uma tela por textura. Se a imagem sair da placa (troca de fase, placa reiniciada), three.js pede t.image de novo e ela é desenhada outra vez. O desenho não pode mexer em sorteio de mapa: quem usa sorteio guarda e devolve a semente */
+window.Receita = function (T, n, faz) {
+  const larga = c => { if (c && c.getContext) c.width = c.height = 0; }, telas = [].concat(faz()), sobe = telas.map(() => false), ts = [];
+  for (let i = 0; i < n; i++) {
+    const t = new T.Texture(); ts.push(t); t.receita = true;
+    Object.defineProperty(t, 'image', { configurable: true, get() { if (!telas[i]) [].concat(faz()).forEach((c, k) => { if (k !== i && (telas[k] || sobe[k])) larga(c); else telas[k] = c; }); return telas[i]; }, set(c) { telas[i] = c; } });
+    t.larga = () => { larga(telas[i]); telas[i] = null; }; t.onUpdate = () => { sobe[i] = true; t.larga(); }; t.addEventListener('dispose', () => { sobe[i] = false; t.larga(); }); t.needsUpdate = true;
+  }
+  return n > 1 ? ts : ts[0];
+};
 window.Texturas = function (T, renderer, low) {
   const im = Fotos.im, S = low ? 512 : 1024, an = Math.min(renderer.capabilities.getMaxAnisotropy(), low ? 2 : 8), refazer = [];
   const oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; qs.add(quad);
