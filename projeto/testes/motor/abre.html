@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Teste do motor gráfico</title>
+</head>
+<body>
+<script>
+/* Porta de entrada do TESTE do motor gráfico. Só existe aqui, na pasta de testes: não vai para o site e o jogo normal não sabe que ela existe.
+   Abra pelo servidor local:  /testes/motor/abre.html?motor=a   (a: como está no site; b: motor atual com a luz nova; c: Three novo com a mesma luz; d: Three novo sem a luz nova, só para conferir com a A)
+   Ela lê o index.html de sempre, troca o arquivo do motor e, na B e na C, põe a luz nova logo depois dele. Nada do jogo é copiado. */
+(function () {
+  var m = (new URLSearchParams(location.search).get('motor') || 'a').toLowerCase().charAt(0), novo = m === 'c' || m === 'd', luz = m === 'b' || m === 'c';
+  var x = new XMLHttpRequest(); x.open('GET', '../../index.html', false); x.send(); var h = x.responseText, alvo = '<script src="lib/three.min.js"><\/script>';
+  if (h.indexOf(alvo) < 0) { document.body.textContent = 'Não achei o motor dentro do index.html.'; return; }
+  h = h.replace(alvo, '<script>window.MOTOR = ' + JSON.stringify(m) + ';<\/script>\n<script src="' + (novo ? 'testes/motor/three-novo.min.js' : 'lib/three.min.js') + '"><\/script>' + (luz ? '\n<script src="testes/motor/luz.js"><\/script>' : ''));
+  h = h.replace(/<script>if \('serviceWorker'[^\n]*<\/script>\n?/, ''); /* o teste não guarda nada no aparelho */
+  history.replaceState(null, '', '../../?motor=' + m); document.open(); document.write(h); document.close();
+})();
+</script>
+</body>
+</html>
