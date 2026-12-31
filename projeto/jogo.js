@@ -176,6 +176,7 @@ W.on = (id, d) => {
     case 'golpe': (fr && fr.hotel ? fr : aventura).golpe(d); break; case 'solta': if (fr && fr.hotel) som.toca('pano', .6, .8); else aventura.solta(d); break; case 'livrou': if (fr && fr.livrou) fr.livrou(); break;
     case 'lance': som.pulo(P.tkb && P.tkb.surf); som.tecido(.05); burst(p.x, p.y + .1, p.z, 3, 0xe8dccb, 1.6, .35, .5); break;
     case 'coluna': som.mao(); som.toca('metal', .35, .8); break; case 'esquiva': som.rola(); break; case 'porcima': som.tecido(.05); break;
+    case 'peca': som.mao(); som.tecido(); break; /* pisou na balança ou no carrinho da feira */
     case 'placa': som.racha(); burst(p.x, p.y, p.z, 7, 0xb8aa96, 1.6, .35, .4); break;
     case 'dano': { // toda armadilha mata; o golpe decide para onde o corpo vai
       if (mode !== 'play') break; if (fr && fr.hotel) { fr.dano(d.tipo, d.vx); break; } if (fr && fr.serra) { if (d.tipo === 'cerca') { fr.quebrou(); manobra('quebrou'); } else som.choque(); if (!calmo) cam.shake = Math.max(cam.shake, .3); if (d.tipo !== 'cerca') burst(p.x, p.y + 1, p.z, 10, 0xb9a58c, 4, .3); break; } som.choque(); burst(p.x, p.y + 1, p.z, 16, d.tipo === 'laser' ? 0xff5a3a : 0xffffff, 4, .35); if (!calmo) cam.shake = .35; const v = P.v, s = Math.sign(d.vx || 0); if (d.tipo === 'pendulo' || d.tipo === 'prensa') som.tombo(1);
