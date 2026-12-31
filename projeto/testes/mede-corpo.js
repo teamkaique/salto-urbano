@@ -1,7 +1,8 @@
 /* Mede a movimentação com números, sempre na mesma sequência de comandos, para comparar antes e depois.
-   uso: node mede-corpo.js resposta | folga | corridas [fases, ex.: 1,5,8,treino]   (JOGO=pasta mede outra versão; JSON=arquivo guarda tudo)
+   uso: node mede-corpo.js resposta | folga | tubo | corridas [fases, ex.: 1,5,8,treino]   (JOGO=pasta mede outra versão; JSON=arquivo guarda tudo)
    resposta: quadros de 1/60 s entre o comando e a primeira mudança visível (3 px na tela do celular), comparando com a mesma corrida sem o comando
    folga: quanto antes do pouso e depois da beirada o pulo ainda vale
+   tubo: fase 20, desliza por baixo do tubo do Polo e conta quantos quadros a pessoa some
    corridas: percorre a fase com os comandos gravados (g*.json). Pé: cm que a ponta anda enquanto está apoiada, por passo; raspando é o pé que passa para a frente (mais de 3,2 m/s) encostado no chão. Mão: cm entre o punho e onde ele deveria estar na quina ou na parede.
              Pose: graus que a junta gira num quadro na troca de movimento e o estalo (quanto esse quadro destoa dos vizinhos). Câmera: solavanco e lente dentro de parede */
 const abre = require('./mede-base.js'), EST = abre.EST, fs = require('fs'), modo = process.argv[2] || 'corridas';
@@ -39,6 +40,14 @@ const lim = process.argv.includes('limite'), ruins = [], teto = (n, v, m) => { i
       for (const [n, z] of [['andando', -.45], ['correndo', -1]]) { const sai = at => { const Y = novo([caixa(-5, -20, -14, 5, 0, 10)], { x: 0, y: .01, z: 0 }); let s = -1; for (let i = 0; i < 900; i++) { Y.step(H, I({ z, jump: s >= 0 && i === s + at, hold: true })); if (s < 0 && !Y.P.g && Y.P.p.z < -13) s = i; if (s >= 0 && i > s + at + 3) return Y.P.v.y > 3; } return false; }; let m = 0; for (let k = 1; k < 60; k++) if (sai(k)) m = k; else break; o['depois da beirada, ' + n] = Math.round(m * 1000 / 120); }
       return o; });
     out.folga = R; for (const [n, v] of Object.entries(R)) console.log(n.padEnd(30), v + ' ms', '(' + f1(v * .06) + ' quadros)'); if (lim) for (const [n, v] of Object.entries(R)) teto('folga curta demais (ms que faltam para 120), ' + n, Math.max(0, 120 - v), 0);
+  }
+  if (modo === 'tubo') { /* fase 20: desliza por baixo do tubo vermelho do Polo. A pessoa não pode sumir atrás dele, e a lente não entra nele */
+    await p.evaluate(() => __dbg.start(19)); await p.waitForFunction(() => __dbg.mode === 'play', null, { timeout: 60000 });
+    const r = await p.evaluate(() => { const d = __dbg, P = d.P, L = d.L, c = d.camera, tubo = L.boxes.find(b => { if (b.off || b.minz < -262 || b.maxz > -246 || b.maxz - b.minz > 2.4 || b.maxx - b.minx < 4) return false; const v = b.miny - d.fis.floor(0, b.miny - .1, (b.minz + b.maxz) / 2); return v > .8 && v < 1.5; }); if (!tubo) return null; semear(5);
+      const y = d.fis.floor(0, tubo.miny - .1, (tubo.minz + tubo.maxz) / 2); Object.assign(P.p, { x: 0, y: y + .02, z: tubo.maxz + 7.5 }); P.v.x = P.v.y = 0; P.v.z = -6; P.face = Math.PI; d.cam.yaw = 0; d.cam.last = -10; for (let i = 0; i < 2; i++) d.passo({ ...vazio, z: -1 }); d.mostrar(1 / 60); d.cam.atualizar(1 / 60, true);
+      const tapa = n => { const e = d.hero.B[n].matrixWorld.elements, h = [e[12], e[13], e[14]], o = [c.position.x, c.position.y, c.position.z]; let t0 = 0, t1 = 1; ['x', 'y', 'z'].forEach((a, i) => { const D = h[i] - o[i] || 1e-6, u = (tubo['min' + a] - o[i]) / D, w = (tubo['max' + a] - o[i]) / D; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); }); return t0 < t1; };
+      const o = { n: 0, sumido: 0, cabeca: 0, dentro: 0, passou: 0, desliza: 0 }; let ja = 0; for (let k = 0; k < 220; k++) { const q = P.p.z - tubo.maxz, i = { ...vazio, z: -1, slide: !ja && q < 2.6, slideHold: q < 2.6 && q > -2.4 }; if (i.slide) ja = 1; d.passo(i); if (k % 2) continue; d.mostrar(1 / 60); d.hero.root.updateMatrixWorld(true); o.n++; if (P.st === 'desliza') o.desliza++; if (P.p.z < tubo.minz) o.passou = 1; const s = ['head', 'chest', 'hips'].map(tapa); if (s[0]) o.cabeca++; if (s.every(Boolean)) o.sumido++; const g = c.position; if (g.x > tubo.minx && g.x < tubo.maxx && g.y > tubo.miny - .1 && g.y < tubo.maxy + .1 && g.z > tubo.minz - .1 && g.z < tubo.maxz + .1) o.dentro++; } return o; });
+    out.tubo = r; console.log('tubo da fase 20', JSON.stringify(r)); teto('tubo: não achou a peça, ou ele não passou por baixo deslizando', r && r.passou && r.desliza > 10 ? 0 : 1, 0); if (r) { teto('tubo: quadros em que a pessoa some atrás dele', r.sumido, 0); teto('tubo: quadros com a cabeça tapada', r.cabeca, 6); teto('tubo: quadros com a lente dentro dele', r.dentro, 0); }
   }
   if (modo === 'corridas') {
     const FS = (process.argv[3] || '1,5,8,9').split(','), passos = {}, trocas = {}, maos = {}, cam = { tremor: [], giro: [], dentro: 0, tapado: 0, n: 0, onde: {}, solav: [] }, geral = { estalo: [], pos: [] };
