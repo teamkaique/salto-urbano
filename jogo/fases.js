@@ -274,6 +274,7 @@ window.Fases = function (T, city) {
       rota(nome, o, lista) {
         const r = { nome, rotulo: o.rotulo, seg: !!o.seg, vel: !!o.vel, dif: o.dif || 2, de: L.pontos.length, pts: [] }, k = o.ficha ?? lista.length - 1; lista.forEach(([dz, dx, dy, l, w, tipo = 'laje', extra], i) => {
           const cx = x + dx, cy = y + dy, cz = z - dz, f = Math.min(l, w) <= 1.3, bx = [cx - w / 2, cx + w / 2, cz - l / 2, cz + l / 2];
+          if (tipo === 'apoio') { r.pts.push({ x: cx, y: cy, z: cz }); return; } /* só o caminho: pisa no que já existe */
           if (tipo === 'painel') { B.painel(cz, l, cx, cy, w, Math.sign(extra || 1)); r.pts.push({ x: cx - Math.sign(extra || 1) * .6, y: cy + w * .6, z: cz - l / 2 + 1, ar: true }); }
           else {
             if (tipo === 'predio') { city.building(fach[(i + 3) % fach.length], cx, cz, w, l, cy, PE(cy), true, 1); addBox(bx[0], cy - PE(cy), bx[2], bx[1], cy, bx[3], null, { fino: f }); put(M.steel, box(w + .1, .06, l + .1), cx, cy, cz); }
@@ -466,30 +467,30 @@ window.Fases = function (T, city) {
       B.elevador(5.4, 5, 5).roof(18, 9).mureta(.35).coins(.4, .65, 3).finish(.82);
       B.tempo([[0, .1, .5], [.25, .3, .75, 1.5], [.4, .5, 1, 3], [.55, .35, .9, 1.4], [.75, .5, 1, 2.6], [1, 0, .7, .7]]); // nuvens que atravessam o andar
     } },
-    { name: 'Chuva de néon', lema: 'Centro sob temporal', hab: 'Parede a parede e chão liso', time: 275, hour: 23, fach: [3, 0, 3], ceu: 'chuva', semente: 18, build: B => {
+    { name: 'Chuva de néon', tema: 'chuva', mapa: 2, lema: 'Centro sob temporal', hab: 'Parede a parede e chão liso', time: 275, hour: 23, fach: [3, 0, 3], ceu: 'chuva', semente: 18, build: B => {
       B.roof(16, 8).mureta(.35).coins(.5, .85, 3);
       B.rota('Letreiros altos', { dif: 4, ficha: 1 }, [[3, -6, .6, 3, 2.2, 'metal'], [9.4, -8.2, -1.4, 7, 7, 'painel', -1], [16.4, -6, .6, 4, 2.4, 'metal']]);
       B.zigue(1).roof(16, 8).cp(.25).duct(.62);
       B.gap(3.2, -4.4).roof(27, 7).alley(15).dumpster(.25, 1.4).laser(.38, 'grade', 1).fresta(.55).dumpster(.8, -1.4).coins(.3, .85, 4);
       B.poco(6).roof(16, 8).cp(.2).telhado(.62, 7, 1.7, M.vidro);
-      B.gap(3.4, 0, 1).roof(16, 8).arc(3).oleo(.35, 3, 0, null, 1).muro(.68, 3.5);
       B.rota('Marquise molhada', { seg: true, dif: 3 }, [[2.6, 5.8, -3, 4, 2.4], [8.2, 6.2, -2.4, 3, 1.2, 'metal'], [13, 6, -1.4, 4, 2.4]]);
       B.wallgap(11, -1).roof(15, 7).cp(.3).grade(.68);
       B.gap(3, 2.8).roof(14, 7).boost(.8);
       B.rota('Caixas de luz', { dif: 3 }, [[3, 5.4, .8, 1.2, 1.2, 'pilar'], [6.8, 6.4, 1.6, 1.2, 1.2, 'pilar'], [10.8, 6, 2.4, 1.2, 1.2, 'pilar']]);
       B.gap(6.8).roof(17, 8).arc(5).cp(.2).laser(.45, 'grade').banco(.72);
       B.gap(3).sotao(22, 8, 'Estúdio de rádio', -1).oleo(.42, 4, 1.5, 4.6).laser(.62, 'baixo', 0, true).janela(.82, 1.4);
-      B.gap(3, -1.4).roof(13, 8).arc(3).grade(.5).tirolesa(18, -6).roof(24, 7).alley(14).cp(.15).jatos(.35, .58, 3).tunel(.8);
+      B.gap(1.6, -.3).ladeira(20, -6.6, { mat: 'zinco', obs: [[.28, 1.6, 'ar'], [.55, -1.6, 'duto'], [.8, 1.5, 'duto'], [.42, 0, 'neon'], [.92, 0, 'neon']], moedas: [[.14, 0], [.28, -1.6], [.55, 1.6], [.8, -1.6]], pts: [[.1, -.4], [.28, -1.5], [.55, 1.5], [.8, -1.5], [.94, -.4]] }).gap(2.4, -.6).roof(10, 8).tirolesa(18, -6).roof(24, 7).alley(14).cp(.15).jatos(.35, .58, 3).tunel(.8);
       B.apagao().roof(15, 8).cp(.2).mureta(.55);
       B.poco(6).roof(16, 8).cp(.2).prensa(.5, 1).prensa(.74, -1, 1);
       B.gap(2.8).quedas(3).roof(16, 8).cp(.2).pendulo(.55);
-      B.rota('Cobertura do hotel', { dif: 4 }, [[3, -5.8, 1.4, 1.3, 1.3, 'pilar'], [6.6, -6.4, 2.6, 1.3, 1.3, 'pilar'], [10.8, -6, 3.6, 3, 2.4, 'predio']]);
-      B.gap(3).interno(22, 8).mureta(.25).laser(.42, 'grade', 1).janela(.62, 1.2).coins(.1, .9, 4).gap(3, 1).roof(14, 8).cp(.3).oleo(.65, 3, 0, null, 1);
+      B.rota('Cobertura do hotel', { dif: 4, ficha: 2 }, [[3, -5.8, 1.4, 1.3, 1.3, 'pilar'], [6.6, -6.4, 2.6, 1.3, 1.3, 'pilar'], [10.8, -6, 3.6, 3, 2.4, 'predio'], [15.4, -2.4, 3.6, 0, 0, 'apoio'], [21, -.6, 3.6, 0, 0, 'apoio']]);
+      B.gap(3).salao(17, 8, { tipo: 'servidor', acima: 0 }).gap(3, 1).roof(14, 8).cp(.3).oleo(.65, 3, 0, null, 1);
       B.veloz('Corredor de chuva', -1, [[5, .2], [14.6, .4], [24.2, .4]]);
       B.gap(3).passarela(14, 3.2).duct(.55, 3).roof(12, 8).coins(.3, .7, 2).fachada(2).roof(15, 8).cp(.25).grade(.65);
+      B.tempo([[0, .5, .5], [.3, .8, .8, 1.2], [.5, 1, 1, 1.35], [.7, .7, .7, 1], [1, .3, .5, .7]]);
       B.zigue(-1).roof(21, 9).cp(.15).mureta(.35).laser(.55, 'grade', 1).coins(.4, .65, 3).finish(.8);
     } },
-    { name: 'Linha do horizonte', lema: 'O topo da cidade', hab: 'Tudo o que você aprendeu', time: 370, hour: 5.9, fach: [3, 5, 2, 0], ceu: 'nuvens', semente: 19, build: B => {
+    { name: 'Linha do horizonte', tema: 'topo', mapa: 2, lema: 'O topo da cidade', hab: 'Tudo o que você aprendeu', time: 370, hour: 5.9, fach: [3, 5, 2, 0], ceu: 'nuvens', semente: 19, build: B => {
       B.roof(18, 8).mureta(.3).banco(.62).coins(.75, .95, 2);
       B.gap(4.4).roof(17, 7).arc(3).duct(.45).jato(.68, 0, 1).boost(.88);
       B.gap(6.8).roof(15, 7).arc(5).cp(.25).muro(.68, 3.6);
@@ -505,16 +506,17 @@ window.Fases = function (T, city) {
       B.wallgap(12, 1).roof(16, 7).cp(.15).muro(.6, 3.5);
       B.tirolesa(20, -6).roof(20, 8).cp(.18).pendulo(.42).pendulo(.66, 1).mureta(.86);
       B.gap(3).sotao(22, 8, 'Observatório', 1).chicane(.45, .75, 2, 2.6).coins(.3, .8, 3, -1.6);
-      B.gap(3, -1.4).roof(13, 8).arc(3).duct(.5).barras(3).roof(17, 8).cp(.18).esteira(.5, 6, 3.4, 0, 6).laser(.8, 'baixo', 2, true);
+      B.gap(1.6, -.3).ladeira(21, -7.2, { mat: 'vidro', obs: [[.26, -1.7, 'duto'], [.48, 1.8, 'ar'], [.74, -1.6, 'ar']], moedas: [[.14, 0], [.26, 1.5], [.48, -1.7], [.74, 1.7], [.92, 0]], pts: [[.1, .4], [.26, 1.4], [.48, -1.6], [.74, 1.6], [.94, .4]] }).gap(2.4, -.6).roof(9, 8).barras(3).roof(17, 8).cp(.18).esteira(.5, 6, 3.4, 0, 6).laser(.8, 'baixo', 2, true);
       B.gap(3).roof(18, 9).cp(.3).coins(.4, .9, 3).terremoto().roof(14, 8).cp(.2).duct(.6);
       B.vento(8, 14, 1, 0).pilares(4, 3.6, .3).roof(16, 8).cp(.2).prensa(.45, 1).prensa(.72, -1);
       B.rota('Trilha do vento', { dif: 4 }, [[3, 6.2, .6, 3, 1.1, 'metal'], [7.8, 6.6, 1.6, 1.3, 1.3, 'pilar'], [11.8, 6.2, 2.6, 1.3, 1.3, 'pilar'], [16, 6.2, 3.2, 3, 2, 'metal']]);
       B.gap(2.8).quedas(4).roof(16, 8).cp(.2).laser(.55, 'grade').jatos(.75, .85, 2, 2);
       B.tubos(3).roof(14, 8).cp(.25).mureta(.6);
       B.veloz('Última linha', 1, [[5, .2], [14.8, .5], [24.4, .5]]);
-      B.gap(3, .6).interno(20, 8).chicane(.3, .6, 2, 3.4).se(1, b => b.laser(.82, 'alto')).coins(.15, .9, 4).roof(6, 8).fachada(3, 2.2).roof(15, 8).cp(.2).banco(.6);
+      B.gap(3, .6).salao(17, 8, { tipo: 'estufa' }).roof(5, 8).fachada(3, 2.2).roof(15, 8).cp(.2).banco(.6);
       B.gap(3).conteineres([[0, .8, .3, 6], [3, -1, .8, 6]]).lanca(8, .95).barras(1).roof(14, 8).cp(.25).grade(.65);
-      B.beam(7, .7).gap(3).beam(6, .7).roof(22, 9).cp(.15).mureta(.35).pendulo(.5, 2).banco(.62).finish(.82);
+      B.tempo([[0, .1, .35, 1.8], [.2, 0, .4, .8], [.45, .3, .6, 1.8], [.6, .6, .8, 1.4], [.8, .15, .5, .8], [1, 0, .4, .5]]); // a névoa da manhã abre e o sol sai no fim
+      B.gap(2.6).beiral(14, -1, { alt: 12 }).gap(2.6).roof(22, 9).cp(.15).mureta(.35).pendulo(.5, 2).banco(.62).finish(.82);
     } },
     /* corrida no morro: nada para esperar, só fluxo. Tudo igual nas três dificuldades, porque o rival corre um percurso gravado (rival.json; mudou o mapa, grave de novo com testes/grava-rival.js) */
     { name: 'Acerto de contas', tema: 'favela', mapa: 2, lema: 'Atrás de Saulo até o heliponto', hab: 'Perseguição: alcance o rival', time: 215, hour: 8.6, fach: [0, 1, 2], ceu: 'limpo', semente: 31, rival: true, fixo: true, build: B => {
