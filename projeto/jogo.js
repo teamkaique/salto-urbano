@@ -222,7 +222,7 @@ function ensinar(dt) { if (W.terr) { for (const h of L.hints) if (!h.shown && P.
 
 /* ---------------- fases ---------------- */
 let inicio = 0, est = 0, feitos = 0;
-const ZERO = new T.Matrix4().makeScale(0, 0, 0); let moedas = null; function desenharMoedas() { if (!moedas) return; L.coins.forEach((c, i) => { if (c.m.visible && Math.abs(c.z - P.p.z) < 130 && Math.abs(c.x - P.p.x) < 130 && !guarda(c.z)) { c.m.updateMatrix(); moedas.setMatrixAt(i, c.m.matrix); } else moedas.setMatrixAt(i, ZERO); }); moedas.instanceMatrix.needsUpdate = true; }
+const ZERO = new T.Matrix4().makeScale(0, 0, 0); let moedas = null; function desenharMoedas() { if (!moedas) return; let n = 0; /* só as de perto vão para a placa: antes ela calculava todas as da fase */ L.coins.forEach(c => { if (c.m.visible && Math.abs(c.z - P.p.z) < 130 && Math.abs(c.x - P.p.x) < 130 && !guarda(c.z)) { c.m.updateMatrix(); moedas.setMatrixAt(n++, c.m.matrix); } }); moedas.count = n; moedas.visible = n > 0; moedas.instanceMatrix.needsUpdate = true; }
 function limpar() { pelo.limpa(); cam.espia = 0; equip.guardar(); $('ferido').classList.remove('on'); if (demo) { demo.soltar(); demo = null; } heli.parar(); scene.remove(world); world.traverse(o => { if (o.geometry && o.geometry !== fases.coinGeo && o.geometry !== fases.tokGeo && o.geometry !== fases.tokGeo2) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) if (!city.compart.has(m)) m.dispose(); }); world = new T.Group(); scene.add(world); }
 /* desenha uma vez tudo o que a fase tem, até o que ainda está escondido (explosões, poeira, destroços): a placa de vídeo prepara agora, e não no meio da corrida */
 function aquecer() {
