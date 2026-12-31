@@ -92,6 +92,23 @@ window.Cidade = function (T, renderer, scene, low, ultra) {
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: vis.CEU });
   const sky = new T.Mesh(new T.SphereGeometry(500, 32, 20), skyMat(false)); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+  /* cidade distante: três fileiras de prédios no horizonte, atrás dos que existem de verdade. É uma conta por ponto da tela: não usa textura nem memória, então vale também no celular.
+     Cada fileira tem a sua distância, some um pouco mais na névoa e anda mais devagar conforme se corre. De dia aparecem as faces e as janelas; à noite, as luzes e os faróis dos topos */
+  const horiz = new T.Mesh(new T.CylinderGeometry(490, 490, 330, 48, 1, true), new T.ShaderMaterial({ side: T.BackSide, transparent: true, depthWrite: false, fog: false, uniforms: { sd: U.sd, hor: U.hor, zen: U.zen, glow: U.glow, nt: U.nt, tm: U.tm, t: U.t, uCh: { value: -60 }, uSe: { value: 0 } },
+    vertexShader: 'varying vec3 v;void main(){vec4 p=modelMatrix*vec4(position,1.);v=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `varying vec3 v;uniform vec3 sd,hor,zen,glow;uniform float nt,tm,t,uCh,uSe;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      void main(){float az=atan(v.x,-v.z),e=v.y/length(v.xz);vec3 nev=mix(hor,zen,.10)*.98+glow*pow(max(dot(normalize(v),sd),0.),5.)*.30;vec3 c=vec3(0.);float al=0.;
+        for(int k=2;k>=0;k--){float fk=float(k),D=560.+fk*430.,W=30.+fk*9.,s=az*D/W+cameraPosition.x/W*.6+uSe+fk*17.3+cameraPosition.z*sin(az)/W*.5,id=floor(s),f=fract(s),y=e*D+cameraPosition.y-uCh,r1=h(vec2(id,fk+uSe)),r2=h(vec2(id,fk+7.7+uSe)),r3=h(vec2(id,fk+3.1));
+          float H=34.+r1*r1*(120.+fk*46.)+(r2>.94?70.:0.),bo=.04+r2*.16,fx=fwidth(s)*1.2,fy=fwidth(y)*1.2;float st=r3>.45?H*(.68+.2*r2):H,b2=bo+.17*step(.45,r3);
+          float m=smoothstep(bo-fx,bo+fx,f)*smoothstep(1.-bo+fx,1.-bo-fx,f)*smoothstep(st+fy,st-fy,y);m=max(m,smoothstep(b2-fx,b2+fx,f)*smoothstep(1.-b2+fx,1.-b2-fx,f)*smoothstep(H+fy,H-fy,y));float an=step(.72,r1)*smoothstep(.012+fx,.012,abs(f-.5))*smoothstep(H+17.,H+16.,y)*step(H-1.,y);m=max(m,an*.8);if(m<.01)continue;
+          vec2 g=vec2(f*W/3.1,y/3.7),gi=floor(g),gf=fract(g);float wx=max(fwidth(g.x),fwidth(g.y)),jan=smoothstep(.14,.24,gf.x)*smoothstep(.86,.76,gf.x)*smoothstep(.20,.32,gf.y)*smoothstep(.86,.74,gf.y),so=smoothstep(1.3,.45,wx);jan=mix(.42,jan,so);
+          float lado=step(.5+.22*(r3-.5),f),sol=clamp(.55+.45*dot(normalize(vec3(lado>.5?1.:-1.,0.,.8)),sd),0.,1.);vec3 base=mix(vec3(.50,.47,.44),mix(vec3(.62,.50,.42),vec3(.42,.47,.54),r2),r3)*(.42+.62*sol)*(hor*.55+glow*.45+.10)*(1.-nt*.80);
+          base=mix(base,base*.52+hor*.10,jan*(1.-nt)*.75);float li=step(.60,h(gi+id*3.1+fk));base+=mix(vec3(1.5,1.05,.55),vec3(.75,1.,1.35),step(.80,h(gi.yx+id)))*jan*mix(.40,li,so)*nt*(.75-.16*fk)*(.35+.65*h(vec2(id,2.2)));base+=vec3(2.6,.12,.05)*step(.72,r1)*smoothstep(2.6,1.,length(vec2((f-.5)*W,y-H-16.)))*nt*(.5+.5*sin(t*2.2+r2*9.));
+          float nv=clamp(.50+.17*fk+smoothstep(26.,-40.,y)*.5-nt*.10,0.,1.);vec3 q=mix(base,nev,nv);c=mix(c,q,m);al=max(al,m);}
+        if(al<.01)discard;c*=mix(vec3(1.),vec3(.50,.53,.56),tm);gl_FragColor=vec4(c/max(al,.4)*1.,al);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }` })); horiz.renderOrder = -1; horiz.frustumCulled = false; horiz.visible = false; scene.add(horiz);
   /* sonda: fotografa a cidade em volta do corredor, uma face por quadro, e usa como reflexo e luz ambiente */
   const novoCubo = () => new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, format: T.RGBAFormat }); /* dois cubos: um é fotografado enquanto o outro é usado nos vidros */ let cubo = low ? null : novoCubo(), cuboB = low ? null : novoCubo(); if (cuboB) vis.G.uCubo.value = cuboB.texture;
   const camC = cubo && new T.CubeCamera(.5, 1500, cubo), sonda = { passo: TOQUE ? 70 : 46, passoY: TOQUE ? 14 : 9, /* de quantos em quantos metros o reflexo é refeito */ ligada: false, f: -1, x: 0, y: 0, z: 1e9, hr: -9, oculta: [] };
