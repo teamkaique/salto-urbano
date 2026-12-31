@@ -7,7 +7,7 @@ window.Vida = function (T, scene, low) {
   const CIMA = ['#c23b34', '#2f5d9b', '#d9d2c2', '#33373d', '#d8a02f', '#3f7f5a', '#7a4b8f', '#d97c9b', '#5b98a8', '#8d3a2a', '#e6e2d6'], BAIXO = ['#2f3c5c', '#26282d', '#75644e', '#535860', '#8d7c62', '#3a5074'];
 
   /* ---------- carga e preparo das poses ---------- */
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), textura = (u, srgb) => new Promise((ok, no) => new T.TextureLoader().load(u, t => { t.flipY = false; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = low ? 1 : 4; t.generateMipmaps = true; ok(t); }, undefined, no));
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), textura = (u, srgb) => new Promise((ok, no) => new T.TextureLoader().load(u, t => { t.flipY = false; if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = low ? 1 : 4; t.generateMipmaps = true; if (u === 'gente_m.webp') { t.format = T.RGFormat; t.internalFormat = 'RG8'; } /* a máscara só usa dois canais */ ok(t); }, undefined, no));
   const PAI = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19], Q = T.Quaternion, V3 = T.Vector3;
   const mats = [], half = v => T.DataUtils.toHalfFloat(v);
   function material(atlas, masc, tP, tN, w, h) {
@@ -47,7 +47,7 @@ window.Vida = function (T, scene, low) {
     const inst = (nome, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(T.DynamicDrawUsage); b.setAttribute(nome, a); return a; }, m = new T.InstancedMesh(b, mat, cap); m.iQ = inst('iQ', 4); m.iT = inst('iT', 3); m.iC = inst('iC', 3); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.count = 0; m.cap = cap; grupo.add(m); return m;
   }
   async function carregar() {
-    const [j, atlas, masc] = await Promise.all([fetch('gente.json').then(r => { if (!r.ok) throw new Error('gente.json ' + r.status); return r.json(); }), textura('gente.webp', true), textura('gente_m.webp')]); modos = j.modos; const poses = new Int16Array(b64(j.poses).buffer), bin = b64(j.dados).buffer;
+    const [j, atlas, masc] = await Promise.all([fetch('gente.json').then(r => { if (!r.ok) throw new Error('gente.json ' + r.status); return r.json(); }), low ? textura('gente_leve.webp', true).catch(() => textura('gente.webp', true)) : textura('gente.webp', true) /* no celular a pessoa mais próxima tem uns 150 pontos de altura: a imagem com metade do lado basta, e ocupa 6 MB em vez de 25 */, textura('gente_m.webp')]); modos = j.modos; const poses = new Int16Array(b64(j.poses).buffer), bin = b64(j.dados).buffer;
     for (const g of j.gente) { if (low && LEVE.has(g.n)) continue; const d = assa(g, poses, j.nq, bin), mt = material(atlas, masc, d.tP, d.tN, d.nv, j.nq); tipos.push({ n: g.n, med: g.med, d, perto: malha(g, d, 0, g.n1, FUNCAO[g.n] ? 6 : 8, mt), longe: malha(g, d, g.n1, g.n0, FUNCAO[g.n] ? 10 : 30, mt), lp: [], ll: [] }); await new Promise(r => setTimeout(r, 0)); }
     objetos(); pronta = true; if (ultimo) povoar(...ultimo);
   }
