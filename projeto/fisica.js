@@ -7,7 +7,7 @@ window.Fisica = function () {
   const HAB0 = { folego: 0, duplo: 0, maos: 0, pouso: 0, colete: 0 };
   /* acessórios equipados: tudo zero quando não há nenhum. ader = quanto a mais a parede de metal ou vidro segura; jato = segundos de empuxo */
   const EQ0 = { salto: 0, ader: 0, jato: 0, jatoV: 3, cargas: 0, escV: 60, bici: 0, biciP: 1, moto: 0 };
-  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, trilho: null, dupla: false, coletes: 0, av: false, fluxo: false, terr: null, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
+  const W = { hab: HAB0, eq: EQ0, esc: 0, escT: 0, trilho: null, dupla: false, coletes: 0, av: false, fluxo: false, terr: null, guarda: false, foco: null, postes: [], beirais: [], assist: true, boxes: [], movers: [], cells: new Map(), placas: [], mecs: [], traps: [], cabos: [], barras: [], letal: false, t: 0, mute: false, on: () => {}, erros: 0 };
   const P = {};
   const emit = (id, d) => { if (!W.mute) W.on(id, d || {}); };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -16,19 +16,23 @@ window.Fisica = function () {
 
   /* ---------- mundo ---------- */
   function build(boxes, movers, x = {}) {
-    W.coletes = 0; W.esc = W.eq.cargas; W.escT = 0; W.dupla = !!x.dupla; W.boxes = boxes; W.movers = movers; W.cells.clear(); W.t = 0; W.traps = x.traps || []; W.cabos = x.cabos || []; W.barras = x.barras || []; W.ferido = x.ferido; W.postes = x.postes || []; W.beirais = x.beirais || []; W.placas = boxes.filter(b => b.type === 'placa'); W.placas.forEach((b, i) => { b.id = i; b.off = false; });
+    W.coletes = 0; W.esc = W.eq.cargas; W.escT = 0; W.dupla = !!x.dupla; W.boxes = boxes; W.movers = movers; W.cells.clear(); W.t = 0; W.traps = x.traps || []; W.cabos = x.cabos || []; W.barras = x.barras || []; W.ferido = x.ferido; W.postes = x.postes || []; W.beirais = x.beirais || []; W.placas = boxes.filter(b => b.type === 'placa'); W.placas.forEach((b, i) => { b.id = i; b.off = false; }); W.mecs = x.mecs || []; W.mecs.forEach((m, i) => { m.id = i; for (const b of m.caixas) b.mec = m; });
     const M = 9; if (W.dupla) for (const b of boxes) { // cidade aberta: a busca é por quadra nos dois eixos, senão cada passo olharia a cidade inteira de lado a lado
       const ex = b.type === 'move' && b.ax === 'x' ? b.amp + .1 : 0, ez = b.type === 'move' && b.ax === 'z' ? b.amp + .1 : 0, i0 = Math.floor((b.minx - M - ex) / CELD), i1 = Math.floor((b.maxx + M + ex) / CELD), k0 = Math.floor((b.minz - M - ez) / CELD), k1 = Math.floor((b.maxz + M + ez) / CELD);
       for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) { const c = i * 65536 + k; let l = W.cells.get(c); if (!l) W.cells.set(c, l = []); l.push(b); }
     } else for (const b of boxes) {
+      if (b.alc) { for (let k = Math.floor((b.alc[0] - M) / CELL); k <= Math.floor((b.alc[1] + M) / CELL); k++) { let l = W.cells.get(k); if (!l) W.cells.set(k, l = []); l.push(b); } continue; }
       const e = b.type === 'move' ? b.amp + .1 : 0, a = Math.floor((b.minz - M - (b.ax === 'z' ? e : 0)) / CELL), c = Math.floor((b.maxz + M + (b.ax === 'z' ? e : 0)) / CELL);
       for (let k = a; k <= c; k++) { let l = W.cells.get(k); if (!l) W.cells.set(k, l = []); l.push(b); }
     }
-    for (const m of movers) { m.lo = m.b['min' + m.ax] - m.c0; m.hi = m.b['max' + m.ax] - m.c0; } setMovers(0);
+    for (const m of movers) { m.lo = m.b['min' + m.ax] - m.c0; m.hi = m.b['max' + m.ax] - m.c0; } setMovers(0); setMecs(0);
   }
   const NADA = [], CELD = 6, perto = (z, x = P.p.x) => W.cells.get(W.dupla ? Math.floor(x / CELD) * 65536 + Math.floor(z / CELD) : Math.floor(z / CELL)) || NADA;
   let near = NADA;
   function setMovers(t) { for (const m of W.movers) { const q = m.c0 + Math.sin(t * m.w + m.ph) * m.amp, d = q - m.q; m.q = q; m.b['min' + m.ax] = q + m.lo; m.b['max' + m.ax] = q + m.hi; m.d = d; } }
+  /* mecanismos: balança, roda, carrinho, guarda-sol. O lugar de cada peça sai só do relógio e do que ficou guardado no corredor (P.mec), então pode ser salvo e refeito, como as placas */
+  const poe = (b, x, y, z) => { b.dx = x - (b.cx ?? x); b.dy = y - (b.cy ?? y); b.dz = z - (b.cz ?? z); b.cx = x; b.cy = y; b.cz = z; b.minx = x - b.mx; b.maxx = x + b.mx; b.maxy = y; b.miny = y - b.al; b.minz = z - b.mz; b.maxz = z + b.mz; };
+  function setMecs(t) { for (const m of W.mecs) if (!P.p || Math.abs(m.z - P.p.z) < 100) m.em(t, P.mec && P.mec[m.id], poe); }
   /* placas que caem: o tempo do toque fica no estado do corredor, então pode ser salvo e refeito */
   const CAI = 3.2; function setPlacas() { for (const b of W.placas) { const t = P.pl && P.pl[b.id]; b.off = false; b.toque = t === undefined ? -1 : W.t - t; if (b.toque > b.dura + CAI) { delete P.pl[b.id]; b.toque = -1; } else if (b.toque > b.dura) b.off = true; } }
   /* altura da superfície: em rampas varia ao longo do eixo */
@@ -206,11 +210,11 @@ window.Fisica = function () {
   function reset(p, yaw) {
     Object.assign(P, { p: { ...p }, v: { x: 0, y: 0, z: 0 }, st: 'ar', ant: 'chao', sd: null, stT: 0, h: HS, g: false, gbox: null, coyote: 0, buf: 0, slideBuf: 0, rollBuf: 0, cut: true, airT: 0, tk: { ...p }, tkb: null, tkv: 0,
       emendaT: 0, ultG: 'frente', tranco: 0, boostT: 0, leve: 1, stumbleT: 0, balT: 0, balS: 1, skid: 0, prep: 0, prepT: -1, mom: 0, flow: 0, flip: -1, landed: 0, atqBuf: 0, forBuf: 0, seq: 0, seqT: 0, wallT: 0, wallN: { x: 0, z: 0 }, wallO: 0, kickCD: 0, grabCD: 0, wrCD: 0, wrB: null, ticT: 0, usou: false, kong: 0, fino: 0, lean: 0,
-      comb: 1, combT: 0, jato: false, ajuda: false, corteT: 0, corteS: 1, eq: 1, eqT: 0, incl: 0, rampa: 0, derrapa: 0, raspaT: 0, vS: 0, surf: 'conc', truque: null, solto: false, travT: 0, gira: 'frente', crista: false, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, bici: null, biciCD: 0, inv: 0, morto: false, cordaCD: 0, vento: 0, tox: 0, preso: 0, runT: 0, runN: 0, runK: '', runD: null, runF: false, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
+      comb: 1, combT: 0, jato: false, ajuda: false, corteT: 0, corteS: 1, eq: 1, eqT: 0, incl: 0, rampa: 0, derrapa: 0, raspaT: 0, vS: 0, surf: 'conc', truque: null, solto: false, travT: 0, gira: 'frente', crista: false, ferido: false, reach: null, empT: 0, usouR: false, usouD: false, semPulo: false, pl: {}, mec: {}, bici: null, biciCD: 0, inv: 0, morto: false, cordaCD: 0, vento: 0, tox: 0, preso: 0, runT: 0, runN: 0, runK: '', runD: null, runF: false, face: Math.PI + yaw, phase: 0, hs: 0 }); setPlacas(); near = perto(P.p.z);
   }
-  const tempo = t => { W.t = t; setMovers(t); }; // leva as plataformas a um instante (replay)
-  const snap = () => ({ ...P, pl: { ...P.pl }, p: { ...P.p }, v: { ...P.v }, wallN: { ...P.wallN }, sd: P.sd && { ...P.sd }, bici: P.bici && { ...P.bici }, _t: W.t });
-  function restore(s) { const { _t, ...q } = s; Object.assign(P, q, { pl: { ...q.pl }, p: { ...q.p }, v: { ...q.v }, wallN: { ...q.wallN }, sd: q.sd && { ...q.sd }, bici: q.bici ? { ...q.bici } : null }); W.t = _t; setMovers(_t); setPlacas(); near = perto(P.p.z); }
+  const tempo = t => { W.t = t; setMovers(t); setMecs(t); }; // leva as plataformas a um instante (replay)
+  const snap = () => ({ ...P, pl: { ...P.pl }, mec: { ...P.mec }, p: { ...P.p }, v: { ...P.v }, wallN: { ...P.wallN }, sd: P.sd && { ...P.sd }, bici: P.bici && { ...P.bici }, _t: W.t });
+  function restore(s) { const { _t, ...q } = s; Object.assign(P, q, { pl: { ...q.pl }, mec: { ...q.mec }, p: { ...q.p }, v: { ...q.v }, wallN: { ...q.wallN }, sd: q.sd && { ...q.sd }, bici: q.bici ? { ...q.bici } : null }); W.t = _t; setMovers(_t); setMecs(_t); setPlacas(); near = perto(P.p.z); }
 
   /* ---------- leitura do terreno à frente ---------- */
   function look(dx, dz, max) { // primeiro obstáculo na direção do corpo
@@ -390,10 +394,11 @@ window.Fisica = function () {
   function somar(ax, az, teto) { if (P.ferido) teto *= .70; const v = P.v, h0 = Math.hypot(v.x, v.z); v.x += ax; v.z += az; const h = Math.hypot(v.x, v.z), m = Math.max(teto, h0); if (h > m) { v.x *= m / h; v.z *= m / h; } }
   function pular(I, il, deslizando) {
     if (P.gbox && P.gbox.type === 'move') { const m = W.movers.find(m => m.b === P.gbox); if (m && m.ax !== 'y') P.v[m.ax] += m.d / (1 / 120); }
+    let sobe = 0; if (P.gbox && P.gbox.mec) { const b = P.gbox, v = P.v; v.x += b.dx * 120; v.z += b.dz * 120; const h = Math.hypot(v.x, v.z); if (h > 12.4) { v.x *= 12.4 / h; v.z *= 12.4 / h; } sobe = Math.max(0, b.dy * 120) * .5; } /* pular na hora em que a peça sobe dá mais altura; do carrinho andando, mais distância */
     const hs = Math.hypot(P.v.x, P.v.z), k = il > .1 ? (deslizando ? 1.3 : P.kong > 0 ? 1.1 : .45) : 0;
     if (k) somar(I.x / il * k, I.z / il * k, deslizando ? 9.8 : P.kong > 0 ? 9.9 : 9.3);
     if (W.av && !deslizando) { const d = dirI(I, il) || { x: Math.sin(P.face), z: Math.cos(P.face) }, m = achar(d, { cone: hs > 3 ? .84 : .74 }); if (m) { lancar(m); return; } }
-    decolar((J0 + Math.min(1, hs / 7) * (JUMP - J0)) * (1 + W.eq.salto), deslizando ? 'deslize' : hs > 7 ? 'corrida' : hs > 2.5 ? 'medio' : 'parado');
+    decolar((J0 + Math.min(1, hs / 7) * (JUMP - J0)) * (1 + W.eq.salto) + sobe, deslizando ? 'deslize' : hs > 7 ? 'corrida' : hs > 2.5 ? 'medio' : 'parado');
   }
   function mergulhar(I, il) {
     const hs = Math.hypot(P.v.x, P.v.z), d = dirI(I, il) || (hs > 1 ? { x: P.v.x / hs, z: P.v.z / hs } : { x: Math.sin(P.face), z: Math.cos(P.face) }), sp = clamp(Math.max(hs, 6) + 1.4, 7.4, 10.2) * (P.ferido ? .75 : 1); P.tk = { ...P.p }; P.tkb = P.gbox;
@@ -811,7 +816,9 @@ window.Fisica = function () {
   function step(dt, I) {
     W.t += dt; if (P.tox > 0 && !P.noGas) P.tox = Math.max(0, P.tox - dt * .42); setMovers(W.t); if (W.placas.length) { if (P.g && P.gbox && P.gbox.type === 'placa' && P.pl[P.gbox.id] === undefined) { P.pl[P.gbox.id] = W.t; emit('placa'); } setPlacas(); } const p = P.p; near = perto(p.z);
     if (P.g && P.gbox && P.gbox.type === 'move') { const m = W.movers.find(m => m.b === P.gbox); if (m) p[m.ax] += m.d; }
+    if (W.mecs.length) { const b = P.g && P.gbox, m = b && b.mec; if (m && m.toca) { const e = P.mec[m.id], n = m.toca(W.t, e, b); if (n !== e) { P.mec[m.id] = n; emit('peca', { tipo: m.tipo }); } } setMecs(W.t); if (m) { p.x += b.dx; p.y += b.dy; p.z += b.dz; } }
     if (P.g && P.gbox && P.gbox.vel) { hit = null; moveAxis('z', P.gbox.vel * dt); }
+    if (P.g && P.gbox && P.gbox.velx) { hit = null; moveAxis('x', P.gbox.velx(W.t) * dt); }
     if (P.gbox) P.ultB = P.gbox;
     for (const k of ['emendaT', 'buf', 'slideBuf', 'rollBuf', 'kickCD', 'grabCD', 'wallT', 'wrCD', 'boostT', 'stumbleT', 'balT', 'ticT', 'kong', 'inv', 'cordaCD', 'atqBuf', 'forBuf', 'seqT', 'combT', 'preso', 'runT', 'biciCD']) if (P[k] > 0) P[k] -= dt;
     if (W.esc < W.eq.cargas && (W.escT -= dt) <= 0) { W.esc++; W.escT = W.esc < W.eq.cargas ? W.eq.escV : 0; emit('escudoCheio'); } if (P.comb < 1 && P.combT <= 0 && (P.g || P.st === 'agarra' || P.st === 'coluna' || P.st === 'escala')) P.comb = Math.min(1, P.comb + dt / W.eq.jatoV);
