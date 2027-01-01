@@ -66,7 +66,7 @@ window.Visual = function (T, renderer, low, ultra) {
   }
 
   /* ---------- materiais que conhecem a posição no mundo ---------- */
-  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
+  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, uPino: { value: 0 }, /* 1: sol a pino, que lava de branco o que é claro e está deitado */ uGas: { value: 0 }, /* desgaste das peças lisas: 0 desligado, .5 sem ler textura (nível fraco), 1 inteiro */ /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
   const NL = low ? 5 : ultra && !toque ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
   const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
@@ -76,7 +76,7 @@ window.Visual = function (T, renderer, low, ultra) {
       reflectedLight.directDiffuse+=so*material.diffuseColor;reflectedLight.directSpecular+=min(sp*material.specularColor,vec3(9.));}`;
   /* luz que a água devolve para a parede, tremendo */
   const CAUS = low ? '' : `float cy=vWP.y-uAgY;if(cy>.02&&cy<3.4){vec2 cu=abs(nW.y)>.6?vWP.xz:vec2(vWP.x+vWP.z,vWP.y*.7);float q1=texture2D(tRu,cu*.055+uT*vec2(.011,.007)).r,q2=texture2D(tRu,cu*.071-uT*vec2(.009,.012)).r;float ca=pow(clamp(1.-abs(q1+q2-1.)*3.6,0.,1.),5.);so*=1.+ca*1.5*(1.-cy/3.4);}`;
-  const RUIDO = `varying vec3 vWP,vWN;uniform float uN,uT,uMol;uniform vec3 uAmb;uniform sampler2D tRu;
+  const RUIDO = `varying vec3 vWP,vWN;uniform float uN,uT,uMol,uPino;uniform vec3 uAmb;uniform sampler2D tRu;
     float vh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float vn(vec2 p){return texture2D(tRu,p*.03125).g;}
     vec2 anel(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=vh(i+s),t=fract(uT*(.8+.5*h)+h*7.);vec2 c=(vec2(vh(i+3.1+s),vh(i+9.7+s))-.5)*.5,d=f-c;float l=length(d);return d/(l+1e-3)*sin((l-t*.42)*62.)*smoothstep(.05,.0,abs(l-t*.42))*(1.-t);}\n`;
@@ -84,6 +84,8 @@ window.Visual = function (T, renderer, low, ultra) {
     m.onBeforeCompile = s => { Object.assign(s.uniforms, G, un); s.vertexShader = 'varying vec3 vWP,vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);'); let f = s.fragmentShader; for (const [a, b, fora] of frag) { const k = `#include <${a}>`; f = f.replace(k, fora ? b : `${k}\n${b}`); } s.fragmentShader = RUIDO + (un && un.cab || '') + f; };
     m.customProgramCacheKey = () => chave; return m;
   }
+  /* sol do meio-dia em piso claro: a cor desce um pouco e o desenho da textura ganha contraste, para a laje não virar um branco só. Com o sol baixo não muda nada */
+  const PINO = 'if(uPino>0.){float pi=uPino*smoothstep(.55,.95,vWN.y),lu=max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.02);diffuseColor.rgb*=mix(1.,clamp(pow(lu/.30,.85),.35,1.35)*min(1.,.30/max(lu,.30)*.55+.19),pi);}';
   /* água: poças rasas nos baixios, com anéis das gotas; o que é poroso escurece e o que é liso espelha */
   const MOLHA = `float chao=smoothstep(.7,.95,vWN.y),poca=0.;if(uMol>0.){float pn=texture2D(tRu,vWP.xz*.021+.31).r*.72+texture2D(tRu,vWP.xz*.083).r*.28;poca=chao*uMol*smoothstep(.50,.59,pn);}diffuseColor.rgb*=1.-.46*max(poca,uMol*.75);`, SECA = `roughnessFactor=mix(roughnessFactor*(1.-.42*uMol),.03,poca);`, PLANA = `normal=normalize(mix(normal,geometryNormal,poca*.97));${low ? '' : 'if(poca>.2&&uMol>.9){vec2 an=anel(vWP.xz*2.6,0.)+anel(vWP.xz*1.7+4.,5.);normal=normalize(normal+(viewMatrix*vec4(an.x,0.,an.y,0.)).xyz*.16*poca);}'}`;
   const superficie = m => mundo(m, 'sup', [
@@ -100,6 +102,7 @@ window.Visual = function (T, renderer, low, ultra) {
         cf=mapTexelToLinear(cf);diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061+vWP.y*.004).r*.62+texture2D(tRu,vec2(vWP.x+vWP.z*.6,vWP.z-vWP.x*.4+vWP.y*1.7)*.021).r*.38;diffuseColor.rgb*=.74+.52*mz;}${MOLHA}
         ${o.gasto ? `/* parede de rua: escorrido de chuva, tinta descascada em placas e barro respingado no pé */ {float lat=1.-smoothstep(.35,.6,abs(vWN.y)),ax=abs(vWN.x)>.5?vWP.z:vWP.x,al=vWP.y-uPe,${low ? 'e1,e2,n3,n4;{vec2 qa=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).rg,qb=texture2D(tRu,vec2(ax,vWP.y)*.053+.21).rg;e1=qa.x;e2=.36+.28*qa.y;n4=qb.x;n3=.36+.28*qb.y;}' : 'e1=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).r,e2=texture2D(tRu,vec2(ax*.71+.3,vWP.y*.022)).r,n3=texture2D(tRu,vec2(ax,vWP.y)*.13).r,n4=texture2D(tRu,vec2(ax,vWP.y)*.047+.21).r;'}
         float tin=lat*smoothstep(.62,.66,n4*.62+n3*.38);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.365,.32)*(.75+.5*cf.g),tin*.85);diffuseColor.rgb*=1.-lat*.36*smoothstep(.52,.78,e1*.62+e2*.38);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.50,.40)+vec3(.022,.016,.010),lat*.80*smoothstep(1.35,0.,al+(n3-.5)*1.7)*step(-.6,al));}` : ''}
+        ${PINO}
         ${o.lam ? `/* esgoto: escorridos na parede, faixa encharcada perto da água e limo */ float esc=(1.-chao)*smoothstep(.50,.74,texture2D(tRu,vec2((vWP.x+vWP.z)*.21,vWP.y*.012)).r*.72+texture2D(tRu,vec2((vWP.x-vWP.z)*.63,vWP.y*.03)).r*.28),um=smoothstep(1.05,.05,vWP.y-uAgY+(cf.r-.3)*.6)*step(-900.,uAgY),limo=um*smoothstep(.42,.66,texture2D(tRu,vWP.zy*.09+vWP.x*.07).r);float enc=clamp(max(esc*.75,um)+chao*.45*smoothstep(.40,.60,texture2D(tRu,vWP.xz*.045).r),0.,1.);${o.limpo ? 'enc*=.10;limo=0.;' : ''}${o.dess ? `diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,${(1 - o.dess).toFixed(2)});` : ''}diffuseColor.rgb*=1.-.52*enc;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.12,.50),limo*.8);` : ''}`, 1],
       ['roughnessmap_fragment', `float roughnessFactor=clamp(roughness*nra.b,.03,1.);${SECA}${o.lam ? 'roughnessFactor*=1.-.62*enc;' : ''}`, 1],
       ['metalnessmap_fragment', o.ferro ? 'float metalnessFactor=metalness*smoothstep(.55,.35,nra.b*roughness+.0);' : 'float metalnessFactor=metalness;', 1],
@@ -124,6 +127,41 @@ window.Visual = function (T, renderer, low, ultra) {
     if (o.onda) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = 'attribute float aE;varying float vE;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE;'); }; }
     m.un = un; return m;
   }
+  /* peça de cor lisa gasta de sol e chuva. Cada ponto da malha traz onde está na face (q: distância do canto e tamanho da face, em metros), e daí sai a quina: tinta comida, com o metal ou a base aparecendo,
+     ferrugem e sujeira que escorrem do alto, respingo no pé e cor queimada no topo. Uma leitura de ruído; no nível fraco, nenhuma.
+     rm.z diz do que é feita: 1 metal pintado, 2 plástico, 3 madeira, cimento e barro, 4 metal nu; 0 fica como estava */
+  const LISO = {
+    vert: s => 'attribute vec4 rm,aQ;varying vec4 vRM,vQ;varying vec3 vL,vLn;\n' + s.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=rm;vQ=aQ;vL=position;vLn=normal;'),
+    frag: s => 'varying vec4 vRM,vQ;varying vec3 vL,vLn;uniform float uGas;uniform sampler2D tRu;float hL(float n){return fract(sin(n*12.9898)*43758.5453);}\n' + s.replace('#include <color_fragment>', `#include <color_fragment>
+      float tipo=floor(vRM.z*4.+.5),rug=vRM.x,met=vRM.y;
+      if(uGas>.1&&tipo>.5){vec3 an=abs(vLn);float deita=smoothstep(.55,.75,an.y),W=vQ.z,H=vQ.w;bool rolo=W>900.&&H<900.;vec2 q=rolo?vec2(vQ.x+W,vQ.y+W*.37):an.y>.6?vL.xz:an.x>an.z?vL.zy:vL.xy;
+        vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,mat2(.42,.27,-.27,.42)*q).rg;/* de viés, para a mancha não voltar a cada dois metros ao longo da peça */
+        float d=min(min(vQ.x,W-vQ.x),min(vQ.y,H-vQ.y)),mi=min(W,H),e=clamp(mi*(mi<.3&&tipo<1.5?.12:.34),.005,tipo<1.5?.085:.055);/* faixa estreita guarda a cor: a beirada amarela avisa onde a plataforma acaba */
+        float k=(1.-clamp(d/e,0.,1.))*.66+(g.r-.5)*.85+(g.g-.5)*.30,fw=min(fwidth(k)*.6+.025,.10),quina=smoothstep(.40-fw,.40+fw,k)*step(d,900.)*clamp(e*1.6/(fwidth(vQ.x)+fwidth(vQ.y)+1e-4),0.,1.);/* de longe, quando a lasca é menor que um ponto da tela, ela some em vez de escurecer a peça */
+        float falha=tipo<1.5&&mi>.3?smoothstep(.80,.84,g.r+(g.g-.5)*.12):0.;
+        vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));
+        /* sol: o que olha para cima perde a cor; no resto, só perto do alto */
+        float sol=(vLn.y>.5?.34:.15+.20*(1.-deita)*clamp(vQ.y/max(H,.1),0.,1.))*(.45+1.1*g.r)*(tipo<1.5?.40:.85);c=mix(c,vec3(l)*1.20+vec3(.045,.040,.032),sol);c*=.79+.42*g.r;
+        /* escorrido: começa na quina de cima e vai sumindo */
+        float x=q.x*13.,ix=floor(x),fx=fract(x);fx=fx*fx*(3.-2.*fx);float n1=mix(hL(ix),hL(ix+1.),fx),desce=H-vQ.y,esc=(1.-deita)*smoothstep(.34,.80,n1)*exp(-desce/(.12+.95*n1*min(H,1.6)*.6))*step(H,900.)*step(.18,H);
+        float pe=(1.-deita)*smoothstep(.34,0.,vQ.y)*step(.45,H)*step(H,900.)*(.35+.9*g.r);
+        vec3 fer=mix(vec3(.16,.052,.018),vec3(.30,.115,.035),g.g),base=tipo<1.5?mix(fer,vec3(.15,.145,.14),smoothstep(.45,.62,g.g)):tipo<2.5?mix(c,vec3(.50,.49,.46),.05+.27*smoothstep(.01,.10,l)):tipo<3.5?mix(c*.62,vec3(.33,.30,.25),.45):fer;
+        bool metal=tipo<1.5||tipo>3.5;c=mix(c,metal?c*vec3(.50,.30,.20)+vec3(.018,.006,.001):c*vec3(.42,.38,.32)+vec3(.012,.010,.007),esc*.92);c=mix(c,vec3(.19,.16,.12),clamp(pe*.72,0.,.8));
+        float gst=max(quina*(tipo>3.5?.45:tipo>2.5?.55:tipo>1.5?.80:.95),falha);c=mix(c,base,gst);diffuseColor.rgb=c;
+        rug=mix(max(rug,tipo>3.5?.42:.56),.92,clamp(gst+esc*.5+pe*.6,0.,1.));met=mix(met,0.,clamp(gst+esc*.6,0.,1.));}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;') };
+  /* bandeira e pano de sinal: desbotado de sol, mancha, bainha, ponta desfiada e a luz que atravessa o tecido quando o sol está atrás */
+  function tecido(m) {
+    m.defines = { ...m.defines, USE_UV: '' }; /* sem imagem, o three não passa a posição no pano */
+    return mundo(m, 'tecido', [['map_fragment', `float sol=1.-vUv.x;vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,vUv*vec2(.50,.32)+fract(floor(vWP.z*.1)*.37)).rg;if(sol>.985-.05*smoothstep(.45,.85,g.g))discard;`],
+      ['color_fragment', `{vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l)*1.25+vec3(.04,.037,.03),.16+.34*sol*g.r*1.6);c*=.70+.62*g.r;c*=1.-.35*smoothstep(.30,.0,vUv.y)*g.g;
+        float ba=min(vUv.y,1.-vUv.y);c*=1.-.30*smoothstep(.012,.0,abs(ba-.055))-.10*step(ba,.055);c=mix(c,vec3(.46,.44,.38)*(.7+.5*g.r),step(sol,.05));diffuseColor.rgb=c;}`],
+      ['lights_fragment_end', `
+        #if NUM_DIR_LIGHTS > 0
+          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*max(0.,-dot(normal,directionalLights[0].direction))*.20;
+        #endif`]], { cab: 'uniform float uGas;\n' });
+  }
+  /* letreiro pintado: chuva escorrida e tinta desbotada. De noite a luz dele continua inteira */
+  const placa = m => mundo(m, 'placa', [['map_fragment', `{float ax=abs(vWN.x)>.5?vWP.z:vWP.x;vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,vec2(ax*.19,vWP.y*.028)).rg;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*1.1+.02,.20);diffuseColor.rgb*=(.80+.36*g.g)*(1.-.55*smoothstep(.50,.74,g.r));}`]], { cab: 'uniform float uGas;\n' });
   /* rua vista de cima: calçada, sarjeta, asfalto remendado e pintura gasta, tudo no tamanho certo. uv.x atravessa os 12 m; uv.y anda em trechos de 12 m */
   function rua() {
     const f = tx.foto('asfalto'), k = tx.foto('calcada'), m = new T.MeshStandardMaterial({ map: f.cor, normalMap: f.nra, roughness: 1, metalness: 0 });
@@ -138,7 +176,7 @@ window.Visual = function (T, renderer, low, ultra) {
         tin+=step(abs(ax-2.2),.06)*step(fract(pm.y/6.),.48);float am=step(abs(ax-.11),.055);tin+=am;ct=mix(ct,vec3(.62,.38,.06),am);
         float fx=mod(pm.y+3.,84.);float fa=step(fx,3.2);tin=mix(tin,step(fract(pm.x/.9),.52)*step(ax,3.9),fa);tin=mix(tin,step(ax,3.9)*step(0.,pm.x-6.),step(abs(fx-4.6),.2));ct=mix(ct,vec3(.62,.60,.56),step(fx,5.2));
         cf.rgb=mix(cf.rgb,ct,clamp(tin,0.,1.)*ga*.86*(1.-cal));vec2 bq=vec2(pm.x-3.4-5.*step(.5,vh(vec2(floor(pm.y/31.),2.))),mod(pm.y,31.)-12.);float bl=length(bq);float bu=smoothstep(.38,.37,bl);cf.rgb=mix(cf.rgb,vec3(.055,.052,.05)*(1.+.6*step(.5,fract(bq.x*9.))*step(.5,fract(bq.y*9.)))*(1.-.6*smoothstep(.02,.0,abs(bl-.33))),bu);
-        diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061).r;diffuseColor.rgb*=.80+.40*mz;}${MOLHA}`, 1],
+        diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061).r;diffuseColor.rgb*=.80+.40*mz;}${MOLHA}${PINO}`, 1],
       ['roughnessmap_fragment', `float roughnessFactor=clamp(nra.b*(1.-.25*clamp(tin,0.,1.))*(1.-.35*ole),.03,1.);${SECA}`, 1], ['metalnessmap_fragment', 'float metalnessFactor=0.;', 1],
       ['normal_fragment_maps', `{vec3 mapN=vec3(nra.xy*2.-1.,0.);mapN.x+=(pm.x>6.?-1.:1.)*.8*smoothstep(.03,.0,abs(ax-4.34));mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);}${PLANA}`, 1],
       ['aomap_fragment', 'reflectedLight.indirectDiffuse*=nra.a;reflectedLight.indirectSpecular*=nra.a;', 1],
@@ -373,5 +411,5 @@ window.Visual = function (T, renderer, low, ultra) {
     }
     return { /* agua: altura de uma lâmina que espelha; foco: distância nítida nas cenas */ agua(y) { espelho.uniforms.agua.value = y ?? -999; espelho.uniforms.nAg.value = y === null || y === undefined ? 0 : 1; }, foco(d, f) { fim.uniforms.foco.value = d; render.foco = f; }, heroi: fim.uniforms.heroi.value, movimento(v) { render.mov = v; }, /* borrão da fase do trem: v e r são os metros que o cenário e o corredor andam enquanto o obturador está aberto */ trem(o) { render.trem = o; }, cor(o) { COR.dia = o ? { ...PADRAO, ...o } : PADRAO; COR.fixa = !!(o && o.fixa); COR.ar = o && o.ar !== undefined ? o.ar : 1; }, calor(v, t) { fim.uniforms.ca.value = v; fim.uniforms.tt.value = t % 1000; }, corte() { temPA = false; }, resize, render, set nivel(n) { nivel = n; }, get nivel() { return nivel; }, get escala() { return escala; }, set escala(v) { v = Math.max(.4, Math.min(1, v)); if (v === escala) return; escala = v; resize(); }, get pixels() { return main.width * main.height; } };
   }
-  return { G, tx, mundo, superficie, foto, canal, NL, rua, fachada, mar, CEU, pintaFachada, Imagem };
+  return { G, tx, mundo, superficie, foto, canal, NL, rua, fachada, LISO, tecido, placa, mar, CEU, pintaFachada, Imagem };
 };
