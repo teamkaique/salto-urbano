@@ -66,7 +66,7 @@ window.Visual = function (T, renderer, low, ultra) {
   }
 
   /* ---------- materiais que conhecem a posição no mundo ---------- */
-  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
+  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, uGas: { value: 0 }, /* desgaste das peças lisas: 0 desligado, .5 sem ler textura (nível fraco), 1 inteiro */ /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
   const NL = low ? 5 : ultra && !toque ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
   const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
@@ -124,6 +124,41 @@ window.Visual = function (T, renderer, low, ultra) {
     if (o.onda) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = 'attribute float aE;varying float vE;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE;'); }; }
     m.un = un; return m;
   }
+  /* peça de cor lisa gasta de sol e chuva. Cada ponto da malha traz onde está na face (q: distância do canto e tamanho da face, em metros), e daí sai a quina: tinta comida, com o metal ou a base aparecendo,
+     ferrugem e sujeira que escorrem do alto, respingo no pé e cor queimada no topo. Uma leitura de ruído; no nível fraco, nenhuma.
+     rm.z diz do que é feita: 1 metal pintado, 2 plástico, 3 madeira, cimento e barro, 4 metal nu; 0 fica como estava */
+  const LISO = {
+    vert: s => 'attribute vec4 rm,aQ;varying vec4 vRM,vQ;varying vec3 vL,vLn;\n' + s.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=rm;vQ=aQ;vL=position;vLn=normal;'),
+    frag: s => 'varying vec4 vRM,vQ;varying vec3 vL,vLn;uniform float uGas;uniform sampler2D tRu;float hL(float n){return fract(sin(n*12.9898)*43758.5453);}\n' + s.replace('#include <color_fragment>', `#include <color_fragment>
+      float tipo=floor(vRM.z*4.+.5),rug=vRM.x,met=vRM.y;
+      if(uGas>.1&&tipo>.5){vec3 an=abs(vLn);float deita=smoothstep(.55,.75,an.y),W=vQ.z,H=vQ.w;bool rolo=W>900.&&H<900.;vec2 q=rolo?vec2(vQ.x+W,vQ.y+W*.37):an.y>.6?vL.xz:an.x>an.z?vL.zy:vL.xy;
+        vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,mat2(.42,.27,-.27,.42)*q).rg;/* de viés, para a mancha não voltar a cada dois metros ao longo da peça */
+        float d=min(min(vQ.x,W-vQ.x),min(vQ.y,H-vQ.y)),mi=min(W,H),e=clamp(mi*(mi<.3&&tipo<1.5?.12:.34),.005,tipo<1.5?.085:.055);/* faixa estreita guarda a cor: a beirada amarela avisa onde a plataforma acaba */
+        float k=(1.-clamp(d/e,0.,1.))*.66+(g.r-.5)*.85+(g.g-.5)*.30,fw=min(fwidth(k)*.6+.025,.10),quina=smoothstep(.40-fw,.40+fw,k)*step(d,900.)*clamp(e*1.6/(fwidth(vQ.x)+fwidth(vQ.y)+1e-4),0.,1.);/* de longe, quando a lasca é menor que um ponto da tela, ela some em vez de escurecer a peça */
+        float falha=tipo<1.5&&mi>.3?smoothstep(.80,.84,g.r+(g.g-.5)*.12):0.;
+        vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));
+        /* sol: o que olha para cima perde a cor; no resto, só perto do alto */
+        float sol=(vLn.y>.5?.34:.15+.20*(1.-deita)*clamp(vQ.y/max(H,.1),0.,1.))*(.45+1.1*g.r)*(tipo<1.5?.40:.85);c=mix(c,vec3(l)*1.20+vec3(.045,.040,.032),sol);c*=.79+.42*g.r;
+        /* escorrido: começa na quina de cima e vai sumindo */
+        float x=q.x*13.,ix=floor(x),fx=fract(x);fx=fx*fx*(3.-2.*fx);float n1=mix(hL(ix),hL(ix+1.),fx),desce=H-vQ.y,esc=(1.-deita)*smoothstep(.34,.80,n1)*exp(-desce/(.12+.95*n1*min(H,1.6)*.6))*step(H,900.)*step(.18,H);
+        float pe=(1.-deita)*smoothstep(.34,0.,vQ.y)*step(.45,H)*step(H,900.)*(.35+.9*g.r);
+        vec3 fer=mix(vec3(.16,.052,.018),vec3(.30,.115,.035),g.g),base=tipo<1.5?mix(fer,vec3(.15,.145,.14),smoothstep(.45,.62,g.g)):tipo<2.5?mix(c,vec3(.50,.49,.46),.05+.27*smoothstep(.01,.10,l)):tipo<3.5?mix(c*.62,vec3(.33,.30,.25),.45):fer;
+        bool metal=tipo<1.5||tipo>3.5;c=mix(c,metal?c*vec3(.50,.30,.20)+vec3(.018,.006,.001):c*vec3(.42,.38,.32)+vec3(.012,.010,.007),esc*.92);c=mix(c,vec3(.19,.16,.12),clamp(pe*.72,0.,.8));
+        float gst=max(quina*(tipo>3.5?.45:tipo>2.5?.55:tipo>1.5?.80:.95),falha);c=mix(c,base,gst);diffuseColor.rgb=c;
+        rug=mix(max(rug,tipo>3.5?.42:.56),.92,clamp(gst+esc*.5+pe*.6,0.,1.));met=mix(met,0.,clamp(gst+esc*.6,0.,1.));}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;') };
+  /* bandeira e pano de sinal: desbotado de sol, mancha, bainha, ponta desfiada e a luz que atravessa o tecido quando o sol está atrás */
+  function tecido(m) {
+    m.defines = { ...m.defines, USE_UV: '' }; /* sem imagem, o three não passa a posição no pano */
+    return mundo(m, 'tecido', [['map_fragment', `float sol=1.-vUv.x;vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,vUv*vec2(.50,.32)+fract(floor(vWP.z*.1)*.37)).rg;if(sol>.985-.05*smoothstep(.45,.85,g.g))discard;`],
+      ['color_fragment', `{vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l)*1.25+vec3(.04,.037,.03),.16+.34*sol*g.r*1.6);c*=.70+.62*g.r;c*=1.-.35*smoothstep(.30,.0,vUv.y)*g.g;
+        float ba=min(vUv.y,1.-vUv.y);c*=1.-.30*smoothstep(.012,.0,abs(ba-.055))-.10*step(ba,.055);c=mix(c,vec3(.46,.44,.38)*(.7+.5*g.r),step(sol,.05));diffuseColor.rgb=c;}`],
+      ['lights_fragment_end', `
+        #if NUM_DIR_LIGHTS > 0
+          reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*max(0.,-dot(normal,directionalLights[0].direction))*.20;
+        #endif`]], { cab: 'uniform float uGas;\n' });
+  }
+  /* letreiro pintado: chuva escorrida e tinta desbotada. De noite a luz dele continua inteira */
+  const placa = m => mundo(m, 'placa', [['map_fragment', `{float ax=abs(vWN.x)>.5?vWP.z:vWP.x;vec2 g=vec2(.5);if(uGas>.9)g=texture2D(tRu,vec2(ax*.19,vWP.y*.028)).rg;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*1.1+.02,.20);diffuseColor.rgb*=(.80+.36*g.g)*(1.-.55*smoothstep(.50,.74,g.r));}`]], { cab: 'uniform float uGas;\n' });
   /* rua vista de cima: calçada, sarjeta, asfalto remendado e pintura gasta, tudo no tamanho certo. uv.x atravessa os 12 m; uv.y anda em trechos de 12 m */
   function rua() {
     const f = tx.foto('asfalto'), k = tx.foto('calcada'), m = new T.MeshStandardMaterial({ map: f.cor, normalMap: f.nra, roughness: 1, metalness: 0 });
@@ -373,5 +408,5 @@ window.Visual = function (T, renderer, low, ultra) {
     }
     return { /* agua: altura de uma lâmina que espelha; foco: distância nítida nas cenas */ agua(y) { espelho.uniforms.agua.value = y ?? -999; espelho.uniforms.nAg.value = y === null || y === undefined ? 0 : 1; }, foco(d, f) { fim.uniforms.foco.value = d; render.foco = f; }, heroi: fim.uniforms.heroi.value, movimento(v) { render.mov = v; }, /* borrão da fase do trem: v e r são os metros que o cenário e o corredor andam enquanto o obturador está aberto */ trem(o) { render.trem = o; }, cor(o) { COR.dia = o ? { ...PADRAO, ...o } : PADRAO; COR.fixa = !!(o && o.fixa); COR.ar = o && o.ar !== undefined ? o.ar : 1; }, calor(v, t) { fim.uniforms.ca.value = v; fim.uniforms.tt.value = t % 1000; }, corte() { temPA = false; }, resize, render, set nivel(n) { nivel = n; }, get nivel() { return nivel; }, get escala() { return escala; }, set escala(v) { v = Math.max(.4, Math.min(1, v)); if (v === escala) return; escala = v; resize(); }, get pixels() { return main.width * main.height; } };
   }
-  return { G, tx, mundo, superficie, foto, canal, NL, rua, fachada, mar, CEU, pintaFachada, Imagem };
+  return { G, tx, mundo, superficie, foto, canal, NL, rua, fachada, LISO, tecido, placa, mar, CEU, pintaFachada, Imagem };
 };
