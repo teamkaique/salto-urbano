@@ -45,6 +45,12 @@ window.Espetaculo = function (T, scene, city, low) {
       g.updateMatrixWorld(true); olho.lookAt(q.x, q.y + 1.1, q.z); const n = city.time.night, pisca = (t % 1.1) < .09, sinal = Math.sin(t * 5) > .3; lC.material.opacity = pisca ? 1 : 0; lB.material.opacity = sinal ? .9 : .1; lE.material.opacity = lD.material.opacity = .45 + .5 * n;
       const kf = n * .5; farol.visible = kf > .02; farolM.uniforms.k.value = kf * .55; if (farol.visible) { farol.lookAt(q.x, q.y + .2, q.z); farol.scale.set(1, 1, Math.max(4, p.distanceTo(q) + 1)); }
     }
+    /* as peças que andam juntas viram uma malha só por material, e as tintas lisas vão na cor de cada ponto: eram trinta e nove desenhos */
+    const tinta = M('#ffffff', .46, .12, { vertexColors: true }), lisas = new Set([azul, verm, preto]); for (const pai of [corpo, rotor, cauda, olho]) {
+      const por2 = new Map(), sai = [], m4 = new T.Matrix4(), v = new V3(), junta = (o, m) => { const mt = lisas.has(o.material) ? tinta : o.material; if (!por2.has(mt)) por2.set(mt, { p: [], n: [], c: [] }); const l = por2.get(mt), a = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, q = a.attributes; for (let i = 0; i < q.position.count; i++) { v.fromBufferAttribute(q.position, i).applyMatrix4(m); l.p.push(v.x, v.y, v.z); v.fromBufferAttribute(q.normal, i).transformDirection(m); l.n.push(v.x, v.y, v.z); if (mt.vertexColors) { if (mt === tinta) l.c.push(o.material.color.r, o.material.color.g, o.material.color.b); else l.c.push(q.color.getX(i), q.color.getY(i), q.color.getZ(i)); } } };
+      for (const o of pai.children.slice()) { if (o === rotor || o === cauda || o === olho) continue; o.updateMatrix(); const serve = c => c.isMesh && c.material.isMeshStandardMaterial && !c.material.map && !c.material.transparent; if (serve(o)) { junta(o, o.matrix); sai.push(o); } else if (o.isGroup && o.children.every(serve)) { for (const c of o.children) { c.updateMatrix(); junta(c, m4.multiplyMatrices(o.matrix, c.matrix)); } sai.push(o); } }
+      for (const o of sai) { pai.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); } for (const [mt, l] of por2) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(l.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(l.n, 3)); if (l.c.length) b.setAttribute('color', new T.Float32BufferAttribute(l.c, 3)); pai.add(new T.Mesh(b, mt)); }
+    }
     return { g, mats, comecar, parar, update, pos: p, dist: q => p.distanceTo(q), get ativo() { return on; } };
   }
 

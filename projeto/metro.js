@@ -142,7 +142,7 @@ window.Metro.FASE = { name: 'Último Metrô', lema: 'Três linhas e um guarda at
   /* ---- 2. túnel: sempre há uma linha com trem vindo ---- */
   B.fase('Túnel da Linha 3').tunel(132).boca('LINHA 3').posto(5).sinal(4, 0).vindo(38, 0).linha(16, 34, 1, 4).barreira(40, 1).salto(40, 1).cancela(56, 1).linha(44, 58, 2, 3).trem(66, 1, 2, { rampa: true, moedas: 6 }).barreira(74, 2).vindo(84, 0, { n: 2 }).linha(80, 92, 2, 4).trem(100, 2, 1).linha(98, 112, 1, 4).barreira(118, 1).salto(118, 1);
   B.gas(62, 1); dif(1, () => B.barreira(26, 2).cancela(90, 2).barreira(16, 0, 1).cancela(16, 2)); dif(2, () => B.barreira(106, 1));
-  B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2).tetoCai(42, 0).barreira(102, 2).salto(102, 2);
+  B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2).tetoCai(42, 0).barreira(102, 2);
   dif(1, () => B.barreira(28, 0).barreira(92, 2).cancela(18, 2)); dif(2, () => B.barreira(84, 0));
   /* ---- 3. estação: gente na plataforma olhando ---- */
   B.fase('Estação Mirante').estacao(120, 'ESTAÇÃO MIRANTE', { quebra: -1 }).posto(4).trem(14, 2, 2).linha(12, 32, 0, 5).cancela(26, 0).trem(48, 0, 3, { rampa: true, moedas: 7 }).linha(44, 58, 1, 4).trem(60, 2, 2).barreira(66, 1).salto(66, 1).cancela(82, 1).passe(80, 0, 'Teto da estação', 3.12, 3).barreira(100, 0, 1).salto(100, 1).linha(106, 118, 1, 4);
