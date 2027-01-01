@@ -14,7 +14,7 @@ window.Trem = function (T, q) {
     const x = typeof f === 'number' && Number.isInteger(f) ? X[f] : f, C = { nome, x, cars: [], o }; let z = zA;
     lista.forEach((it, i) => {
       const [tipo, oo = {}] = Array.isArray(it) ? it : [it, {}], lay = o.solto || o.mover && o.mover.onda ? nome + i : o.mover ? nome : '';
-      const c = K.carro(tipo, x, z, { ...oo, i: i + (o.i0 || 0), ini: i === 0, fim: i === lista.length - 1, lay, tinta: oo.tinta || o.tinta }); c.comp = C; c.k = i; C.cars.push(c); E.carros.push(c); z = c.z1 - GAP;
+      const c = K.carro(tipo, x, z, { ...oo, viz: /^[NVWT]/.test(nome), i: i + (o.i0 || 0), ini: i === 0, fim: i === lista.length - 1, lay, tinta: oo.tinta || o.tinta }); c.comp = C; c.k = i; C.cars.push(c); E.carros.push(c); z = c.z1 - GAP;
       L.roofs.push({ x, y: c.top, z0: c.z0, z1: c.z1, w: 3, len: c.len, semMirante: true, trem: true });
     });
     C.z0 = zA; C.z1 = C.cars[C.cars.length - 1].z1; E.comps[nome] = C;
