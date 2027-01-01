@@ -291,7 +291,7 @@ function reporCorrida(c) {
 function retomar() { const c = parada(); if (!c || abrindo) return; save.dif = c.d; save.modo = c.m; comecar(c.l, null, c); }
 /* a sorte da destruição: a primeira vez em cada fase é a versão de sempre; depois, cada largada tira outra. Corrida retomada repete a dela e o desafio do dia é igual para todo mundo */
 const SORTEIO = true, sortear = (i, c) => !SORTEIO && location.hostname !== 'localhost' ? 0 : location.hostname === 'localhost' && window.__sorte !== 'viva' ? window.__sorte | 0 : c ? c.so | 0 : des ? Sorteio.daSala('dia', MOD.diaDe(new Date())) : save.feito[i] ? 1 + Math.floor(Math.random() * 99990) : 0;
-function comecar(i, desafio, c) { soltarTombo();
+function comecar(i, desafio, c) { soltarTombo(); hero.levantar(); /* quem caiu na corrida anterior não entra mole na nova */
   if (!Carga.cheia) return esperarCarga(() => comecar(i, desafio, c));
   if (LEVELS[i].aventura) return comecarAv(); if (LEVELS[i].hotel && !aventura.turma.length) return comecarHotel(i, c); if (LEVELS[i].serra && !Serra.im) return comecarSerra(i, desafio, c);
   des = desafio || null; document.body.classList.toggle('des', !!des);

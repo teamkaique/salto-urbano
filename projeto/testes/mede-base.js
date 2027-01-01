@@ -20,7 +20,7 @@ module.exports = async (o = {}) => {
         semear(4242 + semente); const d = __dbg, P = d.P, L_ = 'LR', R = { passos: [], trocas: [], maos: [], cam: { tremor: [], giro: [], dentro: 0, tapado: 0, n: 0, onde: [], solav: [] }, estalo: [], fim: 0 }; ini(d); d.cam.last = -10; const on = d.W.on; d.W.on = (a, b) => { const q = d.P.flow; on(a, b); d.P.flow = q; };
         const i0 = n => NOMES.indexOf(n) * 3, hist = [], pe = { L: null, R: null }; let trocaDe = '', trocaK = -99; let yaw0 = P.face, hs0 = 0;
         const quadro = () => { const o = pose(); o.st = P.st + (P.flip >= 0 ? '·mortal' : P.st === 'chao' && P.skid > .4 && P.hs > 1.2 ? '·freia' : ''); o.g = P.g; o.x = P.p.x; o.y = P.p.y; o.z = P.p.z; const c = d.camera; o.c = [c.position.x, c.position.y, c.position.z]; o.cq = c.quaternion.clone(); return o; };
-        for (let k = 0; k < n; k++) { const i = cmd(k); if (!i) break; d.passo({ ...vazio, ...i }); if (d.mode !== 'play') { R.fim = k; break; } if (!(k % 2)) continue; d.mostrar(1 / 60);
+        for (let k = 0; k < n; k++) { const i = cmd(k); if (!i) break; d.passo({ ...vazio, ...i }); if (d.mode !== 'play') { R.fim = k; break; } if (!(k % 2)) continue; d.mostrar(1 / 60); if (k === 1) R.mole = !!d.hero.solto; /* caiu na fase anterior e entrou mole nesta */
           const o = quadro(), A = hist[hist.length - 1], B = hist[hist.length - 2]; o.k = k; const dy = Math.atan2(Math.sin(P.face - yaw0), Math.cos(P.face - yaw0)) * 60, ac = (P.hs - hs0) * 60; yaw0 = P.face; hs0 = P.hs;
           if (A && Math.hypot(o.x - A.x, o.y - A.y, o.z - A.z) > 1.2) { hist.length = 0; pe.L = pe.R = null; continue; } /* voltou ao ponto salvo */
           if (A && A.st !== o.st) { trocaDe = A.st; trocaK = k; }
