@@ -15,9 +15,9 @@ window.Cross.vista = function (T, q, SE, K) {
   /* ================= a pista: sulcos de pneu, por multiplicação, só perto ================= */
   const tela = (w, a, f) => Receita(T, 1, () => { const c = document.createElement('canvas'); c.width = w; c.height = a; f(c.getContext('2d'), w, a); return c; }), tx = X.tx = X.tx || {};
   if (!tx.sulco) {
-    let s = 33; const r = (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + s / 2147483647 * (b - a); };
+    let s = 33; const r = (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + s / 2147483647 * (b - a); }; const telaF = (w, a, f) => { let s0 = 0; return tela(w, a, (...q) => { if (s0) s = s0; else s0 = s; f(...q); }); }; /* refeito, o desenho sai igual */
     /* altura do barro desenhada em cinza; dela saem a luz de lado, a sombra do sulco e a cor (fundo úmido e escuro, crista seca e clara). Cinza médio não muda o chão */
-    const W = low ? 384 : 512, A = W * 2, c = tela(W, A, (g, w, a) => {
+    const W = low ? 384 : 512, A = W * 2, c = telaF(W, A, (g, w, a) => {
       const e = w / 512; g.fillStyle = '#808080'; g.fillRect(0, 0, w, a); const volta = (y, f) => { for (const d of [-a, 0, a]) if (y + d > -60 && y + d < a + 60) f(y + d); };
       for (let i = 0; i < 260; i++) { const x = r(0, w), y = r(0, a), q = r(14, 60) * e, v = r() < .5; volta(y, yy => { const d = g.createRadialGradient(x, yy, 0, x, yy, q); d.addColorStop(0, v ? 'rgba(170,170,170,.20)' : 'rgba(80,80,80,.20)'); d.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = d; g.fillRect(x - q, yy - q, q * 2, q * 2); }); }
       for (let i = 0; i < 30; i++) { const x = w * (.5 + (r() + r() + r() - 1.5) * .60), l = r(9, 17) * e, f = r(.35, .95), am = r(3, 16) * e, ph = r(0, 6.28), n = 1 + (r() * 2 | 0), X_ = y => x + Math.sin(y / a * 2 * PI * n + ph) * am;
