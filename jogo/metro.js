@@ -7,12 +7,12 @@ window.Metro = function (T, q) {
   let sem = 17; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); };
   const MT = window.MetroMateria(T, city), { kx, kq, kc } = MT, doc = MT.real, NC = { cast: false };
   /* concreto, peças e trens saem num lote só por trecho, com ou sem sombra conforme o lugar: dentro do túnel e da estação não há sol */
-  let C = null; const put = (m, g, x, y, z, o = {}) => q.put(m, g, x, y, z, m === M.mtKit || m === M.mtTrem ? { ...o, cast: !(C && (C.tipo === 'tunel' || C.tipo === 'estacao')) } : m === M.mtConc ? { ...o, cast: true } : o);
+  let C = null, semSombra = false; const put = (m, g, x, y, z, o = {}) => q.put(m, g, x, y, z, m === M.mtKit || m === M.mtTrem ? { ...o, cast: !semSombra && !(C && (C.tipo === 'tunel' || C.tipo === 'estacao')) } : m === M.mtConc ? { ...o, cast: true } : o);
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } };
   const placa = (n, txt, cor = '#1f7f86') => novo(n, () => { if (!doc) return M.dark; const t = Receita(T, 1, () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.fillRect(0, 138, 1024, 8); g.font = '700 92px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 76); return c; }); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshStandardMaterial({ map: t, roughness: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); });
   const NV = [[8.9, 11.6], [9.9, 13.2], [10.8, 14.6]][D]; L.linhas = { x: X, v: z => mix(NV[0], NV[1], clamp(z / (L.fimZ || -1200), 0, 1)), vindos: [], fechados: [], y: 0,
     /* quem vem de frente espera parado, de farol aceso, logo antes do próximo bloqueio da linha, e só então arranca: nunca atravessa outro trem */
-    monta() { for (const V of L.linhas.vindos) { let z = -1e9; for (const b of L.boxes) if (b.minx < V.x + 1.2 && b.maxx > V.x - 1.2 && b.maxy > V.y + .5 && b.miny < V.y + 3 && b.maxz < V.z + 1 && b.maxz > z && b.maxz - b.minz < 90) z = b.maxz; V.livre = V.z - z; V.ini = z + V.len + 1.2; } for (const r of L.roofs) r.semMirante = true; } };
+    monta() { for (const V of L.linhas.vindos) { let z = -1e9; for (const b of L.boxes) if (b.minx < V.x + 1.2 && b.maxx > V.x - 1.2 && b.maxy > V.y + .5 && b.miny < V.y + 3 && b.maxz < V.z + 1 && b.maxz > z && b.maxz - b.minz < 90) z = b.maxz; V.livre = V.z - z; V.ini = z + V.len + 1.2; } for (const r of L.roofs) r.semMirante = true; L.cenas.sort((a, b) => b.gat - a.gat); /* as cenas entram na ordem em que a pessoa chega nelas */ } };
   const zAt = m => C.z0 - m, p1 = (n, w, h, d, x, y, z, o = NC) => put(M.mtKit, kx(n, w, h, d), x, y, z, o), quad = (n, w, h, x, y, z, o = {}) => put(M.mtKit, kq(n, w, h), x, y, z, { cast: false, ...o });
   /* as peças que o jogo inteiro usa (bandeira, chegada) ficam numa camada só delas: dentro do túnel a cidade em volta é escondida, e elas não */
   const avulso = f => { if (city.em) city.em('mtAv'); f(); if (city.em) city.em(''); };
@@ -50,18 +50,18 @@ window.Metro = function (T, q) {
     else if (k === 7) { p1('verde', .7, .62, 1.2, X0, y0 + .31, z, {}); quad('perigo', .56, .46, X0 - e * .36, y0 + .33, z, { ry: -e * PI / 2 }); }
     else { p1('metal', .06, 1.5, .06, X0, y0 + .75, z, {}); p1('preto', .3, .7, .22, X0, y0 + 1.6, z, {}); luz(k % 2 ? 'verm' : 'verde', box(.14, .14, .05), X0, y0 + 1.75, z + .13, NC); }
   }
-  const DS = window.Metro.Desastres(T, { ...q, put, get x() { return q.x; }, get y() { return q.y; } }, { MT, X, W2, p1, luz, vagao, sanfona });
+  const DS = window.Metro.Desastres(T, { ...q, put, get x() { return q.x; }, get y() { return q.y; } }, { MT, X, W2, p1, luz, vagao, sanfona, sombra: v => { semSombra = !v; } });
   const B = {
     fase(n) { L.regioes.push({ z: q.z, n }); return q.B; },
     /* ---------- cenários ---------- */
-    patio(len) {
+    patio(len, o = {}) {
       leito(len, 'patio'); const { x, y, z0 } = C, zc = z0 - len / 2;
       for (const e of [-1, 1]) { parede(e, 5); const xm = x + e * (W2 + .28); put(M.mtConc, box(.5, 2.1, len, 3), xm, y + 1.05, zc); p1('conc', .7, .16, len, xm, y + 2.16, zc);
         cada(3.25, 0, z => { p1('preto', .07, 2.1, .07, xm, y + 3.2, z); }); for (const h of [2.7, 3.4, 4.15]) p1('metal', .04, .04, len, xm, y + h, zc); for (const [i, r] of [[0, .05], [1, .035]]) put(M.mtKit, kc('preto', r, len, 6), x + e * (W2 - .02), y + 1.5 + i * .16, zc, { rx: PI / 2, cast: false });
         cada(13, 6.5, (z, n) => { if ((n + (e > 0)) % 2) picha(nPi++, 4.6, 2.0, x + e * (W2 + .02), y + 1.12, z + 2, -e * PI / 2); });
         let k = rn(0, 9) | 0; cada(6.5, e > 0 ? 3.2 : .4, z => { if (rn() < .82) tralha(e, z, k += 4); }, 2); }
       /* fios de contato por cima de cada linha, até o fim do trecho */ for (const u of X) { p1('preto', .03, .03, len, x + u, y + 5.55, zc); p1('preto', .03, .03, len, x + u, y + 6.15, zc); }
-      cada(13, 0, (z, n) => q.B.portal(z, n), 1); return q.B;
+      cada(13, 0, (z, n) => { if (Math.abs(z - (o.cai || 1)) > 1) return q.B.portal(z, n); const xc = x - W2 + .28; for (const a of [-.16, .16]) p1('metal', .09, 6.9, .09, xc + a, y + 3.45, z); p1('conc', .7, .5, .7, xc, y + .4, z); p1('conc', .7, .5, .7, x + W2 - .28, y + .4, z); DS.porticoCai(C, z, 'metal'); }, 1); return q.B;
     },
     /* pórtico da rede elétrica: colunas de treliça junto da linha, viga, isoladores e a lâmpada */
     portal(z, n) { const { x, y } = C; for (const e of [-1, 1]) { for (const a of [-.16, .16]) p1('metal', .09, 6.9, .09, x + e * (W2 - .28) + a, y + 3.45, z, {}); for (let k = 0; k < 7; k++) p1('metal', .44, .05, .05, x + e * (W2 - .28), y + .7 + k * .92, z, { rz: k % 2 ? .85 : -.85, cast: false }); p1('conc', .7, .5, .7, x + e * (W2 - .28), y + .4, z, {}); }
@@ -97,12 +97,12 @@ window.Metro = function (T, q) {
       cada(5, 2.5, (z, n) => { p1('preto', 25.6, .34, .3, x, y + H - .18, z); for (const u of [-9.2, 0, 9.2]) { p1('metal', .4, .1, 3.5, x + u, y + H - .34, z + 2.5); luz('luz', box(.28, .05, 3.3), x + u, y + H - .40, z + 2.5, NC); } if (city.luz && n % 2) { const v = new T.Vector3(x, y + H - .8, z); v.v = .5; v.raio = 16; city.luz(v); } });
       for (const u of X) p1('preto', .03, .03, len, x + u, y + 5.7, zc); if (o.quebra) fimEstacao = { st: C, col: colQ.splice(0), lado: o.quebra }; return q.B;
     },
-    ponte(len) {
+    ponte(len, o = {}) {
       leito(len, 'ponte'); const { x, y, z0 } = C, zc = z0 - len / 2;
-      for (const e of [-1, 1]) { parede(e, 5); const xt = x + e * (W2 + .2); for (const [h, l] of [[.55, .6], [4.7, .5]]) p1('verde', .4, l, len, xt, y + h, zc, {}); for (const h of [1.2, 1.75]) put(M.mtKit, kc('ferro', .05, len, 6), xt - e * .22, y + h, zc, { rx: PI / 2, cast: false });
-        cada(6.5, 0, (z, n) => { p1('verde', .34, 4.3, .34, xt, y + 2.6, z, {}); p1('verde', .5, .7, .9, xt, y + 4.4, z); p1('verde', .5, .7, .9, xt, y + .95, z); }, .1); cada(6.5, 3.25, (z, n) => p1('verde', .2, 7.4, .2, xt, y + 2.65, z, { rx: n % 2 ? .98 : -.98, cast: false }), .1);
+      for (const e of [-1, 1]) { parede(e, 5); const xt = x + e * (W2 + .2); const R = o.carreta && e > 0 ? [o.carreta + 26, o.carreta + 13] : null, fora = z => !(R && z < R[0] - .5 && z > R[1] + .5); for (const [h, l] of [[.55, .6], [4.7, .5]]) for (const [a, b] of R ? [[z0, R[0]], [R[1], C.z1]] : [[z0, C.z1]]) p1('verde', .4, l, a - b, xt, y + h, (a + b) / 2, {}); for (const h of [1.2, 1.75]) put(M.mtKit, kc('ferro', .05, len, 6), xt - e * .22, y + h, zc, { rx: PI / 2, cast: false });
+        cada(6.5, 0, (z, n) => { if (!fora(z)) return; p1('verde', .34, 4.3, .34, xt, y + 2.6, z, {}); p1('verde', .5, .7, .9, xt, y + 4.4, z); p1('verde', .5, .7, .9, xt, y + .95, z); }, .1); cada(6.5, 3.25, (z, n) => fora(z) && p1('verde', .2, 7.4, .2, xt, y + 2.65, z, { rx: n % 2 ? .98 : -.98, cast: false }), .1);
         let k = rn(0, 9) | 0; cada(13, 3 + rn(0, 2), z => { if (rn() < .6) tralha(e, z, k += 4); }, 3); }
-      cada(13, 0, (z, n) => { p1('verde', W2 * 2 + .7, .42, .4, x, y + 6.95, z, {}); p1('verde', W2 * 2 + .3, .16, .2, x, y + 5.95, z); for (let k = 0; k < 9; k++) p1('verde', .1, 1.2, .1, x - 5.9 + k * 1.475, y + 6.45, z, { rz: k % 2 ? .9 : -.9, cast: false }); for (const e of [-1, 1]) { p1('verde', .34, 2.4, .36, x + e * (W2 + .2), y + 5.85, z, {}); p1('verde', .18, 2.3, .18, x + e * (W2 - .8), y + 5.7, z, { rz: e * .8, cast: false }); } p1('preto', .5, .1, .3, x, y + 5.82, z); luz('luz', box(.42, .05, .24), x, y + 5.76, z, NC); }, .3);
+      cada(13, 0, (z, n) => { if (o.carreta && Math.abs(z - o.carreta) < 1) { p1('verde', .34, 2.4, .36, x - W2 - .2, y + 5.85, z, {}); DS.carretaNaPonte(C, z, [z + 26, z + 13]); return; } p1('verde', W2 * 2 + .7, .42, .4, x, y + 6.95, z, {}); p1('verde', W2 * 2 + .3, .16, .2, x, y + 5.95, z); for (let k = 0; k < 9; k++) p1('verde', .1, 1.2, .1, x - 5.9 + k * 1.475, y + 6.45, z, { rz: k % 2 ? .9 : -.9, cast: false }); for (const e of [-1, 1]) { p1('verde', .34, 2.4, .36, x + e * (W2 + .2), y + 5.85, z, {}); p1('verde', .18, 2.3, .18, x + e * (W2 - .8), y + 5.7, z, { rz: e * .8, cast: false }); } p1('preto', .5, .1, .3, x, y + 5.82, z); luz('luz', box(.42, .05, .24), x, y + 5.76, z, NC); }, .3);
       for (const u of X) p1('preto', .03, .03, len, x + u, y + 5.6, zc); return q.B;
     },
     /* ---------- na linha ---------- f: 0 esquerda, 1 meio, 2 direita; m: metros desde o começo do trecho */
@@ -124,6 +124,7 @@ window.Metro = function (T, q) {
     passe(m, f, nome, h = 0, dif = 2) { return q.B.ficha(C.x + X[f], C.y + h, zAt(m), nome, false, dif); },
     posto(m) { avulso(() => q.B.cp(m / C.len)); const c = L.cps[L.cps.length - 1]; if (c && Math.abs(c.z - zAt(m)) < .1) c.x = C.x; return q.B; },
     chegada(m) { avulso(() => q.B.finish(m / C.len)); return q.B; },
+    tetoCai(m, f) { DS.tetoCai(C, zAt(m), f); return q.B; }, gas(m, s) { DS.gasEstoura(C, zAt(m), s); return q.B; }, apagao() { L.linhas.fechados[L.linhas.fechados.length - 1].apagao = true; return q.B; },
     /* depois de montados a estação e o túnel seguinte: o trem que sobe na plataforma */
     plataformaCai() { if (fimEstacao) { const at = C; C = { ...fimEstacao.st }; DS.tremNaPlataforma(fimEstacao.st, fimEstacao.col, fimEstacao.lado); C = at; fimEstacao = null; } return q.B; },
     dica3(t) { q.dica(t); return q.B; }, nivel: D,
@@ -136,24 +137,24 @@ window.Metro.FASE = { name: 'Último Metrô', lema: 'Três linhas e um guarda at
   const D = B.nivel, dif = (n, f) => { if (D >= n) f(); return B; };
   /* cada linha "viva" fica sem nada parado por uns 90 metros depois do cruzamento: é de lá que o trem vem, já em velocidade */
   /* ---- 1. pátio de manobras: aprender os quatro gestos ---- */
-  B.fase('Pátio de manobras').patio(118).dica3('linhas').linha(14, 24, 1, 4).trem(30, 1, 1).linha(28, 42, 0, 4).barreira(54, 0).trem(50, 2, 2).salto(54, 0).linha(62, 72, 1, 4).cancela(80, 1).trem(76, 0, 2).linha(86, 98, 1, 4).barreira(102, 1).salto(102, 1).cancela(102, 2).barreira(114, 0);
+  B.fase('Pátio de manobras').patio(118, { cai: -39 }).dica3('linhas').linha(14, 24, 1, 4).trem(30, 1, 1).linha(28, 42, 0, 4).barreira(54, 0).trem(50, 2, 2).salto(54, 0).linha(62, 72, 1, 4).cancela(80, 1).trem(76, 0, 2).linha(86, 98, 1, 4).barreira(102, 1).salto(102, 1).cancela(102, 2).barreira(114, 0);
   B.patio(124).posto(4).sinal(6, 2).trem(18, 0, 3, { rampa: true, moedas: 8 }).vindo(34, 2).barreira(26, 1).linha(30, 50, 1, 5).cancela(56, 1).passe(52, 0, 'Teto do vagão', 3.12).vindo(80, 2).barreira(74, 0).linha(64, 78, 1, 4).trem(84, 1, 2).linha(84, 96, 0, 3).barreira(100, 0).salto(100, 0).linha(110, 120, 0, 3);
   /* ---- 2. túnel: sempre há uma linha com trem vindo ---- */
   B.fase('Túnel da Linha 3').tunel(132).boca('LINHA 3').posto(5).sinal(4, 0).vindo(38, 0).linha(16, 34, 1, 4).barreira(40, 1).salto(40, 1).cancela(56, 1).linha(44, 58, 2, 3).trem(66, 1, 2, { rampa: true, moedas: 6 }).barreira(74, 2).vindo(84, 0, { n: 2 }).linha(80, 92, 2, 4).trem(100, 2, 1).linha(98, 112, 1, 4).barreira(118, 1).salto(118, 1);
-  dif(1, () => B.barreira(26, 2).cancela(90, 2).barreira(16, 0, 1).cancela(16, 2)); dif(2, () => B.barreira(106, 1));
-  B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2);
+  B.gas(62, 1); dif(1, () => B.barreira(26, 2).cancela(90, 2).barreira(16, 0, 1).cancela(16, 2)); dif(2, () => B.barreira(106, 1));
+  B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2).tetoCai(42, 0);
   dif(1, () => B.barreira(28, 0).barreira(92, 2).cancela(18, 2)); dif(2, () => B.barreira(84, 0));
   /* ---- 3. estação: gente na plataforma olhando ---- */
   B.fase('Estação Mirante').estacao(120, 'ESTAÇÃO MIRANTE', { quebra: -1 }).posto(4).trem(14, 2, 2).linha(12, 32, 0, 5).cancela(26, 0).trem(48, 0, 3, { rampa: true, moedas: 7 }).linha(44, 58, 1, 4).trem(60, 2, 2).barreira(66, 1).salto(66, 1).cancela(82, 1).passe(80, 0, 'Teto da estação', 3.12, 3).barreira(100, 0, 1).salto(100, 1).linha(106, 118, 1, 4);
   dif(1, () => B.cancela(100, 2).barreira(32, 1).cancela(114, 0).barreira(114, 2)); dif(2, () => B.cancela(50, 1).barreira(114, 1));
   /* ---- 4. o trecho mais rápido: duas linhas vivas ---- */
-  B.fase('Linha expressa').tunel(136).boca('EXPRESSO').plataformaCai().posto(5).sinal(4, 0, 2).linha(12, 28, 1, 4).vindo(34, 0).barreira(36, 1).salto(36, 1).vindo(54, 2).cancela(56, 1).linha(62, 70, 1, 3).trem(76, 1, 1).linha(74, 88, 0, 4).vindo(74, 0, { n: 2 }).vindo(101, 2, { n: 2 }).barreira(104, 1).salto(104, 1).vindo(118, 0, { n: 2 }).linha(108, 130, 1, 5).cancela(124, 1);
+  B.fase('Linha expressa').tunel(136).boca('EXPRESSO').plataformaCai().posto(5).sinal(4, 0, 2).linha(12, 28, 1, 4).vindo(34, 0).barreira(36, 1).salto(36, 1).vindo(54, 2).cancela(56, 1).linha(62, 70, 1, 3).trem(76, 1, 1).linha(74, 88, 0, 4).vindo(74, 0, { n: 2 }).vindo(101, 2, { n: 2 }).barreira(104, 1).salto(104, 1).vindo(118, 0, { n: 2 }).linha(108, 130, 1, 5).cancela(124, 1).apagao();
   B.tunel(126).posto(6).sinal(5, 1).linha(14, 30, 2, 4).vindo(42, 1, { n: 4 }).trem(44, 2, 3, { rampa: true, moedas: 8 }).passe(66, 2, 'Por cima do expresso', 3.12, 3).linha(30, 46, 0, 4).barreira(74, 0).salto(74, 0).vindo(88, 1, { n: 2 }).cancela(92, 0).linha(96, 110, 0, 4).barreira(100, 2).barreira(114, 0).cancela(116, 2).vindo(120, 1, { n: 2 });
   dif(1, () => B.cancela(26, 2).barreira(22, 0)); dif(2, () => B.barreira(56, 0));
   /* ---- 5. ponte: tudo junto, até a plataforma final ---- */
   B.fase('Ponte do Mirante').ponte(136).posto(5).sinal(4, 2).linha(14, 26, 0, 4).vindo(36, 2, { n: 4 }).barreira(28, 0).salto(28, 0).cancela(44, 0).trem(50, 1, 2, { rampa: true, moedas: 6 }).trem(66, 0, 1).vindo(76, 2).linha(84, 96, 0, 4).barreira(98, 0).cancela(94, 1).linha(100, 112, 1, 4).vindo(114, 2, { n: 2 }).trem(116, 0, 1).barreira(118, 1).salto(118, 1);
   dif(1, () => B.cancela(130, 1).barreira(12, 0));
-  B.ponte(96).posto(4).sinal(3, 0, 2).vindo(24, 2, { n: 1 }).linha(10, 30, 1, 5).barreira(20, 1).vindo(40, 0).cancela(36, 1).linha(42, 54, 1, 4).trem(60, 1, 1).linha(56, 70, 2, 4).barreira(74, 2).salto(74, 2).cancela(86, 1, 2).vindo(80, 0, { n: 2 });
+  B.ponte(96, { carreta: -1079 }).posto(4).sinal(3, 0, 2).vindo(24, 2, { n: 1 }).linha(10, 30, 1, 5).barreira(20, 1).vindo(40, 0).cancela(36, 1).linha(42, 54, 1, 4).trem(60, 1, 1).linha(56, 70, 2, 4).barreira(74, 2).salto(74, 2).cancela(86, 1, 2).vindo(80, 0, { n: 2 });
   dif(1, () => B.barreira(50, 1));
   B.fase('Terminal').estacao(84, 'TERMINAL NORTE').linha(8, 46, 1, 8).trem(16, 2, 3).trem(66, 0, 1).chegada(56);
 } };

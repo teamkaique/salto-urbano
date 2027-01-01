@@ -6,7 +6,7 @@ window.TremCarros = function (T, q) {
   const { M, box, cyl, put, city, addBox } = q, PI = Math.PI, real = !!(city && city.vis), mix = (a, b, t) => a + (b - a) * t, MT = real ? city.tremMT || (city.tremMT = window.TremMateria(T, city, city.leve)) : null;
   const HEX = { tVerm: '#a8281f', tAmar: '#dd9c12', tAzul: '#1c4f98', tVerde: '#2f6348', tGraf: '#4a525b', tPreto: '#26292e', tBranco: '#dcdcd6', tMarrom: '#7a3a26', tFerr: '#8a4a2c', tCinza: '#8b9298', tC1: '#b04330', tC2: '#2a66a4', tC3: '#d89c26', tC4: '#38844f', tC5: '#868b92' }, cores = {}, cor = n => cores[n] || (cores[n] = city.C ? city.C(HEX[n] || '#ffffff') : null);
   /* acabamento: tudo passa por add(), que decide entre peça fixa e camada */
-  const poe = (m, g, x, y, z, o) => { if (!real) return put(M[m] || m, g, x, y, z, o || {}); const [mt, c] = MT.acha(m, o && o.cor); return put(mt, g, x, y, z, { ...o, cor: c }); };
+  const poe = (m, g, x, y, z, o) => { if (!real) return put(M[m] || m, g, x, y, z, o || {}); const [mt, c] = MT.acha(m, o && o.cor); return put(mt, g, x, y, z, { ...o, cor: c, cast: mt === MT.M.trLado ? true : mt === MT.M.trPeca && vizinho ? false : o && o.cast }); /* a lateral sai num lote só; nos trens em que ninguém anda, a miudeza também, e sem sombra: é metade dos desenhos e dos triângulos deles */ }; let vizinho = false;
   let add = poe;
   const P_ = (m, w, h, d, x, y, z, o) => add(m, box(w, h, d, o && o.tile || 2), x, y, z, o || {});
   const C_ = (m, r, h, x, y, z, o = {}) => add(m, cyl(r, h, o.seg || 12, o.r2 ?? r), x, y, z, o);
@@ -30,7 +30,8 @@ window.TremCarros = function (T, q) {
   function chapa(eixo, w, h, U = w, V = h, u0 = 0) { const g = new T.PlaneGeometry(w, h), a = g.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, u0 + a.getX(i) * U, a.getY(i) * V); if (eixo === 1) g.rotateY(PI / 2); else if (eixo === -1) g.rotateY(-PI / 2); else if (eixo === -2) g.rotateY(PI); else if (eixo === 3) g.rotateX(-PI / 2); return g; }
   const F_ = (m, eixo, w, h, x, y, z, o = {}) => add(m, chapa(eixo, w, h, o.U, o.V, o.u0), x, y, z, o);
   const luz = (m, w, h, d, x, y, z) => P_(m, w, h, d, x, y, z, { cast: false });
-  const roda = (x, z) => { for (const e of [-1, 1]) C_('tRoda', .46, .14, x + e * .72, .46, z, { rz: PI / 2, seg: 10, cast: false }); };
+  /* roda: o aro e só a face de fora, que é a que aparece no vão escuro entre os trens */
+  const roda = (x, z) => { for (const e of [-1, 1]) { add('tRoda', new T.CylinderGeometry(.46, .46, .14, 8, 1, true).rotateZ(PI / 2), x + e * .72, .46, z, { cast: false }); add('tRoda', new T.CircleGeometry(.46, 8).rotateY(e * PI / 2), x + e * .79, .46, z, { cast: false }); } };
   const truque = (x, zc) => { P_('tEsc', 2.3, .5, 3.0, x, .6, zc, { cast: false }); for (const e of [-1, 1]) Q_('tGraf', .16, .34, 2.6, x + e * 1.2, .62, zc, { cast: false }); for (const d of [-.95, .95]) roda(x, zc + d); };
   const engate = (x, z, s) => { P_('tEsc', .34, .3, .9, x, .98, z + s * .4, { cast: false }); };
   const escada = (x, y0, y1, z) => { for (const e of [-.22, .22]) P_('tAmar', .05, y1 - y0, .05, x, (y0 + y1) / 2, z + e, { cast: false }); for (let y = y0 + .3; y < y1; y += .42) P_('tAmar', .05, .04, .46, x, y, z, { cast: false }); };
@@ -101,8 +102,8 @@ window.TremCarros = function (T, q) {
     /* tanque: cilindro com domo, passadiço em cima. Os ombros do cilindro também seguram quem pisa */
     tank: { len: 16, top: 3.6, faz(c, o) { const { x } = c, L = c.len, zc = (c.z0 + c.z1) / 2, t = cor(o.tinta || 'tPreto'), T_ = { cor: t };
       c.bx(x - .62, 1.0, c.z1 + .7, x + .62, 3.6, c.z0 - .7, { surf: 'metal' }); for (const e of [-1, 1]) c.bx(x + Math.min(e * .62, e * 1.42), 1.0, c.z1 + .9, x + Math.max(e * .62, e * 1.42), 3.22, c.z0 - .9, { surf: 'metal', grab: false });
-      add('trPecaM', cyl(1.38, L - 1.8, 32), x, 2.22, zc, { ...T_, rx: PI / 2 }); for (const s of [-1, 1]) { const g = new T.SphereGeometry(1.38, 28, 8, 0, PI * 2, 0, PI / 2); g.scale(1, .5, 1); add('trPecaM', g, x, 2.22, zc + s * (L / 2 - .9), { ...T_, rx: s * PI / 2 }); }
-      for (const k of [-.34, -.12, .12, .34]) C_('tPrataE', 1.41, .1, x, 2.22, zc + k * L, { rx: PI / 2, seg: 32, cast: false }); C_('tPrataE', .55, .42, x, 3.76, zc, { seg: 20 }); C_('tGraf', .6, .06, x, 3.97, zc, { seg: 20 }); c.bx(x - .55, 3.6, zc - .55, x + .55, 3.98, zc + .55, { surf: 'metal', grab: false });
+      add('trPecaM', cyl(1.38, L - 1.8, 20), x, 2.22, zc, { ...T_, rx: PI / 2 }); for (const s of [-1, 1]) { const g = new T.SphereGeometry(1.38, 20, 5, 0, PI * 2, 0, PI / 2); g.scale(1, .5, 1); add('trPecaM', g, x, 2.22, zc + s * (L / 2 - .9), { ...T_, rx: s * PI / 2 }); }
+      for (const k of [-.34, -.12, .12, .34]) C_('tPrataE', 1.41, .1, x, 2.22, zc + k * L, { rx: PI / 2, seg: 20, cast: false }); C_('tPrataE', .55, .42, x, 3.76, zc, { seg: 20 }); C_('tGraf', .6, .06, x, 3.97, zc, { seg: 20 }); c.bx(x - .55, 3.6, zc - .55, x + .55, 3.98, zc + .55, { surf: 'metal', grab: false });
       add('trTampo', chapa(3, 1.24, L - 2.0, 1.24, L - 2.0, .88), x, 3.605, zc, { cor: cor('tCinza') }); for (const e of [-1, 1]) { P_('tAmar', .05, .08, L - 2.0, x + e * .62, 3.62, zc, { cast: false }); P_('tAmar', .04, .04, L - 2.6, x + e * .72, 4.12, zc, { cast: false }); for (let k = -L / 2 + 1.5; k < L / 2 - 1; k += 2.6) P_('tAmar', .04, .6, .04, x + e * .72, 3.84, zc + k, { cast: false }); add('trListra', box(.02, .5, 1.8, 1), x + e * 1.385, 2.3, zc + 2, { cast: false }); }
       P_('tEsc', 2.4, .4, L - 1, x, .95, zc, { cast: false }); luz('tLanterna', .2, .14, .05, x + .9, 1.3, c.z0 - .3); for (const s of [-1, 1]) truque(x, zc + s * (L / 2 - 2.2)); engate(x, c.z0, -1); engate(x, c.z1, 1); },
     },
@@ -156,11 +157,12 @@ window.TremCarros = function (T, q) {
     /* bancos: de cada lado, deixando um corredor de um metro */
     for (let k = -L / 2 + 2.6; k < L / 2 - 2.4; k += 1.05) { const z = zc + k, ocupa = furos.some(([zf, l]) => Math.abs(z - zf) < l / 2 + .5) && o.escotilha != null && Math.abs(z - mix(c.z0 - 2, c.z1 + 2, o.escotilha)) < 1.6; if (ocupa) continue; for (const e of [-1, 1]) { c.bx(x + Math.min(e * .52, e * 1.32), F, z - .3, x + Math.max(e * .52, e * 1.32), F + .5, z + .3, { surf: 'madeira', grab: false }); Q_('tBanco', .78, .45, .55, x + e * .92, F + .23, z, { b: .06 }); Q_('tBanco', .78, .65, .12, x + e * .92, F + .7, z + .26, { b: .05 }); C_('tPrata', .02, 2.4, x + e * .5, F + 1.2, z + .26, { seg: 6, cast: false }); } }
     for (const [k, h] of o.malas || []) { const z = mix(c.z0 - 3, c.z1 + 3, k); c.bx(x - .45, F, z - .35, x + .45, F + h, z + .35, { surf: 'madeira' }); Q_('tC1', .9, h, .7, x, F + h / 2, z, { b: .08 }); }
-    P_('tPisoI', 2.66, .05, L - .3, x, F + .02, zc, { cast: false }); for (const e of [-1, 1]) { P_('tInt', .04, 2.4, L - .3, x + e * 1.31, F + 1.25, zc, { cast: false }); luz('tJan', .02, .7, L - 2.6, x + e * 1.28, 2.7, zc); }
+    P_('tPisoI', 2.66, .05, L - .3, x, F + .02, zc, { cast: false }); for (const e of [-1, 1]) { P_('tInt', .04, 2.4, L - .3, x + e * 1.31, F + 1.25, zc, { cast: false }); P_('tJanV', .02, 1.15, L - 2.4, x + e * 1.28, 2.55, zc, { cast: false }); }
     if (o.liga !== false) { c.bx(x - .62, .95, c.z1 - 1.02, x + .62, F, c.z1 + .1, { surf: 'metal' }); for (const e of [-1, 1]) c.bx(x + Math.min(e * .62, e * .76), F, c.z1 - 1.02, x + Math.max(e * .62, e * .76), 3.45, c.z1 + .1, { surf: 'metal', grab: false }); c.bx(x - .76, 3.45, c.z1 - 1.02, x + .76, 3.7, c.z1 + .1, { surf: 'metal', grab: false }); }
   }
   /* monta um vagão. o.lay: nome da camada (desenho que se move junto) */
   function carro(tipo, x, zA, o = {}) {
+    vizinho = !!o.viz;
     const d = TIPOS[tipo], len = o.len || d.len, c = { tipo, x, z0: zA, z1: zA - len, len, top: o.top ?? d.top, boxes: [], i: o.i || 0, o, lay: o.lay || '' };
     c.bx = (a, b, e, f, g, h, k = {}) => { const q = addBox(a, b, e, f, g, h, null, k); q.carro = c; c.boxes.push(q); return q; };
     if (city.em) city.em(c.lay); d.faz(c, o); for (const [k, f, dx, oo] of o.teto || []) teto(c, k, f, dx || 0, oo || {}); if (city.em) city.em('');
