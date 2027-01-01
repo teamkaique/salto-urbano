@@ -18,7 +18,7 @@ window.MotoModelo = function (T) {
   const uvR = (k, u, v) => { const r = R[k], cu = Math.min(1, Math.max(0, u)), cv = Math.min(1, Math.max(0, v)); return [(r[0] + 2 + cu * (r[2] - 4)) / W, 1 - (r[1] + 2 + (1 - cv) * (r[3] - 4)) / H]; };
   function texturas() {
     if (F.tex) return F.tex;
-    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, a = mk(), b = mk(), g = a.getContext('2d'), m = b.getContext('2d');
+    const [t1, t2] = Receita(T, 2, () => { const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, a = mk(), b = mk(), g = a.getContext('2d'), m = b.getContext('2d');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); m.fillStyle = 'rgb(0,140,0)'; m.fillRect(0, 0, W, H);
     NC.forEach((k, i) => { const [r, me, t] = CLS[k]; m.fillStyle = `rgb(${t * 255},${Math.round(r * 255)},${Math.round(me * 255)})`; m.fillRect(i * 24, 0, 24, 24); });
     /* as duas telas ao mesmo tempo: f(ctx, éPintura) desenha a cor numa e a aspereza/metal/equipe na outra */
@@ -55,7 +55,7 @@ window.MotoModelo = function (T) {
     area('protetor', (c, mr, w, h) => { c.fillStyle = tinta(mr, COR.azul, .28, 0, 1); c.fillRect(0, 0, w, h); if (!mr) letra(c, 'SALTO', w / 2, h / 2, 34, COR.branco, w * .85); });
     /* para-lama da frente: equipe com friso branco */
     area('frente', (c, mr, w, h) => { c.fillStyle = tinta(mr, COR.azul, .28, 0, 1); c.fillRect(0, 0, w, h); c.fillStyle = tinta(mr, COR.branco, .30); c.fillRect(0, h * .46, w, h * .08); });
-    const t1 = new T.CanvasTexture(a), t2 = new T.CanvasTexture(b); t1.encoding = T.sRGBEncoding; for (const t of [t1, t2]) { t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; }
+    return [a, b]; }); t1.encoding = T.sRGBEncoding; for (const t of [t1, t2]) { t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; }
     return F.tex = { map: t1, mr: t2 };
   }
   /* ---------- formas ---------- */

@@ -16,7 +16,7 @@ window.BikeModelo = function (T) {
   const uvR = (k, u, v) => { const r = R[k], cu = Math.min(1, Math.max(0, u)), cv = Math.min(1, Math.max(0, v)); return [(r[0] + 1.5 + cu * (r[2] - 3)) / W, 1 - (r[1] + 1.5 + (1 - cv) * (r[3] - 3)) / H]; };
   function texturas() {
     if (F.tex) return F.tex;
-    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, a = mk(), b = mk(), g = a.getContext('2d'), m = b.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); m.fillStyle = 'rgb(0,140,0)'; m.fillRect(0, 0, W, H);
+    const [t1, t2] = Receita(T, 2, () => { const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, a = mk(), b = mk(), g = a.getContext('2d'), m = b.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); m.fillStyle = 'rgb(0,140,0)'; m.fillRect(0, 0, W, H);
     NC.forEach((k, i) => { m.fillStyle = `rgb(0,${Math.round(CLS[k][0] * 255)},${Math.round(CLS[k][1] * 255)})`; m.fillRect(i * 24, 0, 24, 24); });
     const area = (k, f) => { const [x, y, w, h] = R[k]; for (const [c, mr] of [[g, false], [m, true]]) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); f(c, (cor, r = .24, me = 0) => mr ? `rgb(0,${Math.round(r * 255)},${Math.round(me * 255)})` : cor, w, h, mr); c.restore(); } };
     const letra = (c, s, x, y, tam, cor, w, o = {}) => { c.save(); c.translate(x, y); c.scale(o.sx || 1, o.sy || 1); c.font = `italic 900 ${tam}px Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = cor; c.fillText(s, 0, 0, w); c.restore(); };
@@ -35,7 +35,7 @@ window.BikeModelo = function (T) {
     area('corrente', (c, t, w, h, mr) => { c.fillStyle = t('#1c1d20', .5, .6); c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = t('#a9adb2', .3, .9); c.beginPath(); c.ellipse(x + 4, h / 2, 5, h * .42, 0, 0, 7); c.ellipse(x + 12, h / 2, 5, h * .34, 0, 0, 7); c.fill(); if (!mr) { c.fillStyle = '#3a3c41'; c.fillRect(x + 3, h * .4, 2, h * .2); c.fillRect(x + 11, h * .4, 2, h * .2); } } });
     area('cassete', (c, t, w, h) => { for (let y = 0; y < h; y++) { c.fillStyle = y % 4 < 2 ? t('#c2c6cb', .28, .95) : t('#33353a', .5, .7); c.fillRect(0, y, w, 1); } });
     area('amort', (c, t, w, h) => { c.fillStyle = t('#17181b', .3, .3); c.fillRect(0, 0, w, h); c.fillStyle = t('#c5141d', .3); c.fillRect(0, h * .62, w, h * .10); c.fillRect(w * .1, h * .15, w * .25, h * .2); c.fillRect(w * .6, h * .15, w * .25, h * .2); c.fillStyle = t('#e2e3e5', .35); c.fillRect(w * .1, h * .42, w * .25, h * .1); c.fillRect(w * .6, h * .42, w * .25, h * .1); });
-    const t1 = new T.CanvasTexture(a), t2 = new T.CanvasTexture(b); t1.encoding = T.sRGBEncoding; for (const t of [t1, t2]) { t.anisotropy = 4; t.minFilter = T.LinearMipmapLinearFilter; } return F.tex = { map: t1, mr: t2 };
+    return [a, b]; }); t1.encoding = T.sRGBEncoding; for (const t of [t1, t2]) { t.anisotropy = 4; t.minFilter = T.LinearMipmapLinearFilter; } return F.tex = { map: t1, mr: t2 };
   }
   /* ---------- formas ---------- */
   const L = { q: [], r0: [], r1: [], ped: [] };

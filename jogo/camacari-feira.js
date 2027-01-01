@@ -2,9 +2,9 @@
    Medidas em metros; y contado do chão da rua; z diminui para a frente. Tudo o que é desenho sai em malha junta por material, para caber no celular.
    Sem marca nem nome de loja de verdade: letreiros genéricos, desenhados aqui. */
 window.CamacariFeira = function (F) {
-  const { T, q, K, low, NC, C, A, mt, tinto, rb, V, P, fio, folhagem, solta, G, M, box, cyl, put, PI, guarda, tela, X } = F, liso = (k, r) => F.liso(k, r), branco = () => F.branco();
+  const { T, q, K, low, NC, C, A, mt, tinto, rb, V, P, fio, folhagem, solta, G, M, box, cyl, put, PI, guarda, X } = F, liso = (k, r) => F.liso(k, r), branco = () => F.branco();
   /* sorteio só daqui: o que muda neste arquivo não troca de lugar a casa e a árvore do resto da cidade. O solta(1) em volta cobre a palmeira, o carro e a gente, que sorteiam por conta própria */
-  let se = 6151; const r2 = (a = 0, b = 1) => { se = (se * 16807) % 2147483647; return a + se / 2147483647 * (b - a); }, u2 = l => l[Math.floor(r2() * l.length) % l.length];
+  let se = 6151; const tela = (w, h, f, o) => { const s0 = se; let outra = false; return F.tela(w, h, (...a) => { const s1 = se; if (outra) se = s0; f(...a); if (outra) se = s1; outra = true; }, o); }; /* refazer o desenho não anda com o sorteio */ const r2 = (a = 0, b = 1) => { se = (se * 16807) % 2147483647; return a + se / 2147483647 * (b - a); }, u2 = l => l[Math.floor(r2() * l.length) % l.length];
   const VERM = '#6f3a31', ESC = '#2b1b19', VERDE = '#8fb82c', AMAR = '#dfa314', AZUL = '#1763bf', BR = '#efeeea', FERR = '#8c3a1e', TUBO = () => liso('#1f5a3c', .5);
 
   /* ================= ajudantes ================= */
