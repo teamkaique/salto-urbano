@@ -83,7 +83,7 @@ window.Fases = function (T, city) {
       ficha(fx, fy, fz, nome, seg, dif, vel) { const g = new T.Group(), mt = vel ? M.fichaV : seg ? M.fichaS : M.ficha; g.add(new T.Mesh(tokGeo, mt), new T.Mesh(tokGeo2, mt)); g.position.set(fx, fy + 1.15, fz); world.add(g); L.fichas.push({ m: g, x: fx, y: fy + 1.15, z: fz, nome, seg, dif, vel: !!vel, got: false }); return B; },
       cp(f) {
         if (D === 2 && nCp++ % 2) return B; const zc = B.at(f), xx = cur.x + cur.w / 2 - .8; put(M.pole, cyl(.04, 3, 10), xx, cur.y + 1.5, zc); put(M.conc, cyl(.28, .14, 16), xx, cur.y + .07, zc);
-        const fl = new T.Mesh(new T.PlaneGeometry(1.1, .7, 10, 4), new T.MeshStandardMaterial({ color: city.C('#a8322a'), side: T.DoubleSide, roughness: .85 })); fl.position.set(xx - .58, cur.y + 2.6, zc); fl.castShadow = true; world.add(fl); L.cps.push({ x: cur.x, y: cur.y, z: zc, flag: fl, on: false }); return B;
+        const fl = new T.Mesh(new T.PlaneGeometry(1.1, .7, 10, 4), (city.vis ? city.vis.tecido : m => m)(new T.MeshStandardMaterial({ color: city.C('#a8322a'), side: T.DoubleSide, roughness: .95 }))); fl.position.set(xx - .58, cur.y + 2.6, zc); fl.castShadow = true; world.add(fl); L.cps.push({ x: cur.x, y: cur.y, z: zc, flag: fl, on: false }); return B;
       },
       finish(f) {
         const zc = B.at(f), hw = cur.w / 2 - .6; for (const e of [-1, 1]) { for (const a of [-.15, .15]) for (const b of [-.15, .15]) put(M.steel, cyl(.03, 4.4, 8), cur.x + e * hw + a, cur.y + 2.2, zc + b); for (let k = 0; k < 9; k++) put(M.steel, box(.42, .03, .03), cur.x + e * hw, cur.y + .3 + k * .5, zc, { rz: k % 2 ? .7 : -.7 }); put(M.conc, box(.8, .15, .8), cur.x + e * hw, cur.y + .075, zc); }
