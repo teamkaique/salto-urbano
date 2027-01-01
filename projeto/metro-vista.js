@@ -21,7 +21,7 @@ window.Metro.Vista = function (T, g) {
   const sol = new T.HemisphereLight(0xffe9c8, 0x54504a, .25); world.add(sol);
   /* a cidade em volta: tudo o que não é da linha. Bem dentro do túnel ela não aparece, e então nem é mandada para a placa */
   const minhas = new Set(MT.nomes.map(n => city.M[n])), fica = new Set([city.M.coin]), fora = []; let foraOn = true;
-  world.children.slice().forEach(o => { const ve = m => { if (m.isMesh && !minhas.has(m.material) && !fica.has(m.material) && !(m.parent && m.parent.isGroup && Object.values(C).includes(m.parent)) && !L.cps.some(c => c.flag === m)) fora.push(m); }; if (o.isGroup && (Object.values(C).includes(o) || L.fichas.some(f => f.m === o))) return; if (o.isGroup) o.traverse(ve); else ve(o); });
+  world.children.slice().forEach(o => { const ve = m => { if (m.isMesh && !m.userData.daCena /* fogo, poeira e estilhaços aparecem dentro do túnel */ && !minhas.has(m.material) && !fica.has(m.material) && !(m.parent && m.parent.isGroup && Object.values(C).includes(m.parent)) && !L.cps.some(c => c.flag === m)) fora.push(m); }; if (o.isGroup && (Object.values(C).includes(o) || L.fichas.some(f => f.m === o))) return; if (o.isGroup) o.traverse(ve); else ve(o); });
   for (const m of fora) m.userData.camV = m.layers.mask;
   function mostraFora(v) { if (v === foraOn) return; foraOn = v; for (const m of fora) m.layers.mask = v ? m.userData.camV : 0; if (city.ceu) city.ceu.visible = v; }
   const minhasM = []; world.children.forEach(o => { if (o.isMesh && minhas.has(o.material)) { o.geometry.computeBoundingBox(); minhasM.push({ m: o, z: o.geometry.boundingBox.max.z, l: o.layers.mask }); } }); let fundoZ = null;
