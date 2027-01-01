@@ -6,7 +6,10 @@
 window.Visual = function (T, renderer, low, ultra) {
   const SC = T.ShaderChunk, toque = matchMedia('(pointer:coarse)').matches;
   /* superfície fosca (reboco, concreto, asfalto) não mostra reflexo: usa a luz do céu que já foi lida, em vez de buscar o reflexo ponto a ponto. Vidro, metal e piso molhado continuam refletindo */
-  { const a = 'radiance += getLightProbeIndirectRadiance( /*specularLightProbe,*/ geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel );'; if (SC.lights_fragment_maps.includes(a)) SC.lights_fragment_maps = SC.lights_fragment_maps.replace(a, `#if defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectDiffuse )\n\t{ float fosco = smoothstep( .62, .78, material.specularRoughness ); if ( fosco < 1. ) radiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel ) * ( 1. - fosco ); radiance += iblIrradiance * RECIPROCAL_PI * fosco; }\n\t#else\n\t${a}\n\t#endif`); else console.warn('reflexo fosco indisponível'); }
+  { /* o comentário dentro do texto só existe na versão completa do three; na reduzida, que é a do jogo, ele não está lá */ const a = (/radiance \+= getLightProbeIndirectRadiance\([^;]*;/.exec(SC.lights_fragment_maps) || [''])[0]; if (a) SC.lights_fragment_maps = SC.lights_fragment_maps.replace(a, `#if defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectDiffuse )\n\t{\n\t#ifdef SEM_REFLEXO\n\tfloat fosco = 1.;\n\t#else\n\tfloat fosco = smoothstep( .62, .78, material.specularRoughness );\n\t#endif\n\tif ( fosco < 1. ) radiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel ) * ( 1. - fosco ); radiance += iblIrradiance * RECIPROCAL_PI * fosco; }\n\t#else\n\t${a}\n\t#endif`); else console.warn('reflexo fosco indisponível'); }
+  /* fachada do celular e mar: a luz que vem do céu inteiro também é conta (luzAmb), no lugar das leituras do ambiente */
+  { const a = (/iblIrradiance \+= getLightProbeIndirectIrradiance\([^;]*;/.exec(SC.lights_fragment_maps) || [''])[0]; if (a) SC.lights_fragment_maps = SC.lights_fragment_maps.replace(a, `#ifdef SEM_REFLEXO\n\tiblIrradiance += luzAmb( geometry.normal );\n\t#else\n\t${a}\n\t#endif`); else console.warn('luz do céu por conta indisponível'); }
+  const AMB = 'vec3 luzAmb(vec3 nv){vec3 n=(vec4(nv,0.)*viewMatrix).xyz;float s=max(dot(n,uSol)*.5+.5,0.);return 3.1416*(mix(uHor*.24+vec3(.16,.125,.115)*uN,mix(uHor,uZen,.36)*(1.-.12*uN)+vec3(.10,.10,.11)*(1.-uN),.5+.5*n.y)+uGlw*s*s*.22);}\n';
   /* rugosidade e metal vêm da mesma imagem: lê uma vez só. Se algum material usar imagens diferentes, a leitura separada continua valendo */
   SC.metalnessmap_fragment = 'float metalnessFactor = metalness;\n#ifdef USE_METALNESSMAP\n#if defined( USE_ROUGHNESSMAP ) && ! defined( METAL_SEPARADO )\nmetalnessFactor *= texelRoughness.b;\n#else\nmetalnessFactor *= texture2D( metalnessMap, vUv ).b;\n#endif\n#endif';
   /* perto do objeto a borda é nítida; longe dele, larga. Primeiro acha a altura de quem faz a sombra, depois abre o filtro na mesma medida */
@@ -41,7 +44,7 @@ window.Visual = function (T, renderer, low, ultra) {
       DirectionalLight directionalLight = directionalLights[ 0 ];
       getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      if ( directLight.visible && receiveShadow ) {
+      if ( directLight.visible && receiveShadow && dot( geometry.normal, directLight.direction ) > 0. ) { /* de costas para o sol já está no escuro: nem consulta */
         vec3 sq = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w; vec2 sb = abs( sq.xy - .5 ) * 2.;
         float sk = max( smoothstep( .80, .97, max( sb.x, sb.y ) ), step( .985, sq.z ) ), sh = 1.;
         #ifdef SOMBRA_LEVE
@@ -52,7 +55,7 @@ window.Visual = function (T, renderer, low, ultra) {
         #else
         if ( sk < 1. ) sh = ${low ? 'getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] )' : 'sombraMacia( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, vDirectionalShadowCoord[ 0 ], 26. )'}; // directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
         #if NUM_DIR_LIGHT_SHADOWS > 1
-        if ( sk > 0. ) sh = mix( sh, ${toque ? 'sombraLonge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] )' : 'getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] )'}, sk );
+        ${low ? /* a sombra dos prédios não cai no caminho da corrida (12 m no meio da cidade): ele fica sempre no sol, para se ler bem onde pisar */ 'sh = mix( sh, 1., sk ); float foraR = smoothstep( 9., 14., abs( cameraPosition.x - dot( viewMatrix[ 0 ].xyz, vViewPosition ) ) ); if ( foraR > 0. ) sh = min( sh, mix( 1., sombraLonge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] ), foraR ) );' : `if ( sk > 0. ) sh = mix( sh, ${toque ? 'sombraLonge( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, vDirectionalShadowCoord[ 1 ] )' : 'getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] )'}, sk );`}
         #endif
         #endif
         directLight.color *= sh;
@@ -63,7 +66,7 @@ window.Visual = function (T, renderer, low, ultra) {
   }
 
   /* ---------- materiais que conhecem a posição no mundo ---------- */
-  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
+  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
   const NL = low ? 5 : ultra && !toque ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
   const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
@@ -91,16 +94,18 @@ window.Visual = function (T, renderer, low, ultra) {
      livre: a textura não tem desenho alinhado, então uma segunda leitura deslocada entra e sai por manchas, e a repetição some */
   function foto(nome, o = {}) {
     const f = o.tex || tx.foto(nome), m = new T.MeshStandardMaterial({ map: f.cor, normalMap: f.nra, roughness: o.rug ?? 1, metalness: o.metal ?? 0, envMapIntensity: o.env ?? 1, color: o.cor ? new T.Color(o.cor).convertSRGBToLinear() : 0xffffff }), n = o.forca ?? 1; m.normalScale.set(n, n);
-    return mundo(m, `foto${o.livre && !low ? 1 : 0}${o.ferro ? 1 : 0}${o.nerv ? 1 : 0}${o.lam ? 'L' + (o.dess || '') : ''}${o.limpo ? 'C' : ''}`, [
+    return mundo(m, `foto${o.livre && !low ? 1 : 0}${o.ferro ? 1 : 0}${o.nerv ? 1 : 0}${o.lam ? 'L' + (o.dess || '') : ''}${o.limpo ? 'C' : ''}${o.gasto ? 'G' : ''}`, [
       ['map_fragment', `vec2 uF=vUv*uEsc;vec4 nra=texture2D(normalMap,uF),cf=texture2D(map,uF);
         ${o.livre && !low ? 'float tk=smoothstep(.40,.60,texture2D(tRu,uF*.19+.13).r);if(tk>.004){vec2 uB=uF*.93+vec2(.37,.61);vec4 nB=texture2D(normalMap,uB),cB=texture2D(map,uB);cf=mix(cf,cB,tk);nra=mix(nra,nB,tk);}' : ''}
         cf=mapTexelToLinear(cf);diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061+vWP.y*.004).r*.62+texture2D(tRu,vec2(vWP.x+vWP.z*.6,vWP.z-vWP.x*.4+vWP.y*1.7)*.021).r*.38;diffuseColor.rgb*=.74+.52*mz;}${MOLHA}
+        ${o.gasto ? `/* parede de rua: escorrido de chuva, tinta descascada em placas e barro respingado no pé */ {float lat=1.-smoothstep(.35,.6,abs(vWN.y)),ax=abs(vWN.x)>.5?vWP.z:vWP.x,al=vWP.y-uPe,${low ? 'e1,e2,n3,n4;{vec2 qa=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).rg,qb=texture2D(tRu,vec2(ax,vWP.y)*.053+.21).rg;e1=qa.x;e2=.36+.28*qa.y;n4=qb.x;n3=.36+.28*qb.y;}' : 'e1=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).r,e2=texture2D(tRu,vec2(ax*.71+.3,vWP.y*.022)).r,n3=texture2D(tRu,vec2(ax,vWP.y)*.13).r,n4=texture2D(tRu,vec2(ax,vWP.y)*.047+.21).r;'}
+        float tin=lat*smoothstep(.62,.66,n4*.62+n3*.38);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.365,.32)*(.75+.5*cf.g),tin*.85);diffuseColor.rgb*=1.-lat*.36*smoothstep(.52,.78,e1*.62+e2*.38);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.50,.40)+vec3(.022,.016,.010),lat*.80*smoothstep(1.35,0.,al+(n3-.5)*1.7)*step(-.6,al));}` : ''}
         ${o.lam ? `/* esgoto: escorridos na parede, faixa encharcada perto da água e limo */ float esc=(1.-chao)*smoothstep(.50,.74,texture2D(tRu,vec2((vWP.x+vWP.z)*.21,vWP.y*.012)).r*.72+texture2D(tRu,vec2((vWP.x-vWP.z)*.63,vWP.y*.03)).r*.28),um=smoothstep(1.05,.05,vWP.y-uAgY+(cf.r-.3)*.6)*step(-900.,uAgY),limo=um*smoothstep(.42,.66,texture2D(tRu,vWP.zy*.09+vWP.x*.07).r);float enc=clamp(max(esc*.75,um)+chao*.45*smoothstep(.40,.60,texture2D(tRu,vWP.xz*.045).r),0.,1.);${o.limpo ? 'enc*=.10;limo=0.;' : ''}${o.dess ? `diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,${(1 - o.dess).toFixed(2)});` : ''}diffuseColor.rgb*=1.-.52*enc;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.12,.50),limo*.8);` : ''}`, 1],
       ['roughnessmap_fragment', `float roughnessFactor=clamp(roughness*nra.b,.03,1.);${SECA}${o.lam ? 'roughnessFactor*=1.-.62*enc;' : ''}`, 1],
       ['metalnessmap_fragment', o.ferro ? 'float metalnessFactor=metalness*smoothstep(.55,.35,nra.b*roughness+.0);' : 'float metalnessFactor=metalness;', 1],
       ['normal_fragment_maps', `{vec3 mapN=vec3(nra.xy*2.-1.,0.);mapN.xy*=normalScale;${o.nerv ? 'float nv=fract(vUv.x*2.)-.5;mapN.x+=clamp(nv*24.,-1.,1.)*exp(-nv*nv*420.)*1.6;' : ''}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);}${PLANA}`, 1],
       ['aomap_fragment', 'float vao=mix(nra.a,1.,poca);reflectedLight.indirectDiffuse*=vao;reflectedLight.indirectSpecular*=mix(vao*vao,1.,metalnessFactor*.5);reflectedLight.directDiffuse*=.5+.5*vao;', 1], ...(o.lam ? [['lights_fragment_end', LAM.replace('CAUSTICA', CAUS), 1]] : []),
-    ], { uEsc: { value: o.esc ?? 1 }, cab: 'uniform float uEsc;\n' + (o.lam ? LAMC : '') });
+    ], { uEsc: { value: o.esc ?? 1 }, uPe: { value: o.gasto === true ? -60 : o.gasto || 0 }, cab: 'uniform float uEsc' + (o.gasto ? ',uPe' : '') + ';\n' + (o.lam ? LAMC : '') });
   }
   /* água de canal: escura, com ondulação que corre no sentido da corrente, espuma e brilho de cada lâmpada. onda: a malha traz a quantidade de espuma em cada ponto */
   function canal(o = {}) {
@@ -140,7 +145,7 @@ window.Visual = function (T, renderer, low, ultra) {
     ], { tC: { value: k.cor }, tCN: { value: k.nra }, cab: 'uniform sampler2D tC,tCN;\n' });
   }
   /* fachadas: onde o mapa marca vidro, o raio entra e acha parede, chão e teto da sala. Onde marca parede (vermelho), entra a foto do material, no tamanho certo */
-  const fachada = (m, larga, det) => { m.vertexColors = true; const f = det && !(low && det[0] !== 'tijolo') ? tx.foto(det[0]) : null; return mundo(m, 'fach' + larga + low + (f ? det[2] ? 'x' : 'd' : ''), [
+  const fachada = (m, larga, det) => { if (low) return fachadaLeve(m, larga, det); m.vertexColors = true; const f = det && !(low && det[0] !== 'tijolo') ? tx.foto(det[0]) : null; return mundo(m, 'fach' + larga + low + (f ? det[2] ? 'x' : 'd' : ''), [
     ['map_fragment', `float par=0.;vec4 nD=vec4(.5,.5,1.,1.);${f ? `{vec2 uD=vUv*uDe;par=texture2D(roughnessMap,vUv).r;nD=texture2D(tDN,uD);vec3 cD=mapTexelToLinear(texture2D(tD,uD)).rgb;${det[2] ? 'diffuseColor.rgb=mix(diffuseColor.rgb,cD,par);' : 'diffuseColor.rgb*=mix(vec3(1.),clamp(cD/uMe,0.,1.9),par);'}}` : ''}
       {float mz=texture2D(tRu,vec2(vWP.x+vWP.z,vWP.y*.35)*.0085).r*.55+texture2D(tRu,vec2(vWP.x+vWP.z,vWP.y*.10)*.045).r*.45;diffuseColor.rgb*=.76+.46*mz;}`],
     ['metalnessmap_fragment', `float vidro=smoothstep(.55,.95,metalnessFactor);metalnessFactor*=1.-vidro;roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*(.55+.5*nD.b),par),.045,vidro);diffuseColor.rgb*=1.-vidro;
@@ -165,15 +170,69 @@ window.Visual = function (T, renderer, low, ultra) {
     ['lights_fragment_end', low ? '' : `if(vidro>.5&&uCuK>.01){vec3 ve=normalize(vWP-cameraPosition),nw=inverseTransformDirection(normal,viewMatrix),rr=reflect(ve,nw);vec3 o=vWP-uCuP;float raio=90.,bb=dot(o,rr),cc=dot(o,o)-raio*raio,di=bb*bb-cc;vec3 dr=di>0.?o+rr*(-bb+sqrt(di)):rr;float fr=.045+.955*pow(1.-clamp(-dot(ve,nw),0.,1.),5.);vec3 cx=textureCube(uCubo,vec3(-dr.x,dr.yz)).rgb;float pe=uCuK*smoothstep(130.,50.,length(o));reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(cx,vec3(12.))*(fr*1.35+.05),pe*vidro);}`],
     ['aomap_fragment', 'float vaoF=mix(1.,nD.a,par);reflectedLight.indirectDiffuse*=vaoF;reflectedLight.indirectSpecular*=vaoF;'],
   ], { ...(f ? { tD: { value: f.cor }, tDN: { value: f.nra }, uDe: { value: det[1] }, uMe: { value: new T.Color(...det[3]) } } : {}), cab: 'uniform samplerCube uCubo;uniform vec3 uCuP;uniform float uCuK;\n' + (f ? 'uniform sampler2D tD,tDN;uniform float uDe;uniform vec3 uMe;\n' : '') }); };
-  /* mar: duas ondulações cruzadas, raso claro perto da areia e fundo escuro */
-  function mar(normal, xAreia) {
-    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .09, metalness: 0, normalMap: normal, envMapIntensity: 1.25 });
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, G, { uX: { value: xAreia } }); s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = 'varying vec3 vWP;uniform float uT,uX,uN;\n' + s.fragmentShader.replace('#include <map_fragment>', `float fun=smoothstep(0.,130.,vWP.x-uX);diffuseColor.rgb=mix(vec3(.08,.34,.34),vec3(.004,.050,.085),pow(fun,.5))*(1.-.86*uN);
-        float on=sin((vWP.x-uX)*.42+uT*.9+sin(vWP.z*.05)*2.2+sin(vWP.z*.17)*.6);float esp=smoothstep(.86,.99,on)*(1.-smoothstep(4.,34.,vWP.x-uX));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86),esp*.8+.7*(1.-smoothstep(0.,2.2+on,vWP.x-uX)));`)
-        .replace('#include <normal_fragment_maps>', `{vec3 a=texture2D(normalMap,vWP.xz*.045+uT*vec2(.012,.007)).xyz*2.-1.,b=texture2D(normalMap,vWP.xz*.013-uT*vec2(.004,.006)).xyz*2.-1.,c=texture2D(normalMap,vWP.xz*.21+uT*vec2(-.03,.024)).xyz*2.-1.;
-        float lj=length(vWP-cameraPosition),k=mix(.55,.13,smoothstep(40.,700.,lj));vec2 n=(a.xy+b.xy*1.2+c.xy*.5*(1.-smoothstep(60.,220.,lj)))*k;normal=normalize((viewMatrix*vec4(n.x,1.,n.y,0.)).xyz);}`); };
-    m.customProgramCacheKey = () => 'mar'; return m;
+  /* fachada do celular: o mesmo desenho, sem as leituras caras do reflexo do ambiente. A sala atrás do vidro e o que o vidro espelha (céu, nuvem e os prédios do outro lado da rua) são só conta.
+     det: a foto que dá grão à parede. No celular os rebocos usam a do concreto, que já está na memória */
+  const fachadaLeve = (m, larga, det) => { m.vertexColors = true; const tij = !!det && det[0] === 'tijolo', f = det ? tx.foto(tij ? 'tijolo' : 'concreto') : null, me = tij ? [1, 1, 1] : [.40, .37, .33]; return mundo(m, 'fachL' + larga + (f ? tij ? 'x' : 'd' : ''), [
+    ['map_fragment', `vec4 rmx=texture2D(roughnessMap,vUv),nD=vec4(.5,.5,1.,1.);float par=rmx.r,vidro=smoothstep(.55,.95,rmx.b);diffuseColor.rgb*=mapTexelToLinear(texture2D(map,vUv)).rgb;
+      ${f ? `{vec2 uD=vUv*uDe;vec3 cD=mapTexelToLinear(texture2D(tD,uD)).rgb;${tij ? 'nD=texture2D(tDN,uD);diffuseColor.rgb=mix(diffuseColor.rgb,cD,par);' : 'diffuseColor.rgb*=mix(vec3(1.),clamp(cD/uMe,0.,1.9),par);'}}` : ''}
+      /* manchas grandes, e chuva que escorre do alto do prédio e do parapeito de cada andar */
+      {float a1=texture2D(tRu,vec2(vWP.x+vWP.z,vWP.y*.35)*.0085).r,a2=texture2D(tRu,vec2(vWP.x+vWP.z,vWP.y*.10)*.045).r;diffuseColor.rgb*=.76+.46*(a1*.55+a2*.45);diffuseColor.rgb*=1.-par*.62*smoothstep(.44,.66,a2)*(.30+.70*smoothstep(-.8,0.,vUv.y));}`, 1],
+    ['roughnessmap_fragment', 'float roughnessFactor=mix(rmx.g*mix(1.,.55+.5*nD.b,par),.045,vidro);', 1],
+    ['metalnessmap_fragment', `float metalnessFactor=rmx.b*(1.-vidro);diffuseColor.rgb*=1.-vidro;
+      vec2 cu=vUv*vec2(${larga ? '2.' : '4.'},4.),cel=floor(cu),pc=cu-cel;vec2 pz=floor(vUv*8.)+floor(vWP.xz*.02);float hs=vh(cel+floor(vWP.xz*.015)*17.),dj=max(fwidth(cu.x),fwidth(cu.y));`, 1],
+    ['normal_fragment_maps', `{vec3 mapN=texture2D(normalMap,vUv).xyz*2.-1.;mapN.xy=mapN.xy*(1.-vidro)+(nD.xy*2.-1.)*par;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);normal=normalize(normal+(viewMatrix*vec4(vh(pz)-.5,vh(pz+9.)-.5,vh(pz+31.)-.5,0.)).xyz*.014*vidro);}`, 1],
+    ['emissivemap_fragment', `vec3 refV=vec3(0.);if(vidro>.01){
+      vec3 de=vWP-cameraPosition;float L=length(de);vec3 vd=de/L,tn=normalize(cross(vec3(0.,1.,0.),vWN));float fz=max(.16,-dot(vd,vWN)),h2=fract(hs*13.7),h3=fract(hs*41.3),perto=smoothstep(.40,.16,dj);
+      /* a sala: parede do fundo com quadro e móvel, lados e teto; no meio dela, gente, planta ou luminária */
+      vec2 rr=vec2(dot(vd,tn)*${larga ? '.5' : '1.'},vd.y)/fz,w=pc+rr*(.42+.3*h3);vec3 pare=mix(vec3(.62,.56,.47),mix(vec3(.45,.55,.58),vec3(.72,.66,.60),h3),h2),cr=pare;
+      if(perto>.02){float fun=step(0.,w.x)*step(w.x,1.)*step(0.,w.y)*step(w.y,1.);cr*=mix(w.y>1.?1.2:w.y<0.?.34:.60,1.,fun);
+      {vec2 qd=abs(w-vec2(.385+h2*.2,.63))-vec2(.165,.15);float mq=max(qd.x,qd.y);cr=mix(cr,mix(vec3(.34,.38,.36),vec3(.52,.36,.22),h3)*(.55+.6*vn(w*vec2(150.,190.)+h3*90.))*(1.-.7*step(-.022,mq)),fun*step(mq,0.));}cr*=1.-.65*fun*step(w.y,.30)*step(.12,w.x)*step(w.x,.88-h2*.3);
+      if(h2>.55){vec2 e=pc+rr*.26-vec2(.28+.44*h3,0.);float g1=h2>.78?max(step(length((e-vec2(0.,.52))*vec2(1.25,1.)),.055),step(abs(e.x),.10-.05*smoothstep(.30,.48,e.y))*step(e.y,.47)):max(step(length((e-vec2(0.,.33))*vec2(1.,.75)),.02+.17*vn(e*210.+h3*50.)),step(abs(e.x),.012)*step(e.y,.25));cr=mix(cr,h2>.78?mix(vec3(.16,.13,.18),vec3(.34,.20,.14),h3):vec3(.075,.12,.05),g1);}}
+      float cort=step(.45,h3)*(1.-step(.08+.26*h2,pc.x)*step(pc.x,.92-.26*h2));cr=mix(cr,mix(vec3(.80,.76,.68),vec3(.52,.55,.58),h2)*(.75+.25*sin(pc.x*70.)*perto),cort*.9);
+      float per=step(h2,.35)*step(1.-.18-h3*.6,pc.y);cr=mix(cr,vec3(.74,.71,.65)*(.86+.14*(step(.35,fract(pc.y*26.))*2.-1.)*perto),per);cr=mix(mix(pare*.6,vec3(.7,.67,.61),max(cort*.6,per)),cr,perto);
+      float acesa=step(.56,hs)*uN;vec3 luz=mix(vec3(1.,.58,.27),mix(vec3(1.,.80,.55),vec3(.70,.84,1.),step(.86,h2)),h3)*(.55+.75*h2);
+      totalEmissiveRadiance=vidro*cr*(uAmb*(.20+.16*max(cort,per))+acesa*luz*1.15);
+      /* o espelho: o raio que bate no vidro sai e acha o céu, ou o prédio em frente, a uma rua de distância */
+      vec3 nw=inverseTransformDirection(normal,viewMatrix),rf=reflect(vd,nw);float fr=1.-clamp(-dot(vd,nw),0.,1.);fr=.05+.95*fr*fr*fr*fr*fr;float yr=max(rf.y,0.),so=max(dot(rf,uSol),0.);vec3 c=mix(uHor,uZen,1.-exp(-yr*3.1))+uGlw*so*so*so*so*so*.45;
+      #if __VERSION__ >= 300
+        c=mix(c,(vec3(1.25,1.22,1.18)*(1.-.95*uN)+uGlw*.3)*(.55+.45*uHor.b),smoothstep(.48,.68,textureLod(tRu,rf.xz/(yr+.30)*.10+.3,1.).r)*.7*smoothstep(.02,.2,rf.y));
+      #endif
+      float tr=38./max(dot(rf,vWN),.05);vec3 q=vWP+rf*tr;float la=dot(q,tn),qi=floor(la/17.),tp=-24.+36.*vh(vec2(qi,floor(dot(vWP,vWN)*.02)+5.));vec2 gj=vec2(la,q.y)/3.,fj=fract(gj);float jn=mix(.4,smoothstep(.18,.32,fj.x)*smoothstep(.82,.68,fj.x)*smoothstep(.20,.36,fj.y)*smoothstep(.88,.72,fj.y),.75*smoothstep(95.,35.,L));
+      vec3 cp=mix(uHor*.42+uGlw*.10,uHor*.20,jn)*(.62+.45*vh(vec2(qi,2.)));cp+=uN*vec3(1.1,.72,.40)*jn*step(.62,vh(floor(gj)))*.35;c=mix(c,cp,smoothstep(-1.2,1.2,tp-q.y)*.80);refV=c*(fr*1.5+.09)*(1.-.8*acesa);}`],
+    ['lights_physical_fragment', 'material.specularColor=mix(material.specularColor,vec3(.115,.128,.138),vidro);'],
+    ['lights_fragment_end', 'reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,refV,vidro);'],
+    ['aomap_fragment', 'float vaoF=mix(1.,nD.a,par)*mix(1.,.34+.66*smoothstep(-62.,-8.,vWP.y),uVao);reflectedLight.indirectDiffuse*=vaoF;reflectedLight.indirectSpecular*=mix(vaoF,1.,vidro);'],
+  ], { ...(f ? { tD: { value: f.cor }, tDN: { value: f.nra }, uDe: { value: det[1] }, uMe: { value: new T.Color(...me) } } : {}), cab: '#define SEM_REFLEXO\nuniform vec3 uHor,uZen,uGlw,uSol;uniform float uVao;\n' + AMB + (f ? 'uniform sampler2D tD,tDN;uniform float uDe;uniform vec3 uMe;\n' : '') }); };
+  /* relevo da onda, feito por conta: soma de 46 ondas que se repetem sem emenda. rg: inclinação, b: altura */
+  let ondaTx = null; function relevoOnda() {
+    if (ondaTx) return ondaTx; const N = low ? 128 : 256, d = new Uint8Array(N * N * 4), hx = new Float32Array(N * N), hz = new Float32Array(N * N), hh = new Float32Array(N * N), sen = Float32Array.from({ length: N }, (_, i) => Math.sin(i / N * 2 * Math.PI)); let s = 9, mx = 0; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 46; k++) { const r = 1.5 + Math.pow(rn(), 1.5) * 20, a = (rn() - .5) * 2.5 + (k % 5 ? 0 : 2), fx = Math.round(Math.cos(a) * r), fz = Math.round(Math.sin(a) * r), q = Math.hypot(fx, fz); if (!q) continue; const am = Math.pow(q, -1.15), ph = rn() * N | 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = (fx * x + fz * y + ph) % N, u = t < 0 ? t + N : t, S = sen[u], c = sen[(u + N / 4) % N], sh = 1 + .35 * S, i = y * N + x; hx[i] += am * fx * c * sh; hz[i] += am * fz * c * sh; hh[i] += am * S; } }
+    for (let i = 0; i < N * N; i++) mx = Math.max(mx, Math.abs(hh[i])); for (let i = 0; i < N * N; i++) { const nx = -hx[i] * .115, nz = -hz[i] * .115, l = 1 / Math.hypot(nx, nz, 1); d[i * 4] = 128 + nx * l * 127; d[i * 4 + 1] = 128 + nz * l * 127; d[i * 4 + 2] = 128 + hh[i] / mx * 127; d[i * 4 + 3] = 255; }
+    ondaTx = new T.DataTexture(d, N, N, T.RGBAFormat); ondaTx.wrapS = ondaTx.wrapT = T.RepeatWrapping; ondaTx.magFilter = T.LinearFilter; ondaTx.minFilter = T.LinearMipmapLinearFilter; ondaTx.generateMipmaps = true; ondaTx.anisotropy = low ? 4 : 8; ondaTx.needsUpdate = true; return ondaTx;
+  }
+  /* mar visto dos telhados: onda em três tamanhos, manchas de vento, raso claro na beira, linhas de espuma que quebram na areia e o brilho do sol na água.
+     O céu espelhado é conta, e não leitura do reflexo do ambiente: sai mais nítido e custa menos */
+  function mar(xAreia) {
+    const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, G, { uX: { value: xAreia }, tOn: { value: relevoOnda() } }); s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader = '#define SEM_REFLEXO\nvarying vec3 vWP;uniform float uT,uX,uN,uMol;uniform sampler2D tRu,tOn;uniform vec3 uHor,uZen,uGlw,uSol;\n' + AMB + s.fragmentShader.replace('#include <map_fragment>', `vec3 vd=vWP-cameraPosition;float di=length(vd);vd/=di;vec2 p=vWP.xz;float b0=vWP.x-uX;if(b0<-60.)b0=-b0-60.;
+          vec3 a1=texture2D(tOn,p*.041+uT*vec2(-.010,.006)).xyz,a2=texture2D(tOn,p*vec2(.131,-.117)+uT*vec2(-.022,-.017)).xyz,a3=texture2D(tOn,p*.0093+uT*vec2(-.0024,.0012)).xyz;vec4 ven=texture2D(tRu,p*vec2(.0011,.0017)+uT*.0006),ru=texture2D(tRu,p*.045+uT*.006);
+          float vt=smoothstep(.36,.64,ven.r),k1=smoothstep(900.,90.,di),k2=smoothstep(330.,40.,di);vec2 g=((a1.xy-.5)*(.35+.65*k1)+(a2.xy-.5)*.62*k2)*(.55+.75*vt)+(a3.xy-.5)*.9;float alt=a1.z*.45+a2.z*.2+a3.z*.35;
+          /* onda que chega na beira: crista que anda para a areia, quebra e some */
+          float b=b0+(ru.g-.5)*7.,fa=fract(b*.058+uT*.075+ru.g*.25),cr=smoothstep(.0,.10,fa)*smoothstep(.44,.12,fa)*smoothstep(44.,10.,b)*smoothstep(-1.5,1.5,b);g.x+=cr*.4;
+          vec3 nAg=normalize(vec3(g.x*1.25,1.,g.y*1.25));float fu=1.-exp(-max(b0+(alt-.5)*9.,0.)*.030);
+          vec3 c=mix(vec3(.060,.36,.31),vec3(.004,.060,.092),fu);c*=1.-.45*smoothstep(.52,.74,texture2D(tRu,p*.013+.3).r)*(1.-fu);c+=vec3(.010,.055,.050)*smoothstep(.55,.80,alt)*(.4+.6*vt);
+          float bo=texture2D(tRu,p*.31+g*.05+uT*.012).r,esp=clamp((smoothstep(2.6,.0,abs(b-1.6-sin(uT*.5+vWP.z*.06)*1.4))*.95+cr*.9)*smoothstep(.40,.62,bo+cr*.12),0.,1.);esp=max(esp,smoothstep(.70,.84,alt)*vt*smoothstep(.50,.66,bo)*smoothstep(700.,160.,di)*smoothstep(12.,40.,b0)*.55);
+          c=mix(vec3(.30,.25,.17),c,smoothstep(-.5,3.2,b-sin(uT*.5+vWP.z*.06)*1.4));diffuseColor.rgb=mix(c,vec3(.80,.84,.84),esp)*(1.-.55*uN);`)
+        .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(nAg,0.)).xyz);')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          {vec3 r=reflect(vd,nAg);r.y=abs(r.y);float f=1.-clamp(-dot(vd,nAg),0.,1.);f=.02+.80*f*f*f*f*f;vec3 ce=mix(uHor,uZen,1.-exp(-r.y*3.1));ce=mix(ce,(vec3(1.05,1.03,1.)*(1.-.94*uN)+uGlw*.25)*(.35+.65*uHor.b),smoothstep(.46,.66,texture2D(tRu,r.xz/(r.y+.30)*.10+.3).r)*.45);
+            reflectedLight.indirectSpecular=ce*f*(1.-esp);
+            #if NUM_DIR_LIGHTS > 0
+              vec3 so=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz;float q=max(dot(normalize(vec3(r.x,r.y*.55+.02,r.z)),normalize(vec3(so.x,so.y*.55+.02,so.z))),0.);reflectedLight.directSpecular=directionalLights[0].color*(pow(q,420.)*1.6+pow(q,48.)*(.05+.22*smoothstep(.60,.86,a2.z*.5+a1.z*.5)))*(1.-esp)*(1.-.8*uMol);
+            #endif
+          }`); };
+    m.customProgramCacheKey = () => 'mar2'; return m;
   }
 
   /* ---------- céu ---------- */
