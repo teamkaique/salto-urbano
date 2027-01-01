@@ -206,7 +206,7 @@ window.Espetaculo = function (T, scene, city, low) {
     return {
       lista: l, get i() { return i; }, get D() { return c().D; }, get zA() { return c().zA; }, get zB() { return c().zB; }, get atos() { return c().atos; }, T0: .2, get T2() { return c().T2; }, get frente() { return c().frente; }, get tempoDe() { return c().tempoDe; }, get t() { return c().t; }, set t(v) { c().t = v; }, get ativo() { return c().ativo; }, get caiu() { return c().caiu; }, comecar() { c().comecar(); }, em(v) { c().em(v); },
       passar(z) { foco = null; while (i < l.length - 1 && z < Ds[i + 1].gat) { if (!l[i].ativo) l[i].t = 60; i++; } },
-      outras(dt, camZ) { foco = null; l.forEach((d, k) => { d.esconder(camZ - Ds[k].gat > 240 || camZ < fim[k] - 90); if (k !== i && d.ativo) { d.t += dt; d.em(d.t); } }); },
+      outras(dt, camZ) { foco = null; l.forEach((d, k) => { d.esconder(camZ - Ds[k].gat > (Ds[k].longe ?? 240) || camZ < fim[k] - 90); if (k !== i && d.ativo) { d.t += dt; d.em(d.t); } }); },
       clima(v, camZ, simples) { const k = foco ?? i, n = l[k].D.nevoa; return l[k > 0 && !(n && l[k].t > n.t0) ? k - 1 : k].clima(l[k > 0 && !(n && l[k].t > n.t0) ? k - 1 : k].t, camZ, simples); },
       /* o replay volta no tempo: um número só guarda qual destruição e em que instante */
       get codigo() { return i * 1000 + Math.min(900, l[i].t + 1); }, voltar(cod) { if (cod === undefined) return; const k = Math.max(0, Math.min(l.length - 1, Math.floor(cod / 1000))), v = cod - k * 1000 - 1; foco = k; l.forEach((d, j) => { d.esconder(Math.abs(j - k) > 2); d.em(j < k ? 400 : j === k ? v : -1); }); l[k].tv = v; },

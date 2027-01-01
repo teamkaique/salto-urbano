@@ -7,7 +7,7 @@ window.Metro = function (T, q) {
   let sem = 17; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); };
   const MT = window.MetroMateria(T, city), { kx, kq, kc } = MT, doc = MT.real, NC = { cast: false };
   /* concreto, peças e trens saem num lote só por trecho, com ou sem sombra conforme o lugar: dentro do túnel e da estação não há sol */
-  let C = null; const put = (m, g, x, y, z, o = {}) => q.put(m, g, x, y, z, m === M.mtKit || m === M.mtTrem ? { ...o, cast: !(C && (C.tipo === 'tunel' || C.tipo === 'estacao')) } : m === M.mtConc ? { ...o, cast: true } : o);
+  let C = null, semSombra = false; const put = (m, g, x, y, z, o = {}) => q.put(m, g, x, y, z, m === M.mtKit || m === M.mtTrem ? { ...o, cast: !semSombra && !(C && (C.tipo === 'tunel' || C.tipo === 'estacao')) } : m === M.mtConc ? { ...o, cast: true } : o);
   const novo = (n, f) => { if (!M[n]) { M[n] = f(); if (city.compart) city.compart.add(M[n]); } };
   const placa = (n, txt, cor = '#1f7f86') => novo(n, () => { if (!doc) return M.dark; const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.fillRect(0, 138, 1024, 8); g.font = '700 92px "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 512, 76); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return new T.MeshStandardMaterial({ map: t, roughness: .5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); });
   const NV = [[8.9, 11.6], [9.9, 13.2], [10.8, 14.6]][D]; L.linhas = { x: X, v: z => mix(NV[0], NV[1], clamp(z / (L.fimZ || -1200), 0, 1)), vindos: [], fechados: [], y: 0,
@@ -50,7 +50,7 @@ window.Metro = function (T, q) {
     else if (k === 7) { p1('verde', .7, .62, 1.2, X0, y0 + .31, z, {}); quad('perigo', .56, .46, X0 - e * .36, y0 + .33, z, { ry: -e * PI / 2 }); }
     else { p1('metal', .06, 1.5, .06, X0, y0 + .75, z, {}); p1('preto', .3, .7, .22, X0, y0 + 1.6, z, {}); luz(k % 2 ? 'verm' : 'verde', box(.14, .14, .05), X0, y0 + 1.75, z + .13, NC); }
   }
-  const DS = window.Metro.Desastres(T, { ...q, put, get x() { return q.x; }, get y() { return q.y; } }, { MT, X, W2, p1, luz, vagao, sanfona });
+  const DS = window.Metro.Desastres(T, { ...q, put, get x() { return q.x; }, get y() { return q.y; } }, { MT, X, W2, p1, luz, vagao, sanfona, sombra: v => { semSombra = !v; } });
   const B = {
     fase(n) { L.regioes.push({ z: q.z, n }); return q.B; },
     /* ---------- cenários ---------- */
@@ -141,7 +141,7 @@ window.Metro.FASE = { name: 'Último Metrô', lema: 'Três linhas e um guarda at
   B.patio(124).posto(4).sinal(6, 2).trem(18, 0, 3, { rampa: true, moedas: 8 }).vindo(34, 2).barreira(26, 1).linha(30, 50, 1, 5).cancela(42, 1).cancela(56, 1).passe(52, 0, 'Teto do vagão', 3.12).vindo(80, 2).barreira(74, 0).linha(64, 78, 1, 4).trem(84, 1, 2).linha(84, 96, 0, 3).barreira(100, 0).salto(100, 0).linha(110, 120, 0, 3);
   /* ---- 2. túnel: sempre há uma linha com trem vindo ---- */
   B.fase('Túnel da Linha 3').tunel(132).boca('LINHA 3').posto(5).sinal(4, 0).vindo(38, 0).linha(16, 34, 1, 4).barreira(40, 1).salto(40, 1).cancela(56, 1).linha(44, 58, 2, 3).trem(66, 1, 2, { rampa: true, moedas: 6 }).barreira(74, 2).vindo(84, 0, { n: 2 }).linha(80, 92, 2, 4).trem(100, 2, 1).linha(98, 112, 1, 4).barreira(118, 1).salto(118, 1);
-  B.gas(62, -1); dif(1, () => B.barreira(26, 2).cancela(90, 2).barreira(16, 0, 1).cancela(16, 2)); dif(2, () => B.barreira(106, 1));
+  B.gas(62, 1); dif(1, () => B.barreira(26, 2).cancela(90, 2).barreira(16, 0, 1).cancela(16, 2)); dif(2, () => B.barreira(106, 1));
   B.tunel(128).posto(6).sinal(5, 1).linha(12, 30, 2, 5).vindo(40, 1).barreira(34, 2).salto(34, 2).trem(50, 2, 2, { rampa: true, moedas: 6 }).barreira(56, 0).salto(56, 0).cancela(72, 0).vindo(84, 1, { n: 2 }).linha(74, 88, 0, 4).trem(94, 0, 2).linha(90, 104, 2, 4).cancela(112, 2).tetoCai(42, 0).barreira(102, 2).salto(102, 2);
   dif(1, () => B.barreira(28, 0).barreira(92, 2).cancela(18, 2)); dif(2, () => B.barreira(84, 0));
   /* ---- 3. estação: gente na plataforma olhando ---- */
