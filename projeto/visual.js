@@ -42,7 +42,11 @@ window.Visual = function (T, renderer, low, ultra) {
     }`, 'shadowmap_pars_fragment: sombra macia'), '#ifdef USE_SHADOWMAP', `#ifndef SOMBRAS\n#define SOMBRAS ${toque ? ultra ? 14 : 10 : ultra ? 26 : 14}\n#endif\n#ifdef USE_SHADOWMAP`, 'shadowmap_pars_fragment: quantidade de leituras');
   { // sombra em duas distâncias: luz 0 desenha perto, luz 1 (apagada) só empresta a sombra de longe
     const a = SC.lights_fragment_begin, i = a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), j = a.indexOf('#endif', a.indexOf('#pragma unroll_loop_end', i)) + 6;
+<<<<<<< HEAD
     if (i < 0 || !a.includes('RE_Direct( directLight, geometry, material, reflectedLight );')) console.error('[troca] não encaixou: lights_fragment_begin: sombra em duas distâncias'); else SC.lights_fragment_begin = a.slice(0, i).replace(/RE_Direct\( directLight, geometry, material, reflectedLight \);/g, 'if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+=======
+    if (i < 0) console.warn('sombra distante indisponível'); else SC.lights_fragment_begin = a.slice(0, i).replace('getPointDirectLightIrradiance( pointLight, geometry, directLight );', /* lâmpada apagada: a conta inteira é pulada. O número de luzes não muda nunca, porque mudar obriga a placa a preparar todos os desenhos de novo, e isso trava a corrida */ 'if ( pointLight.color.r + pointLight.color.g + pointLight.color.b <= 0. ) { directLight.color = vec3( 0. ); directLight.visible = false; } else { getPointDirectLightIrradiance( pointLight, geometry, directLight ); }').replace(/RE_Direct\( directLight, geometry, material, reflectedLight \);/g, 'if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+>>>>>>> c73ee15
       DirectionalLight directionalLight = directionalLights[ 0 ];
       getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0

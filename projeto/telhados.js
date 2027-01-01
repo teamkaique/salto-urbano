@@ -5,8 +5,7 @@ window.Telhados = function (T, q, tema) {
   const { M, box, cyl, put, city, L, addBox, pt, D, world } = q, PI = Math.PI, low = !!city.leve, vis = city.vis, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   let sem = (tema.semente || 5) * 7919 + 13; const rn = (a = 0, b = 1) => { sem = (sem * 16807) % 2147483647; return a + sem / 2147483647 * (b - a); }, um = l => l[Math.floor(rn() * l.length) % l.length], ri = (a, b) => Math.floor(rn(a, b + .999)), so = f => { const s = sem, r = f(); sem = s; return r; }; /* so: desenho que sorteia sem mexer no sorteio do mapa, porque a quantidade de enfeite muda com a qualidade */
   const NC = { cast: false }, C = city.C, K = city.telK ||= { m: {}, tinta: {}, uVe: { value: 0 }, uT: vis ? vis.G.uT : { value: 0 } };
-  /* os materiais de um tema saem da memória quando a corrida passa para outro */
-  if (K.tema !== tema) { if (vis) for (const n in K.m) { const m = K.m[n]; if (city.compart) city.compart.delete(m); if (m.map && m.map.solta) m.map.solta(); else if (n === 'pano' || n === 'marca') { if (m.map) m.map.dispose(); } else vis.tx.solta(n === 'reb' ? 'tel_parede' : 'tel_' + n); m.dispose(); delete K.m[n]; } K.tema = tema; }
+  if (K.tema !== tema) { window.Telhados.despe(city); K.tema = tema; }
   const LADO = city.toque && vis ? Math.min(512, vis.tx.S) : undefined;
   city.vivo = true; const guarda = m => { if (city.compart) city.compart.add(m); return m; };
   /* tinta lisa: sai junto com as outras peças lisas da cidade, num desenho só */
@@ -281,3 +280,5 @@ window.Telhados = function (T, q, tema) {
 window.Telhados.TEMAS = {
   bairro: { semente: 21, pisos: ['lajota', 'cimento', 'zinco', 'piche', 'deque', 'quadra', 'manta'], bordas: ['tijolo', 'reboco', 'planta', 'reboco', 'chapa'], paredes: ['#e6c9a0', '#d98e6a', '#a9c4bd', '#efe6d2', '#d9b25e', '#c97b72'], fach: [0, 4, 8, 2, 8], kit: ['caixa', 'vasos', 'pratos', 'mesa', 'horta', 'churras', 'antenas', 'caixas2', 'lona', 'entulho', 'espregui', 'casota', 'tambor', 'canos', 'solar', 'paletes'], marcas: [0, 1, 2, 3, 4, 7, 14, 15, 6, 12], cima: ['varal', 'bandeiras', 'fios', 'luzes', 'varal', 'bandeiras'], passo: 6.6, pombos: .6, pipas: 7 },
 };
+/* os materiais de um tema saem da memória quando a corrida passa para outro tema ou para uma fase sem tema nenhum. São até 40 MB na favela */
+window.Telhados.despe = city => { const K = city.telK, vis = city.vis; if (!K || !K.tema) return; if (vis) for (const n in K.m) { const m = K.m[n]; if (city.compart) city.compart.delete(m); if (m.map && m.map.solta) m.map.solta(); else if (n === 'pano' || n === 'marca') { if (m.map) m.map.dispose(); } else vis.tx.solta(n === 'reb' ? 'tel_parede' : 'tel_' + n); m.dispose(); delete K.m[n]; } K.tema = null; };
