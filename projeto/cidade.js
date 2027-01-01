@@ -165,7 +165,7 @@ window.Cidade = function (T, renderer, scene, low, ultra) {
   function setHour(hr, force) {
     hr = ((hr % 24) + 24) % 24; time.hour = hr; const an = (hr - 6) / 12 * Math.PI, S0 = U.sd.value.set(Math.cos(an) * -.82 * ladoS, Math.sin(an) * .92, -.40 * frenteS).normalize(), e = S0.y;
     U.md.value.set(-S0.x * .8, Math.max(.35, -S0.y), -.55).normalize();
-    const day = ss(-.10, .30, e), dusk = Math.exp(-(((e - .06) / .19) ** 2)), nt = 1 - ss(-.16, .06, e); time.night = nt; U.nt.value = nt;
+    const day = ss(-.10, .30, e), dusk = Math.exp(-(((e - .06) / .19) ** 2)), nt = 1 - ss(-.16, .06, e); time.night = nt; U.nt.value = nt; vis.G.uPino.value = ss(.68, .90, e);
     const cinza = clima === 'chuva' ? .75 : clima === 'fumaca' ? .3 : clima === 'neblina' ? .35 : 0;
     col(U.zen.value, [.012, .021, .052], [.070, .215, .56], day); col(U.hor.value, [.055, .064, .118], [.56, .74, .93], day); const zv = U.zen.value, hv = U.hor.value; zv.r += dusk * .075; zv.g += dusk * .01; zv.b += dusk * .06; hv.r += dusk * .60; hv.g += dusk * .165; hv.b -= dusk * .03;
     for (const q of [zv, hv]) { const l = (q.r + q.g + q.b) / 3 * .82; q.r += (l - q.r) * cinza; q.g += (l * 1.02 - q.g) * cinza; q.b += (l * 1.06 - q.b) * cinza; }

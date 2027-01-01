@@ -66,7 +66,7 @@ window.Visual = function (T, renderer, low, ultra) {
   }
 
   /* ---------- materiais que conhecem a posição no mundo ---------- */
-  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, uGas: { value: 0 }, /* desgaste das peças lisas: 0 desligado, .5 sem ler textura (nível fraco), 1 inteiro */ /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
+  const tx = Texturas(T, renderer, low), G = { uN: { value: 0 }, uT: { value: 0 }, uAmb: { value: new T.Color(.3, .35, .4) }, uVao: { value: 0 }, uPino: { value: 0 }, /* 1: sol a pino, que lava de branco o que é claro e está deitado */ uGas: { value: 0 }, /* desgaste das peças lisas: 0 desligado, .5 sem ler textura (nível fraco), 1 inteiro */ /* 1: cidade vista dos telhados, com a rua escura lá embaixo */ uMol: { value: 0 }, tRu: { value: tx.ruido }, uCubo: { value: null }, uCuP: { value: new T.Vector3() }, uCuK: { value: 0 } };
   /* subsolo: as lâmpadas mais próximas iluminam parede e água dentro do próprio desenho, com brilho na superfície molhada; as três primeiras são luzes de verdade e não entram aqui */
   const NL = low ? 5 : ultra && !toque ? 14 : 10; G.uLamP = { value: Array.from({ length: NL }, () => new T.Vector4(0, -9999, 0, 1)) }; G.uLamC = { value: Array.from({ length: NL }, () => new T.Vector3()) }; G.uAgY = { value: -999 };
   const LAMC = `uniform vec4 uLamP[${NL}];uniform vec3 uLamC[${NL}];uniform float uAgY;\n`, LAM = `#include <lights_fragment_end>
@@ -76,7 +76,7 @@ window.Visual = function (T, renderer, low, ultra) {
       reflectedLight.directDiffuse+=so*material.diffuseColor;reflectedLight.directSpecular+=min(sp*material.specularColor,vec3(9.));}`;
   /* luz que a água devolve para a parede, tremendo */
   const CAUS = low ? '' : `float cy=vWP.y-uAgY;if(cy>.02&&cy<3.4){vec2 cu=abs(nW.y)>.6?vWP.xz:vec2(vWP.x+vWP.z,vWP.y*.7);float q1=texture2D(tRu,cu*.055+uT*vec2(.011,.007)).r,q2=texture2D(tRu,cu*.071-uT*vec2(.009,.012)).r;float ca=pow(clamp(1.-abs(q1+q2-1.)*3.6,0.,1.),5.);so*=1.+ca*1.5*(1.-cy/3.4);}`;
-  const RUIDO = `varying vec3 vWP,vWN;uniform float uN,uT,uMol;uniform vec3 uAmb;uniform sampler2D tRu;
+  const RUIDO = `varying vec3 vWP,vWN;uniform float uN,uT,uMol,uPino;uniform vec3 uAmb;uniform sampler2D tRu;
     float vh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float vn(vec2 p){return texture2D(tRu,p*.03125).g;}
     vec2 anel(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=vh(i+s),t=fract(uT*(.8+.5*h)+h*7.);vec2 c=(vec2(vh(i+3.1+s),vh(i+9.7+s))-.5)*.5,d=f-c;float l=length(d);return d/(l+1e-3)*sin((l-t*.42)*62.)*smoothstep(.05,.0,abs(l-t*.42))*(1.-t);}\n`;
@@ -84,6 +84,8 @@ window.Visual = function (T, renderer, low, ultra) {
     m.onBeforeCompile = s => { Object.assign(s.uniforms, G, un); s.vertexShader = 'varying vec3 vWP,vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);'); let f = s.fragmentShader; for (const [a, b, fora] of frag) { const k = `#include <${a}>`; f = f.replace(k, fora ? b : `${k}\n${b}`); } s.fragmentShader = RUIDO + (un && un.cab || '') + f; };
     m.customProgramCacheKey = () => chave; return m;
   }
+  /* sol do meio-dia em piso claro: a cor desce um pouco e o desenho da textura ganha contraste, para a laje não virar um branco só. Com o sol baixo não muda nada */
+  const PINO = 'if(uPino>0.){float pi=uPino*smoothstep(.55,.95,vWN.y),lu=max(dot(diffuseColor.rgb,vec3(.3,.59,.11)),.02);diffuseColor.rgb*=mix(1.,clamp(pow(lu/.30,.85),.35,1.35)*min(1.,.30/max(lu,.30)*.55+.19),pi);}';
   /* água: poças rasas nos baixios, com anéis das gotas; o que é poroso escurece e o que é liso espelha */
   const MOLHA = `float chao=smoothstep(.7,.95,vWN.y),poca=0.;if(uMol>0.){float pn=texture2D(tRu,vWP.xz*.021+.31).r*.72+texture2D(tRu,vWP.xz*.083).r*.28;poca=chao*uMol*smoothstep(.50,.59,pn);}diffuseColor.rgb*=1.-.46*max(poca,uMol*.75);`, SECA = `roughnessFactor=mix(roughnessFactor*(1.-.42*uMol),.03,poca);`, PLANA = `normal=normalize(mix(normal,geometryNormal,poca*.97));${low ? '' : 'if(poca>.2&&uMol>.9){vec2 an=anel(vWP.xz*2.6,0.)+anel(vWP.xz*1.7+4.,5.);normal=normalize(normal+(viewMatrix*vec4(an.x,0.,an.y,0.)).xyz*.16*poca);}'}`;
   const superficie = m => mundo(m, 'sup', [
@@ -100,6 +102,7 @@ window.Visual = function (T, renderer, low, ultra) {
         cf=mapTexelToLinear(cf);diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061+vWP.y*.004).r*.62+texture2D(tRu,vec2(vWP.x+vWP.z*.6,vWP.z-vWP.x*.4+vWP.y*1.7)*.021).r*.38;diffuseColor.rgb*=.74+.52*mz;}${MOLHA}
         ${o.gasto ? `/* parede de rua: escorrido de chuva, tinta descascada em placas e barro respingado no pé */ {float lat=1.-smoothstep(.35,.6,abs(vWN.y)),ax=abs(vWN.x)>.5?vWP.z:vWP.x,al=vWP.y-uPe,${low ? 'e1,e2,n3,n4;{vec2 qa=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).rg,qb=texture2D(tRu,vec2(ax,vWP.y)*.053+.21).rg;e1=qa.x;e2=.36+.28*qa.y;n4=qb.x;n3=.36+.28*qb.y;}' : 'e1=texture2D(tRu,vec2(ax*.23,vWP.y*.010)).r,e2=texture2D(tRu,vec2(ax*.71+.3,vWP.y*.022)).r,n3=texture2D(tRu,vec2(ax,vWP.y)*.13).r,n4=texture2D(tRu,vec2(ax,vWP.y)*.047+.21).r;'}
         float tin=lat*smoothstep(.62,.66,n4*.62+n3*.38);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.365,.32)*(.75+.5*cf.g),tin*.85);diffuseColor.rgb*=1.-lat*.36*smoothstep(.52,.78,e1*.62+e2*.38);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.50,.40)+vec3(.022,.016,.010),lat*.80*smoothstep(1.35,0.,al+(n3-.5)*1.7)*step(-.6,al));}` : ''}
+        ${PINO}
         ${o.lam ? `/* esgoto: escorridos na parede, faixa encharcada perto da água e limo */ float esc=(1.-chao)*smoothstep(.50,.74,texture2D(tRu,vec2((vWP.x+vWP.z)*.21,vWP.y*.012)).r*.72+texture2D(tRu,vec2((vWP.x-vWP.z)*.63,vWP.y*.03)).r*.28),um=smoothstep(1.05,.05,vWP.y-uAgY+(cf.r-.3)*.6)*step(-900.,uAgY),limo=um*smoothstep(.42,.66,texture2D(tRu,vWP.zy*.09+vWP.x*.07).r);float enc=clamp(max(esc*.75,um)+chao*.45*smoothstep(.40,.60,texture2D(tRu,vWP.xz*.045).r),0.,1.);${o.limpo ? 'enc*=.10;limo=0.;' : ''}${o.dess ? `diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,${(1 - o.dess).toFixed(2)});` : ''}diffuseColor.rgb*=1.-.52*enc;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,1.12,.50),limo*.8);` : ''}`, 1],
       ['roughnessmap_fragment', `float roughnessFactor=clamp(roughness*nra.b,.03,1.);${SECA}${o.lam ? 'roughnessFactor*=1.-.62*enc;' : ''}`, 1],
       ['metalnessmap_fragment', o.ferro ? 'float metalnessFactor=metalness*smoothstep(.55,.35,nra.b*roughness+.0);' : 'float metalnessFactor=metalness;', 1],
@@ -173,7 +176,7 @@ window.Visual = function (T, renderer, low, ultra) {
         tin+=step(abs(ax-2.2),.06)*step(fract(pm.y/6.),.48);float am=step(abs(ax-.11),.055);tin+=am;ct=mix(ct,vec3(.62,.38,.06),am);
         float fx=mod(pm.y+3.,84.);float fa=step(fx,3.2);tin=mix(tin,step(fract(pm.x/.9),.52)*step(ax,3.9),fa);tin=mix(tin,step(ax,3.9)*step(0.,pm.x-6.),step(abs(fx-4.6),.2));ct=mix(ct,vec3(.62,.60,.56),step(fx,5.2));
         cf.rgb=mix(cf.rgb,ct,clamp(tin,0.,1.)*ga*.86*(1.-cal));vec2 bq=vec2(pm.x-3.4-5.*step(.5,vh(vec2(floor(pm.y/31.),2.))),mod(pm.y,31.)-12.);float bl=length(bq);float bu=smoothstep(.38,.37,bl);cf.rgb=mix(cf.rgb,vec3(.055,.052,.05)*(1.+.6*step(.5,fract(bq.x*9.))*step(.5,fract(bq.y*9.)))*(1.-.6*smoothstep(.02,.0,abs(bl-.33))),bu);
-        diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061).r;diffuseColor.rgb*=.80+.40*mz;}${MOLHA}`, 1],
+        diffuseColor.rgb*=cf.rgb;{float mz=texture2D(tRu,vWP.xz*.0061).r;diffuseColor.rgb*=.80+.40*mz;}${MOLHA}${PINO}`, 1],
       ['roughnessmap_fragment', `float roughnessFactor=clamp(nra.b*(1.-.25*clamp(tin,0.,1.))*(1.-.35*ole),.03,1.);${SECA}`, 1], ['metalnessmap_fragment', 'float metalnessFactor=0.;', 1],
       ['normal_fragment_maps', `{vec3 mapN=vec3(nra.xy*2.-1.,0.);mapN.x+=(pm.x>6.?-1.:1.)*.8*smoothstep(.03,.0,abs(ax-4.34));mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);}${PLANA}`, 1],
       ['aomap_fragment', 'reflectedLight.indirectDiffuse*=nra.a;reflectedLight.indirectSpecular*=nra.a;', 1],

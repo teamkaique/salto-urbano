@@ -78,3 +78,4 @@ Male_Adult_12, licenca MIT) e da calca ja creditada acima. As tatuagens e a corr
 
 Versao 22, cidade das fases 1 a 9: os carros da rua (carros.json, tx_carros*.webp, feitos em testes/carros.py), as salas atras das janelas,
 o ceu e os predios espelhados no vidro, a parede gasta e o mar foram desenhados e modelados por codigo para este jogo. Os carros nao tem marca.
+O desgaste das pecas lisas, das bandeiras e dos letreiros tambem e conta feita para este jogo, sem imagem de fora.
