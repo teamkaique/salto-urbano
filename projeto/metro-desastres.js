@@ -15,7 +15,7 @@ window.Metro.Desastres = function (T, q, K) {
        st: a estação já montada; col: os pontos das colunas daquele lado, que ela deixou para esta cena desenhar */
     tremNaPlataforma(st, col, s) { /* s: lado da plataforma, -1 esquerda, 1 direita */
       const { x, y, z0, z1 } = st, hp = 1.15, yP = y + hp, xT = x + s * (W2 + 3.45), zP = z1 + .7, zF = z1 + 107, t0 = .7, V0 = 47, DT = 2 * (zF - z1) / V0, T2 = t0 + DT;
-      const C = cena({ nome: 'O trem subiu na plataforma', aviso: ['Trem descontrolado!', s < 0 ? 'ele vem pela plataforma da esquerda' : 'ele vem pela plataforma da direita'], T: T2, gat: z0 + 40, zA: zF + 2, zB: zF + 1.9, fim: z1 + 30, momento: t0 + .5, olha: .2, alvos: [[0, 0, zF + 30], [s * 9, 2, zF], [s * 9, 2, z1 + 20]], mira: k => [s * mix(9, 4, k), mix(3, 1, k), mix(z1 + 20, zF, k)] });
+      const C = cena({ tom: [.36, .34, .31], nome: 'O trem subiu na plataforma', aviso: ['Trem descontrolado!', s < 0 ? 'ele vem pela plataforma da esquerda' : 'ele vem pela plataforma da direita'], T: T2, gat: z0 + 40, zA: zF + 2, zB: zF + 1.9, fim: z1 + 30, momento: t0 + .5, olha: .2, alvos: [[0, 0, zF + 30], [s * 9, 2, zF], [s * 9, 2, z1 + 20]], mira: k => [s * mix(9, 4, k), mix(3, 1, k), mix(z1 + 20, zF, k)] });
       /* frente do trem: freia de 47 m/s até parar quase ao lado de quem vem */
       const frente = t => { const u = clamp((t - t0) / DT, 0, 1); return t < t0 ? z1 - (t0 - t) * V0 : z1 + (zF - z1) * (1 - (1 - u) * (1 - u)); }, chega = z => t0 + DT * (1 - Math.sqrt(clamp(1 - (z - z1) / (zF - z1), 0, 1)));
       /* três vagões: o da frente deita para o lado dos trilhos, os outros dobram atrás dele */
