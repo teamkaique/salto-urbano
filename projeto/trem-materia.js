@@ -131,6 +131,9 @@ window.TremMateria = function (T, city, low) {
   M.trPecaT = mat('pecaT', `${SUJO}cor=tinta*(.55+.85*g);ro=clamp(.42+(g-.5)*.7,.2,.95);me=.12;`, { vc: 1, liso: 1 });
   /* dentro do vagão: a luz do salão é própria, vem do teto e não depende do sol nem do túnel */
   M.trPecaI = mat('dentro', `${SUJO}cor=tinta*(.7+.5*g);ro=.5;me=0.;float al=clamp((vWP.y-1.1)/2.4,0.,1.);em=cor*vec3(1.,.88,.70)*(.20+.45*al)*(.75+.35*max(0.,abs(vWN.x)+max(vWN.y,0.)));`, { vc: 1, liso: 1 });
+  /* janela vista de dentro: lá fora a rua e as luminárias do túnel passam de verdade, no ritmo do cenário */
+  M.trJanV = mat('janv', `float s=uS-vWP.z,q=fract(vWP.z/1.72),mo=step(.05,q)*step(q,.95)*step(2.06,vWP.y)*step(vWP.y,3.06);float a=texture2D(tRui,vec2(s*.011,vWP.y*.16+sign(vWN.x)*.3)).r,b=texture2D(tRui,vec2(s*.047,vWP.y*.41)).g,l=abs(fract(s/10.)-.5)*10.,po=smoothstep(.16,.04,abs(fract(s/8.)-.5));
+    vec3 ru=mix(vec3(.10,.13,.19),vec3(.95,.74,.48),smoothstep(.48,.70,a))*(.35+1.1*b)*(1.-.75*po),tu=vec3(.030,.028,.026)*(.6+b)+vec3(2.6,1.7,.9)*exp(-l*l*1.3)*smoothstep(2.3,3.,vWP.y);cor=mix(vec3(.20,.21,.22),vec3(.02),mo);em=mix(ru,tu,uTun)*mo*.85;ro=mix(.5,.12,mo);`, { liso: 1 });
   M.trPecaM = mat('pecaM', `${SUJO}cor=tinta*(.5+.9*g);ro=clamp(.34+(g-.5)*.8,.16,.9);me=.9;`, { vc: 1, liso: 1 });
   M.trPecaB = mat('pecaB', `${SUJO}cor=tinta*(.6+.7*g);ro=.82;me=0.;`, { vc: 1, liso: 1 });
   M.trLuzV = mat('luzV', 'cor=vec3(.02);ro=.4;em=tinta*6.;', { vc: 1, liso: 1 });
@@ -165,7 +168,7 @@ window.TremMateria = function (T, city, low) {
   /* nomes de peça -> material e cor */
   const PAL = {}; for (const [n, m, c] of [['tPrata', 'M', '#b4bcc3'], ['tPrataE', 'M', '#868e96'], ['tAzul', 'T', '#1c4f98'], ['tVerm', 'T', '#a8281f'], ['tAmar', 'T', '#dd9c12'], ['tGraf', 'T', '#3a4047'], ['tEsc', 'B', '#17191c'], ['tRoda', 'M', '#6b7076'], ['tBorr', 'B', '#0c0d0e'], ['tInt', 'I', '#cfc6b4'], ['tBanco', 'I', '#284b7f'], ['tCabo', 'B', '#161616'], ['tFerr', 'T', '#5e3825'], ['tMarrom', 'T', '#7a3a26'], ['tVerde', 'T', '#2f6348'], ['tCinza', 'T', '#8b9298'], ['tPreto', 'T', '#1b1d20'], ['tBranco', 'T', '#dcdcd6'], ['tMad', 'B', '#8a6a48'], ['tPisoI', 'I', '#55585c'], ['tC1', 'T', '#a83c28'], ['tC2', 'T', '#22588f'], ['tC3', 'T', '#cf9420'], ['tC4', 'T', '#2f7a48'], ['tC5', 'T', '#7a7f86'], ['trConc', 'B', '#8d8a84'], ['trConcE', 'B', '#5f5d5a'], ['trAco', 'T', '#39424c'], ['trAcoV', 'T', '#2b4a66'], ['trTrilho', 'M', '#9a9da0'], ['trFio', 'B', '#141414'], ['trTronco', 'B', '#3d3025']]) PAL[n] = [M['trPeca' + m], C(c)];
   for (const [n, c, k] of [['tJan', '#ffd08a', .3], ['tLuz', '#fff1d0', 1.6], ['tLanterna', '#ff2412', 1], ['tTeto', '#ffeccc', .5], ['tAmbar', '#ffa21a', .9], ['trLamp', '#ffe2b0', 1.2], ['trSinalV', '#ff2a14', 1.1], ['trSinalG', '#25ff70', .7]]) PAL[n] = [M.trLuzV, C(c).multiplyScalar(k)];
-  PAL.tVid = [M.trVidro, null];
+  PAL.tVid = [M.trVidro, null]; PAL.tJanV = [M.trJanV, null];
   const cinz = new T.Color(1, 1, 1), TIPO = new Map([[M.trPecaT, 0], [M.trPecaM, 1], [M.trPecaB, 2], [M.trLuzV, 3], [M.trListra, 4]]), acha = (n, cor) => { const p = PAL[n], m = p ? p[0] : M[n], c = cor || p && p[1] || cinz, k = TIPO.get(m); if (k === undefined) return [m, c]; const q = c.clone(); q.r = Math.min(1.98, q.r) + k * 2; return [M.trPeca, q]; };
   /* veste: quem corre recebe a mesma luz do cenário (sol entre os prédios, luminárias do túnel) e um contorno de luz, só nesta fase */
   const vestidos = new Set();
