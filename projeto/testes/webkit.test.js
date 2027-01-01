@@ -1,5 +1,5 @@
 /* O jogo no motor do Safari: abre, troca de fase e desenha, sem erro da placa de vídeo e sem nada preto. MOTOR=webkit node webkit.test.js [fases a partir de 0] */
-process.env.MOTOR ||= 'webkit'; const nav = require('./nav.js'), LISTA = (process.argv[2] || '0,5,9,11,18,1,19,17,11,19').split(',').map(Number); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok    ' : 'FALHA ') + t + (d !== '' ? ' — ' + d : '')); };
+process.env.MOTOR ||= 'webkit'; const nav = require('./nav.js'), LISTA = (process.argv[2] || '0,5,9,11,18,1,19,17,11,4,19').split(',').map(Number); let n = 0, ruim = 0; const ok = (t, c, d = '') => { n++; if (!c) ruim++; console.log((c ? 'ok    ' : 'FALHA ') + t + (d !== '' ? ' — ' + d : '')); };
 (async () => {
   const x = await nav({ v: { width: 390, height: 700 }, d: 1, t: true, save: { v: 5, hotel: 1, modo: 'livre', unlocked: 12, dif: 'normal', best: {}, rank: {}, grana: 100, pessoa: '10', cfg: { qual: 'auto', fantasma: false } } }), p = x.p;
   await p.waitForFunction(() => window.__dbg && __dbg.hero.lista().length > 100, null, { timeout: 240000 }); await p.evaluate(() => __dbg.vida.pronto.then(() => 0));
